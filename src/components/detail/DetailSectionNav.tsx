@@ -24,33 +24,45 @@ export function DetailSectionNav({ items, aliases = NO_ALIASES }: { items: Detai
 
   useEffect(() => {
     const ids = items.map((i) => i.id);
-    // 別名は「行き先のタブがあり（または空文字＝どのタブでもない）、自分自身はタブに無い」ものだけ見張る
+    // 別名は「行き先のタブがあり（または空文字＝どのタブでもない）、自分自身はタブに無い」ものだけ見る
     const watchIds = [...ids, ...Object.keys(aliases).filter((k) => (aliases[k] === "" || ids.includes(aliases[k])) && !ids.includes(k))];
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setActiveId(aliases[entry.target.id] ?? entry.target.id);
-            break;
-          }
-        }
-      },
-      { rootMargin: "-20% 0px -70% 0px", threshold: 0 }
-    );
-
-    /* ★後から描かれるセクションも拾う（2026-10-03）。社員のセクションなどはブラウザで API を引いてから描くので、
-          最初の1回だけ getElementById すると監視から漏れる。全部見つかったら MutationObserver は外す。 */
-    const observed = new Set<Element>();
-    const attach = () => {
+    /* ★下線は「タブの下端の位置を、どのセクションが占めているか」で決める（2026-11-28 / 柴さんの指示）。
+          それまでは IntersectionObserver で画面の 20〜30% の帯に入ったものを点けていたが、
+          ① 帯に入る順番しか見ないので、前のセクションが画面に残っていると下線が戻らない
+          ② ページの最後のセクション（公式の発信）は帯まで上がりきらず、一度も点かない
+          ことがあり、公式の発信まで下げても「働く環境」に下線が残っていた。
+       ⚠️ セクションの間（どれにも当たらない位置）は、直前に上を通り過ぎたセクションのまま。
+       ⚠️ ページの一番下まで下げたときは、画面に見えている一番下のセクションを点ける（最後のセクションは上端まで上がりきらないため）。 */
+    const pick = () => {
+      const nav = navRef.current;
+      const line = (nav ? nav.getBoundingClientRect().bottom : 0) + 8;
+      let current: string | null = null;
+      let lastAbove: string | null = null;
+      let lastAboveTop = -Infinity;
+      let lowestVisible: string | null = null;
+      let lowestVisibleTop = -Infinity;
       for (const id of watchIds) {
         const el = document.getElementById(id);
-        if (el && !observed.has(el)) {
-          observer.observe(el);
-          observed.add(el);
-        }
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        if (r.height === 0) continue;
+        if (r.top <= line && r.bottom > line) current = id;
+        if (r.top <= line && r.top > lastAboveTop) { lastAbove = id; lastAboveTop = r.top; }
+        if (r.top < window.innerHeight && r.bottom > line && r.top > lowestVisibleTop) { lowestVisible = id; lowestVisibleTop = r.top; }
       }
-      if (observed.size >= watchIds.length) mutation.disconnect();
+      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      const chosen = atBottom && lowestVisible ? lowestVisible : current ?? lastAbove;
+      setActiveId(chosen ? (aliases[chosen] ?? chosen) : "");
+    };
+
+    window.addEventListener("scroll", pick, { passive: true });
+    window.addEventListener("resize", pick);
+    /* ★後から描かれるセクションも拾う（2026-10-03）。社員のセクションなどはブラウザで API を引いてから描くので、
+          描かれたら判定し直す。全部見つかったら MutationObserver は外す。 */
+    const attach = () => {
+      pick();
+      if (watchIds.every((id) => document.getElementById(id))) mutation.disconnect();
     };
     const mutation = new MutationObserver(attach);
     mutation.observe(document.body, { childList: true, subtree: true });
@@ -58,7 +70,8 @@ export function DetailSectionNav({ items, aliases = NO_ALIASES }: { items: Detai
 
     return () => {
       mutation.disconnect();
-      observer.disconnect();
+      window.removeEventListener("scroll", pick);
+      window.removeEventListener("resize", pick);
     };
   }, [items, aliases]);
 
