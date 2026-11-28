@@ -47,7 +47,7 @@
 /**
  * ディレクトリ（一覧・検索・サジェスト・sitemap・LP）に出す企業だけに絞る。
  *
- * ⚠️ **dev でも必ず絞る。** 詳細ゲート側（下）と違って例外を設けない。
+ * ⚠️ **dev でも必ず絞る。** 詳細ゲート側（下）も 2026-11-28 から dev で絞る。
  *    「一覧に出ないこと」は dev で確認できなければ検証にならないし、
  *    CLAUDE.md が「dev で見えた = 本番で同じ挙動」と判断するなと警告しているのは
  *    まさにこの取り違えのこと。ディレクトリの軸では dev と本番を一致させる。
@@ -68,14 +68,12 @@ export function filterListedCompanies<T>(query: T): T {
 /**
  * 詳細ページが見える企業だけに絞る。**ディレクトリ非掲載でも見える。**
  *
- * ⚠️ dev では絞らない。非公開企業の詳細ページを確認できるようにするための
- *    既存の分岐をそのまま維持している（queries.ts:682 のコメント参照）。
- *    ⚠️ **リンクを生成する側は env に関係なく絞ること。**
- *       dev でリンクが出て本番で404になると、開発中には気づけない。
- *       そのため `resolvePublishedCompanyHref` は下の `strict` を使う。
+ * ★開発環境でも本番と同じに絞る（2026-11-28 / 柴さんの指示）。
+ *   それまでは dev だけ絞らず、ページ非公開・検証用・停止中の企業の詳細ページもローカルで開けていた。
+ *   ローカルの画面が本番と違って見えるため外した。非公開の企業は担当者のプレビュー（/preview/company）、
+ *   検証用の企業は検証用アカウントの /t/companies で見る。
  */
 export function filterVisibleCompanies<T>(query: T): T {
-  if (process.env.NODE_ENV === "development") return query;
   /* ⚠️ 検証用の企業は詳細ページも出さない（2026-08-12 追加）。停止中も出さない（2026-10-28） */
   return (query as any).eq("is_published", true).eq("is_test", false).is("suspended_at", null) as T;
 }
@@ -100,9 +98,8 @@ export function filterVisibleCompanies<T>(query: T): T {
  * ⚠️★**`published_at` で判定しないこと。** あれは「最初に公開した日時」で、
  *    取り下げても**消さない**列（CLAUDE.md）。いま見えるかどうかを表さない。
  *
- * ⚠️★**dev では `/companies/[id]` が `is_published` で絞らない**ので、
- *    この不具合は**本番でしか再現しない**（`filterVisibleCompanies` の注記と同じ理由）。
- *    それでもここは env で分岐しない —— **本番で404になるものを出さない**のが目的で、
+ * ⚠️ 2026-11-28 から dev でも `/companies/[id]` は `is_published` で絞る（それまでは本番でしか再現しなかった）。
+ *    ここは env で分岐しない —— **本番で404になるものを出さない**のが目的で、
  *    `filterVisibleCompaniesStrict` と同じ向き。
  *
  * ⚠️ `is_test` は見ない。企業側の管理画面は自社の行しか扱わず、
