@@ -44,8 +44,11 @@ capital_type / branch_locations は公開情報からの機械投入であり、
 
 ## ⚠️ dev / production 環境差異（2026-07-28 確立）
 
-`is_published` は development ではフィルタされない。
-**ページ非公開の企業**（`is_published = false`）の挙動を確認する場合、dev の結果は本番と一致しない。
+★★**2026-11-28 から、公開ページに出す中身は dev でも本番と同じ**（柴さんの指示）。
+それまで dev だけ `is_published` などで絞らない分岐が4つあり（企業の詳細ページ・求人一覧・記事一覧・企業の記事）、
+ローカルの企業ページにだけ非公開の記事が「記事・更新情報」として出ていた。
+**下書き・非公開・検証用の中身は、プレビュー（/preview/company・/biz/jobs/[id]/preview）か検証用アカウント（/t/companies）で見る。**
+⚠️ `NODE_ENV` で公開ページの中身を変える分岐を新しく足さないこと（メールの送信・閲覧の記録・Cookie の secure などは中身ではないので別）。
 
 同様に `login_only` など visibility 系のフィルタも
 dev と本番で挙動が異なる場合がある。
@@ -3287,9 +3290,8 @@ Ubie＝AI・データ／**医療・ヘルスケア**、セールスフォース�
 
 ## 企業ページへのリンクは env に関係なく is_published を見る（2026-08-05 確立）
 
-`queries.ts:682` の `getCompanyBySlugOrId` は `NODE_ENV !== "development"` のときだけ
-`is_published` で絞る。dev で**ページ非公開の企業**のページを確認できるようにするための分岐で、
-**この分岐は変えない**。
+⚠️ 2026-11-28 までは `getCompanyBySlugOrId`（`filterVisibleCompanies`）が dev だけ `is_published` で絞らなかった。
+**柴さんの指示でこの分岐は外し、dev でも本番と同じに絞る。** 非公開の企業は担当者のプレビュー（/preview/company）で見る。
 
 ただし**リンクを生成する側は、env に関係なく必ず `is_published` を見ること。**
 dev でリンクが出て本番で 404 になると、開発中には気づけない。

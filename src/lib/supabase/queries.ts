@@ -1291,9 +1291,9 @@ export const getJobs = unstable_cache(
       .select(JOB_LIST_COLS)
       .order("updated_at", { ascending: false })
       .order("id", { ascending: false });
-    if (process.env.NODE_ENV !== "development") {
-      jobQuery = jobQuery.match(PUBLIC_JOB_MATCH);
-    }
+    /* ★開発環境でも公開中の求人だけ（2026-11-28 / 柴さんの指示）。それまでは dev だけ非公開・検証用も返していて、
+          ローカルの画面が本番と違って見えていた。下書きは /biz のプレビューで見る */
+    jobQuery = jobQuery.match(PUBLIC_JOB_MATCH);
 
     const [{ data: jobRows, error: jobErr }, { data: jobRoleRows, error: jobRoleErr }, roleTree, { data: cjrRows, error: cjrErr }] = await Promise.all([
       jobQuery,
@@ -2307,9 +2307,8 @@ const getAllArticlesCached = unstable_cache(
       .from("ow_articles")
       .select(ARTICLE_LIST_COLS)
       .order("published_at", { ascending: false });
-    if (process.env.NODE_ENV !== "development") {
-      query = query.eq("is_published", true);
-    }
+    /* ★開発環境でも公開中の記事だけ（2026-11-28）。下書き・非公開の記事は管理画面のプレビューで見る */
+    query = query.eq("is_published", true);
     const { data, error } = await query;
     if (error) {
       // ⚠️ mock へのフォールバックは 2026-08-13 に削除した。実在しない記事を本物として出すことになる。 取れなければ0件。
@@ -2380,9 +2379,9 @@ export async function getArticlesByCompany(companyId: string): Promise<Article[]
     .eq("company_id", companyId)
     .order("published_at", { ascending: false });
 
-  if (process.env.NODE_ENV !== "development") {
-    query = query.eq("is_published", true);
-  }
+  /* ★開発環境でも公開中の記事だけ（2026-11-28）。dev だけ非公開の記事を返していて、
+        ローカルの企業ページにだけ「記事・更新情報」が出ていた（本番では出ない） */
+  query = query.eq("is_published", true);
 
   const { data, error } = await query;
   if (error) {
