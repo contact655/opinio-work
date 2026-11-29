@@ -4,15 +4,13 @@ import type { ActivityBand } from "@/lib/business/candidates/model";
 
 /**
  * ★候補者を探すの「最近の利用」（2026-10-12 / 柴さんの指示）。表示・絞り込み・並び替えとも、このスイッチのときだけ。
- *   CANDIDATE_ACTIVITY_ENABLED = "true" / "false"。未設定ならローカルの dev は有効、本番・Vercel プレビューは無効。
+ *   CANDIDATE_ACTIVITY_ENABLED = "true" のときだけ有効。未設定ならどの環境でも無効（2026-11-29 から dev も本番と同じ）。
  * ⚠️★既定で本番は無効の向きを守る（年齢の `isCandidateAgeDisplayEnabled` と同じ形）。規約改定（docs/privacy-policy-revision-20261012.md）が済むまで本番では無効。
  * ⚠️ 記録（`ow_users.last_active_at`）はスイッチと関係なく行う（POST /api/jobseeker/activity）。
  */
 export function isCandidateActivityEnabled(): boolean {
-  const v = process.env.CANDIDATE_ACTIVITY_ENABLED;
-  if (v === "true") return true;
-  if (v === "false") return false;
-  return process.env.NODE_ENV !== "production";
+  /* ★設定が無ければ無効。開発環境も本番と同じ（2026-11-29 / 柴さんの指示）。試すときは .env.local に CANDIDATE_ACTIVITY_ENABLED=true */
+  return process.env.CANDIDATE_ACTIVITY_ENABLED === "true";
 }
 
 /**

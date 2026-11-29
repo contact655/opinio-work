@@ -8,7 +8,7 @@ import { CANDIDATE_NOTE_MAX, isCandidateStage, type CandidateStage } from "@/lib
  * ★社内メモと候補者の社内の状態（2026-10-10 / 声かけまわり 段5）。**読み書きはここの1か所。**
  *
  * ⚠️★フラグ（`CANDIDATE_NOTES_ENABLED`）で本番はオフ。プライバシーポリシーを改定してからオンにする。
- *    オフのあいだ API は 404、画面には出さない。dev（NODE_ENV が production でない）は既定でオン
+ *    オフのあいだ API は 404、画面には出さない。設定が無ければどの環境でもオフ（2026-11-29 から dev も同じ）
  *    （"false" を入れると切れる）。⚠️ Vercel のプレビューも production 扱いなのでオフ。
  * ⚠️ 表はクライアントのロールに GRANT していない（PostgREST から直接は誰も読めない）。
  *    呼び出し側（API）が「その企業の有効な担当者」であることを確かめてから呼ぶ。
@@ -16,10 +16,8 @@ import { CANDIDATE_NOTE_MAX, isCandidateStage, type CandidateStage } from "@/lib
  *    読むのは自社の記録なので制限しない（ブロックされた企業の分は DB のトリガーが消している）。
  */
 export function isCandidateNotesEnabled(): boolean {
-  const v = process.env.CANDIDATE_NOTES_ENABLED;
-  if (v === "true") return true;
-  if (v === "false") return false;
-  return process.env.NODE_ENV !== "production";
+  /* ★設定が無ければ無効。開発環境も本番と同じ（2026-11-29 / 柴さんの指示）。試すときは .env.local に CANDIDATE_NOTES_ENABLED=true */
+  return process.env.CANDIDATE_NOTES_ENABLED === "true";
 }
 
 export type Result<T = null> = { ok: true; data: T } | { ok: false; status: number; error: string };

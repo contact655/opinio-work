@@ -5,7 +5,7 @@ import { GENDER_OPTIONS } from "@/lib/constants/gender";
 /**
  * ★候補者を探すの一覧と右欄に「性別」を出すか（2026-10-12 / 柴さんの指示）。
  *   CANDIDATE_GENDER_DISPLAY_ENABLED = "true" / "false"。
- *   未設定 → NODE_ENV が production 以外（ローカルの dev）なら有効、production（本番・Vercel のプレビュー）なら無効。
+ *   未設定 → どの環境でも無効（2026-11-29 から dev も本番と同じ。試すときは .env.local に true を入れる）。
  *
  * ⚠️★★**表示だけ。絞り込み・並び替え・保存した条件には絶対に使わない**（男女雇用機会均等法5条）。
  *    企業（事業主）が自分で絞る形になるので、フィルタを持たせることは差別的な取扱いを直接手助けする（`lib/constants/gender.ts`）。
@@ -14,10 +14,8 @@ import { GENDER_OPTIONS } from "@/lib/constants/gender";
  * ⚠️ 本人が登録した人だけ。未登録・「回答しない」は何も出さない（推測しない）。
  */
 export function isCandidateGenderDisplayEnabled(): boolean {
-  const v = process.env.CANDIDATE_GENDER_DISPLAY_ENABLED;
-  if (v === "true") return true;
-  if (v === "false") return false;
-  return process.env.NODE_ENV !== "production";
+  /* ★設定が無ければ無効。開発環境も本番と同じ（2026-11-29 / 柴さんの指示）。試すときは .env.local に CANDIDATE_GENDER_DISPLAY_ENABLED=true */
+  return process.env.CANDIDATE_GENDER_DISPLAY_ENABLED === "true";
 }
 
 /** 表示用の文字。⚠️「回答しない」・未登録・知らない値は null（何も出さない） */

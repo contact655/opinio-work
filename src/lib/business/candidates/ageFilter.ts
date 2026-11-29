@@ -3,11 +3,11 @@ import "server-only";
 
 /**
  * ★候補者を探すの「年齢」の絞り込み・並び替えを効かせるか（2026-10-12 / 柴さんの判断）。
- *   本番は無効のまま（弁護士の確認待ち）。ローカル・検証環境で有効にして確認する。
+ *   本番は無効のまま（弁護士の確認待ち）。ローカルで試すときは .env.local に true を入れる。
  *
  *   CANDIDATE_AGE_FILTER_ENABLED = "true"  → 有効
  *                                 = "false" → 無効
- *   未設定 → NODE_ENV が production 以外（ローカルの dev）なら有効、production（本番・Vercel のプレビュー）なら無効
+ *   未設定 → どの環境でも無効（2026-11-29 から dev も本番と同じ。試すときは .env.local に true を入れる）
  *
  * ⚠️★「既定で本番は無効」の向きを守ること。設定漏れで本番に出ないようにする（社内メモの `isCandidateNotesEnabled` と同じ形）。
  * ⚠️ ここが止めるのは絞り込みと並び替えだけ。表示は下の `isCandidateAgeDisplayEnabled`（表示が無効なら、こちらも無効）。
@@ -17,10 +17,8 @@ import "server-only";
 export function isCandidateAgeFilterEnabled(): boolean {
   /* ★表示が無効なら絞り込みも無効（年齢の数が無いので絞れない。2026-10-12） */
   if (!isCandidateAgeDisplayEnabled()) return false;
-  const v = process.env.CANDIDATE_AGE_FILTER_ENABLED;
-  if (v === "true") return true;
-  if (v === "false") return false;
-  return process.env.NODE_ENV !== "production";
+  /* ★設定が無ければ無効。開発環境も本番と同じ（2026-11-29 / 柴さんの指示）。試すときは .env.local に CANDIDATE_AGE_FILTER_ENABLED=true */
+  return process.env.CANDIDATE_AGE_FILTER_ENABLED === "true";
 }
 
 /**
@@ -33,8 +31,6 @@ export function isCandidateAgeFilterEnabled(): boolean {
  * ⚠️ 既定（未設定）は本番で無効のまま。「設定漏れで本番に出ない」向きを変えないこと。
  */
 export function isCandidateAgeDisplayEnabled(): boolean {
-  const v = process.env.CANDIDATE_AGE_DISPLAY_ENABLED;
-  if (v === "true") return true;
-  if (v === "false") return false;
-  return process.env.NODE_ENV !== "production";
+  /* ★設定が無ければ無効。開発環境も本番と同じ（2026-11-29 / 柴さんの指示）。試すときは .env.local に CANDIDATE_AGE_DISPLAY_ENABLED=true */
+  return process.env.CANDIDATE_AGE_DISPLAY_ENABLED === "true";
 }
