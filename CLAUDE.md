@@ -49,6 +49,7 @@ capital_type / branch_locations は公開情報からの機械投入であり、
 ローカルの企業ページにだけ非公開の記事が「記事・更新情報」として出ていた。
 **下書き・非公開・検証用の中身は、プレビュー（/preview/company・/biz/jobs/[id]/preview）か検証用アカウント（/t/companies）で見る。**
 ⚠️ `NODE_ENV` で公開ページの中身を変える分岐を新しく足さないこと（メールの送信・閲覧の記録・Cookie の secure などは中身ではないので別）。
+★**/biz の機能の切り替え（候補者の年齢・性別・最近の利用、候補者のメモ、求人の言葉の確認）も、設定が無ければ dev でも本番と同じ**（2026-11-29）。ローカルで試すときだけ `.env.local` に `true` を入れる。⚠️ 未設定のとき dev だけ有効にする形に戻さないこと。
 
 同様に `login_only` など visibility 系のフィルタも
 dev と本番で挙動が異なる場合がある。
@@ -3412,7 +3413,7 @@ dev でリンクが出て本番で 404 になると、開発中には気づけ�
 | | |
 |---|---|
 | 正 | **`ow_users.gender`**（`male` / `female` / `other` / `prefer_not_to_say`。`lib/constants/gender.ts`）。実在の入力は 2026-10-12 時点で41人中1人 |
-| 表示 | `/biz/candidates` の一覧カード1行目と右欄の2行目（「34歳・男性・社会人8年…」）。★**`CANDIDATE_GENDER_DISPLAY_ENABLED` のときだけ**（`lib/business/candidates/genderDisplay.ts`。未設定なら本番・Vercel プレビューは無効、ローカルは有効） |
+| 表示 | `/biz/candidates` の一覧カード1行目と右欄の2行目（「34歳・男性・社会人8年…」）。★**`CANDIDATE_GENDER_DISPLAY_ENABLED` のときだけ**（`lib/business/candidates/genderDisplay.ts`。未設定ならどの環境でも無効。ローカルで試すときは `.env.local` に `true`） |
 | 出さない | 未登録・「回答しない」 |
 | 規約 | プライバシーポリシー 第5-1項の別表・求職者向け利用規約 第7条第6項に「性別（登録した場合）」と「企業は性別で絞り込めない」を明記（2026-10-12 の改定に追記） |
 
@@ -3432,9 +3433,9 @@ dev でリンクが出て本番で 404 になると、開発中には気づけ�
 | | |
 |---|---|
 | **生年月日の正** | **`ow_users.birth_date`**（フル日付）。`ow_career_profiles.birth_year` は使わない（下記） |
-| 表示 | ★**`/biz/candidates` の一覧のカード（名前の横）と右欄の2行目**に「34歳」。★**`CANDIDATE_AGE_DISPLAY_ENABLED` のときだけ**（`ageFilter.ts`。未設定なら本番・Vercel プレビューは無効、ローカルは有効）。無効なら `birth_date` を読まず、年齢の数もページに渡さない。`/mypage/settings` の「企業に見える項目」の「年齢」も連動 |
+| 表示 | ★**`/biz/candidates` の一覧のカード（名前の横）と右欄の2行目**に「34歳」。★**`CANDIDATE_AGE_DISPLAY_ENABLED` のときだけ**（`ageFilter.ts`。未設定ならどの環境でも無効。ローカルで試すときは `.env.local` に `true`）。無効なら `birth_date` を読まず、年齢の数もページに渡さない。`/mypage/settings` の「企業に見える項目」の「年齢」も連動 |
 | 生年月日が無い人 | **年齢を出さない**（推測しない） |
-| 絞り込み・並び替え | 詳細検索「年齢（下限・上限）」／並び替え「年齢が若い順・高い順」。★**`CANDIDATE_AGE_FILTER_ENABLED` のときだけ**（`lib/business/candidates/ageFilter.ts`）。**本番は無効**（未設定なら本番・Vercel プレビューは無効、ローカルの dev は有効） |
+| 絞り込み・並び替え | 詳細検索「年齢（下限・上限）」／並び替え「年齢が若い順・高い順」。★**`CANDIDATE_AGE_FILTER_ENABLED` のときだけ**（`lib/business/candidates/ageFilter.ts`）。**本番は無効**（未設定ならどの環境でも無効。ローカルで試すときは `.env.local` に `true`） |
 | 生年月日の必須化 | オンボーディング1画面目で**必須**（2026-09-14 から）。未入力の既存利用者には `/mypage` 上部に「生年月日を入力してください」（使えなくはしない） |
 
 ✅★★**規約は 2026-10-12 に改定済み**（柴さんの指示。改定日＝効力発生日 2026-10-12）。
@@ -3470,7 +3471,7 @@ dev でリンクが出て本番で 404 になると、開発中には気づけ�
 | 記録 | `ow_users.last_active_at`（2026-10-12 追加・既存は NULL）。**書くのは `POST /api/jobseeker/activity` だけ**（求職者側レイアウトの `ActivityPing` が呼ぶ）。**1日1回まで**（日本時間の今日0時より前か NULL の行だけ UPDATE）。記録はスイッチと関係なく行う |
 | 権限 | **anon / authenticated に GRANT しない**（列単位 GRANT の表なので読めない状態で生まれる。適用後に 401 を確認） |
 | 企業に見せるもの | **4段階の帯だけ**（3日以内／1週間以内／1か月以内／それ以前。`activity.ts` の `activityBand`）。**正確な日時はページに渡さない** |
-| 表示・絞り込み・並び替え | ★**`CANDIDATE_ACTIVITY_ENABLED` のときだけ**。未設定なら本番・Vercel プレビューは無効、ローカルは有効 |
+| 表示・絞り込み・並び替え | ★**`CANDIDATE_ACTIVITY_ENABLED` のときだけ**。未設定ならどの環境でも無効（ローカルで試すときは `.env.local` に `true`） |
 
 ⚠️ 記録が無い人は絞り込むと落ちる（人数を注記）。並び替えは帯の単位（同じ帯の中は新着順）。
 ✅ 2026-10-12 に規約へ反映した（プライバシーポリシー 2-1 に「利用状況」、5-1 の別表に「最近利用したおおよその時期」）。**表示を本番で有効にするかは別に決める**（いまは無効）。

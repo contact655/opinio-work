@@ -9,7 +9,7 @@
  *   ⚠️ 法律で認められた年齢制限の例外などで、どうしても必要な場合は運営へ相談してもらう（画面に出す）。
  *
  * ★**言葉のリストは 2026-10-12 に柴さんが確定した**（`WORDING_LIST_CONFIRMED = true`。本番でも有効）。
- *    false に戻すと本番（NODE_ENV = production）では何も検出しなくなる（ローカルの dev では動く）。
+ *    false に戻すと、どの環境でも何も検出しなくなる（2026-11-29 から dev も同じ）。
  * ⚠️★**英字の語は前後が英字のときに当てない**（TOOL・SOLUTION・CONTROL の中の「OL」で誤検知しないため）。
  *    `normalize` は英字どうしの間の空白を1つ残すので、「Excel OL」は語の境目として扱える。
  *    英字の語を足すときは `(?<![A-Za-z])語(?![A-Za-z])` の形にし、wordingCheck.test.mjs に誤検知の例も足すこと。
@@ -88,7 +88,8 @@ export function normalize(s: string): string {
 }
 
 function active(): boolean {
-  return WORDING_LIST_CONFIRMED || process.env.NODE_ENV !== "production";
+  /* ★開発環境も本番と同じ（2026-11-29）。WORDING_LIST_CONFIRMED が false なら、どの環境でも検出しない */
+  return WORDING_LIST_CONFIRMED;
 }
 
 /** ★検出。同じ欄・同じ表現は1回だけ返す */
