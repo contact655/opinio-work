@@ -55,7 +55,7 @@ export function ScoutAccessPanel(props: {
         <>
           <p style={{ fontSize: 14, fontWeight: 700, color: "var(--ink)", margin: "0 0 8px" }}>{COMPANY_SUSPENDED_MESSAGE}</p>
           <p style={{ fontSize: 13, color: "var(--ink-soft)", lineHeight: 1.8, margin: "0 0 16px" }}>停止中はスカウト機能を使えず、利用の依頼もできません。</p>
-          <Link href="/biz/company" style={{ fontSize: 13, fontWeight: 700, color: "var(--royal)" }}>企業ページの編集画面を開く →</Link>
+          <Link href="/biz/company" style={{ fontSize: 13, fontWeight: 700, color: "var(--royal)" }}>企業ページの編集画面を開く</Link>
         </>
       ) : requested ? (
         <p data-state="scout-request-pending" style={{ fontSize: 14, color: "var(--ink)", margin: 0, lineHeight: 1.8 }}>

@@ -89,7 +89,7 @@ function waitingText(iso: string, now: Date): string | null {
 function fmtDate(iso: string): string {
   const ps = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", year: "numeric", month: "numeric", day: "numeric" }).formatToParts(new Date(iso));
   const v = (t: string) => ps.find((p) => p.type === t)?.value ?? "";
-  return `${v("year")}年${v("month")}月${v("day")}日`;
+  return `${v("year")}/${v("month")}/${v("day")}`;
 }
 
 export function SelectionView({
@@ -394,10 +394,11 @@ export function SelectionView({
                       const stale = waiting !== null && it.at && now.getTime() - new Date(it.at).getTime() > 24 * 3600 * 1000;
                       return (
                         <div data-state="item-status" style={{ fontSize: 12, color: "var(--ink-mute)", marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                          {status}
-                          {it.kind === "meeting" && !it.closed && (it.m.assigneeName
-                            ? <span data-state="item-assignee">・対応：{it.m.assigneeName}</span>
-                            : <span data-state={stale ? "item-waiting-stale" : "item-waiting"} style={stale ? { fontWeight: 700, color: "var(--ink)" } : undefined}>・未対応{waiting ? ` ${waiting}` : ""}</span>)}
+                          {/* ★2026-11-30: 担当者が未設定なら「新規受信・未対応 43日」ではなく「未対応（43日経過）」 */}
+                          {it.kind === "meeting" && !it.closed && !it.m.assigneeName
+                            ? <span data-state={stale ? "item-waiting-stale" : "item-waiting"} style={stale ? { fontWeight: 700, color: "var(--ink)" } : undefined}>未対応{waiting ? `（${waiting}経過）` : ""}</span>
+                            : status}
+                          {it.kind === "meeting" && !it.closed && it.m.assigneeName && <span data-state="item-assignee">・担当：{it.m.assigneeName}</span>}
                           {others > 0 && <span data-state="item-others">・ほかにも{others}件</span>}
                         </div>
                       );
@@ -483,7 +484,7 @@ function SelectedPane({ it, now, fixtures, onBack, conversationId, showMessage =
   }, [it.userId, fx]);
 
   const kindLine = it.kind === "meeting"
-    ? (it.jobTitle ? `カジュアル面談・${it.jobTitle}` : "カジュアル面談（ポジションの指定なし）")
+    ? (it.jobTitle ? `カジュアル面談・${it.jobTitle}` : "カジュアル面談（ポジション指定なし）")
     : `応募・${it.jobTitle ?? "求人"}`;
   return (
     <>
@@ -494,13 +495,13 @@ function SelectedPane({ it, now, fixtures, onBack, conversationId, showMessage =
             <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
               <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: "var(--ink)", overflowWrap: "anywhere" }}>{it.name}</h2>
               {it.userId && (
-                <CandidateProfileDrawerButton userId={it.userId} name={it.name} label="↗" ariaLabel={`${it.name}さんのプロフィールを見る`} title="プロフィールを見る"
-                  style={{ fontSize: 15, padding: "2px 6px", color: "var(--ink-mute)" }} />
+                <CandidateProfileDrawerButton userId={it.userId} name={it.name} label="プロフィール" ariaLabel={`${it.name}さんのプロフィール`} title="プロフィール"
+                  style={{ fontSize: 12, padding: "2px 6px", color: "var(--ink-mute)" }} />
               )}
             </div>
             {data?.meta && <div data-state="pane-meta" style={{ fontSize: 12.5, color: "var(--ink-mute)", marginTop: 2 }}>{data.meta}</div>}
             <div data-state="pane-kind" style={{ fontSize: 13, color: "var(--ink-soft)", marginTop: 4 }}>
-              {kindLine}{it.at ? `・${fmtDate(it.at)}に受付` : ""}
+              {kindLine}{it.at ? `・${fmtDate(it.at)} 受付` : ""}
             </div>
           </div>
           {/* ⚠️ 面談の申込では「まだやり取りはありません」を出さない（詳細パネルの返信ボタンの横に出す。2026-10-18）。
@@ -515,7 +516,7 @@ function SelectedPane({ it, now, fixtures, onBack, conversationId, showMessage =
         <div className="sel-col-main">
         {children}
         <section data-state="selection-history" style={{ margin: "0 24px 24px", padding: "16px 0 0", borderTop: "1px solid var(--line)" }}>
-          <h3 style={{ margin: "0 0 10px", fontSize: 13, fontWeight: 700, color: "var(--ink)" }}>この会社とのこれまで</h3>
+          <h3 style={{ margin: "0 0 10px", fontSize: 13, fontWeight: 700, color: "var(--ink)" }}>過去のやり取り</h3>
           {failed ? <p style={{ margin: 0, fontSize: 13, color: "var(--ink-soft)" }}>読み込めませんでした</p>
             : !data ? <p style={{ margin: 0, fontSize: 13, color: "var(--ink-mute)" }}>読み込み中…</p>
             : (
@@ -528,7 +529,6 @@ function SelectedPane({ it, now, fixtures, onBack, conversationId, showMessage =
                 ))}
               </ol>
             )}
-          <p style={{ margin: "10px 0 0", fontSize: 12, color: "var(--ink-mute)" }}>同じアカウントでのやり取りだけを表示しています。</p>
         </section>
         </div>
         {conversationId && (

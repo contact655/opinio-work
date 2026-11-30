@@ -344,7 +344,7 @@ export async function getCompanyCandidateTouchpoints(
             1名でも「出身者が1名在籍しています」と出ていたため、企業はどの社員がどこの出身かを推測できた */
       if (!meetsAggregateMin(n)) continue;
       out.push({ kind: "alumni", weight: WEIGHT.alumni, ref: e.company_id ? { type: "company", id: e.company_id } : null,
-        text: `${e.companyName}の出身者が、貴社に${n}名在籍しています`,
+        text: `${e.companyName}の出身者が、自社に${n}名在籍しています`,
         row: { item: "出身", person: `${e.companyName}（経験）`, ours: `${e.companyName}の出身者 ${n}名` } });
     }
     // ④a 顧客の業界 × 職歴の業種（本人側だけ祖先へ展開）

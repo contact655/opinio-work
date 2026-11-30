@@ -14,7 +14,7 @@ import type { ApproachQuota } from "@/lib/approaches/server";
  * ★声かけを書く（2026-10-10 / 候補者探し 段4・キャンバス3）。左が入力、右が枠・見え方・充実度・注意。
  * ⚠️★「〇〇さんにはこう見えます」は求職者の画面と同じ部品（ApproachLetter）。入力に合わせてその場で変わる。
  * ⚠️ 送れるかの最終判断はサーバー（`sendApproach`）。ここでは字数だけ見る。
- * ⚠️ 送ったら /biz/messages の返事待ちタブに移り、上にお知らせを出す（`?tab=pending&sent=<id>`。名前は URL に入れない）。
+ * ⚠️ 送ったら /biz/messages の返信待ちタブに移り、上にお知らせを出す（`?tab=pending&sent=<id>`。名前は URL に入れない）。
  * ⚠️ 画面の語は「メッセージ」（2026-10-11 / 柴さんの指示）。「リクエスト」「受け入れ」「確認する」と書かない。
  * ⚠️ 本文のテンプレートは今回は作らない（柴さんの指示）。
  */
@@ -91,7 +91,7 @@ export default function ApproachComposeClient(p: Props) {
         )}
         {/* ★見出しの下の1文（2026-10-11 / モックに合わせた）。⚠️ 今月の残りは右の①に出すので、ここには出さない（同じ数字を2回出さない） */}
         <p data-state="compose-lead" style={{ margin: "6px 0 0", fontSize: 13, lineHeight: 1.7, color: "var(--ink-soft)" }}>
-          貴社として届きます。{p.candidate.name}さんが返信すると、そのままメッセージでやり取りが始まります。
+          自社名で届きます。{p.candidate.name}さんが返信すると、そのままメッセージでやり取りが始まります。
         </p>
       </div>
 
@@ -162,7 +162,7 @@ export default function ApproachComposeClient(p: Props) {
 
           {error && <p role="alert" style={{ margin: 0, fontSize: 12.5, fontWeight: 600, color: "var(--error)" }}>{error}</p>}
           {error && errorAction && (
-            <Link href={errorAction.href} data-state="approach-resend-action" style={{ fontSize: 13, fontWeight: 700, color: "var(--royal)", textDecoration: "none" }}>{errorAction.label} →</Link>
+            <Link href={errorAction.href} data-state="approach-resend-action" style={{ fontSize: 13, fontWeight: 700, color: "var(--royal)", textDecoration: "none" }}>{errorAction.label}</Link>
           )}
           <div style={{ display: "flex", gap: 8 }}>
             <button type="button" onClick={() => void send()} disabled={!ok || sending} data-state="send-approach"
@@ -176,7 +176,7 @@ export default function ApproachComposeClient(p: Props) {
 
         {/* ── 右: 枠・見え方・充実度・注意 ── */}
         <aside style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
-          {/* ⚠️ ① 返事待ちの枠（N件／10件・バー）は 2026-10-18 に枠ごと外した（柴さんの判断。送る数の上限は無い） */}
+          {/* ⚠️ ① 返信待ちの枠（N件／10件・バー）は 2026-10-18 に枠ごと外した（柴さんの判断。送る数の上限は無い） */}
 
           {/* ② 見え方。⚠️ 求職者の画面と同じ部品（手紙＋返信欄）。返信欄は見本で押せない */}
           <div style={card} data-state="approach-preview">
@@ -193,7 +193,7 @@ export default function ApproachComposeClient(p: Props) {
             <div style={{ fontSize: 13, fontWeight: 800, color: "var(--ink)", marginBottom: 6 }}>送る前に</div>
             <ul style={{ margin: 0, paddingLeft: 18, listStyle: "disc", fontSize: 12.5, color: "var(--ink-soft)", lineHeight: 1.8 }}>
               <li>返信があると、メールでお知らせします。</li>
-              <li>返事がない場合、その理由は表示されません。返事が来るまで、同じ方には続けて送れません。</li>
+              <li>返信がない場合、その理由は表示されません。返信が来るまで、同じ方には続けて送れません。</li>
               <li>返信があった方へは、送ってから{APPROACH_RESEND_DAYS}日間もう一度送れません。</li>
             </ul>
           </div>

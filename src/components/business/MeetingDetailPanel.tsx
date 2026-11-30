@@ -1,5 +1,6 @@
 "use client";
 
+import { ExternalLink } from "lucide-react";
 import { JobInternalNote } from "@/components/business/JobInternalNote";
 import { useState, useEffect } from "react";
 import type { MeetingStatus } from "@/lib/business/mockMeetings";
@@ -223,14 +224,14 @@ export function MeetingDetailPanel({
         <MeetingProgress status={m.status} />
         <div className="mdp-actions">
           <div className="mdp-assignee" data-state={m.assigneeId ? "assignee-set" : "assignee-none"}>
-            <span className="mdp-assignee-label">対応者</span>
+            <span className="mdp-assignee-label">担当者</span>
             {m.assigneeId ? (
               <span className="mdp-assignee-who">
                 <span aria-hidden="true" className="mdp-assignee-avatar" style={{ background: m.assigneeGradient ?? "var(--royal)" }}>{m.assigneeInitial}</span>
                 {m.assigneeName}
               </span>
             ) : (
-              <span className="mdp-assignee-none">未定</span>
+              <span className="mdp-assignee-none">未設定</span>
             )}
           </div>
           {!readOnly && (() => {
@@ -239,7 +240,7 @@ export function MeetingDetailPanel({
             /* 次にやること（1つだけ主ボタン） */
             const primary: { label: string; onClick: () => void; state: string } | null =
               closed ? null
-              : !m.assigneeId ? { label: "自分が対応する", onClick: () => onAssignToMe?.(), state: "next-assign" }
+              : !m.assigneeId ? { label: "担当する", onClick: () => onAssignToMe?.(), state: "next-assign" }
               : m.status === "scheduled" ? { label: "面談完了にする", onClick: () => onStatusChange?.("completed"), state: "next-complete" }
               : { label: "返信する", onClick: () => onReply?.(), state: "next-reply" };
             return (
@@ -315,7 +316,7 @@ export function MeetingDetailPanel({
               {(() => {
                 const intent = m.intent && m.intent !== "—" ? m.intent : null;
                 const fields: { label: string; node: React.ReactNode }[] = [];
-                if (intent || m.intentDetail) fields.push({ label: "いまの転職意向", node: <>{intent && <strong style={{ color: "var(--royal)", fontWeight: 700 }}>{intent}</strong>}{m.intentDetail && <><br />{m.intentDetail}</>}</> });
+                if (intent || m.intentDetail) fields.push({ label: "転職意向", node: <>{intent && <strong style={{ color: "var(--royal)", fontWeight: 700 }}>{intent}</strong>}{m.intentDetail && <><br />{m.intentDetail}</>}</> });
                 if (m.interestReason.trim()) fields.push({ label: "興味を持ったきっかけ", node: <span style={{ whiteSpace: "pre-wrap" }}>{m.interestReason}</span> });
                 if (questions.length) fields.push({ label: "面談で聞いてみたいこと", node: questions.map((q, i) => <span key={i}>{q}{i < questions.length - 1 && <br />}</span>) });
                 if (m.preferredFormat && m.preferredFormat !== "—") fields.push({ label: "希望する面談形式", node: m.preferredFormat });
@@ -335,7 +336,7 @@ export function MeetingDetailPanel({
                 {m.applicantUserId && (
                   <a href={`/u/${m.applicantUserId}`} target="_blank" rel="noopener noreferrer"
                     style={{ fontSize: 12, color: "var(--royal)", fontWeight: 600, textDecoration: "none" }}>
-                    プロフィールを見る ↗
+                    プロフィール <ExternalLink size={11} strokeWidth={2.2} aria-hidden="true" style={{ verticalAlign: "-1px" }} />
                   </a>
                 )}
               </div>
@@ -371,9 +372,10 @@ export function MeetingDetailPanel({
 
           {/* 社内メモ（右の列） */}
           <aside className="mdp-side">
-            <div style={{ background: "var(--warm-soft)", border: "1px solid #FDE68A", borderRadius: 12, padding: "14px 16px" }} data-state="meeting-memo">
+            {/* ★2026-11-30: 黄色の付箋風をやめ、他のカードと同じ白＋枠にした */}
+            <div style={{ background: "#fff", border: "1px solid var(--line)", borderRadius: 12, padding: "14px 16px" }} data-state="meeting-memo">
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-                <span style={{ fontSize: 13, fontWeight: 700, color: "#78350F" }}>社内メモ</span>
+                <span style={{ fontSize: 13, fontWeight: 700, color: "var(--ink)" }}>社内メモ</span>
                 <span aria-live="polite" style={{ marginLeft: "auto" }}>
                   {memoSaveState === "saving" && <span style={{ fontSize: 12, fontWeight: 600, color: "var(--warm-ink)" }}>保存中…</span>}
                   {memoSaveState === "saved" && <span style={{ fontSize: 12, fontWeight: 500, color: "var(--success-ink)" }}>✓ 保存しました</span>}
@@ -387,8 +389,8 @@ export function MeetingDetailPanel({
                 placeholder="面談の前に確認したいこと、話した内容などを書いておけます"
                 className="mdp-memo"
               />
-              <div style={{ fontSize: 12, color: "#78350F", marginTop: 6, lineHeight: 1.6 }}>
-                貴社の担当者だけが読めます。候補者には見えません。
+              <div style={{ fontSize: 12, color: "var(--ink-mute)", marginTop: 6, lineHeight: 1.6 }}>
+                社内メンバーのみ閲覧できます
               </div>
             </div>
           </aside>

@@ -281,7 +281,7 @@ export function StoryEditor({ initial }: { initial: StoryWithDraft | null }) {
           ))}
         </div>
         {publicHref && (
-          <a href={publicHref} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, fontWeight: 600, color: "var(--royal)", textDecoration: "none" }}>企業ページで見る ↗</a>
+          <a href={publicHref} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, fontWeight: 600, color: "var(--royal)", textDecoration: "none" }}>企業ページで見る</a>
         )}
         {isPublished && hasDraft && (
           <button type="button" className="se-ghost" onClick={discard} disabled={publishing}>変更を取り消す</button>

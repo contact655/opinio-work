@@ -79,7 +79,7 @@ export function compareByUpdated(a: SortableCandidate, b: SortableCandidate): nu
  */
 export function flowLine(fromCompanyName: string | null, count: number, min: number): string | null {
   if (!fromCompanyName || count < min) return null;
-  return `${fromCompanyName}から御社に入社した人 ${count}人`;
+  return `${fromCompanyName}から自社に入社した人 ${count}人`;
 }
 
 /** ★自社との接点の1件（画面に出す文） */

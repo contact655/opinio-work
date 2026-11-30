@@ -19,8 +19,9 @@ export const VALID_MATERIAL_VISIBILITIES: ReadonlySet<string> = new Set(MATERIAL
 
 export const MATERIAL_VISIBILITY_LABELS: Record<MaterialVisibility, string> = {
   public: "公開",
-  after_mutual: "合意後に開示",
-  internal: "内部のみ",
+  /* ★2026-11-30 に名前を変えた（合意後に開示 → 面談成立後に公開 ／ 内部のみ → 非公開）。値（DB）は変えていない */
+  after_mutual: "面談成立後に公開",
+  internal: "非公開",
 };
 
 /**
@@ -30,8 +31,8 @@ export const MATERIAL_VISIBILITY_LABELS: Record<MaterialVisibility, string> = {
  */
 export const MATERIAL_VISIBILITY_AUDIENCE: Record<MaterialVisibility, string> = {
   public: "誰でも見られます。求職者向けの企業ページに表示されます（ログインしていない人や検索エンジンも含みます）。",
-  after_mutual: "OPINIOからの紹介で「話を聞いてみたい」と答え、貴社とメッセージが始まった求職者だけが見られます。それ以外の求職者には表示されません。",
-  internal: "この会社の担当者と、OPINIO のマッチングの処理だけが使います。求職者には一切表示されません。",
+  after_mutual: "「話を聞いてみたい」と答え、自社とメッセージが始まった求職者だけが見られます。それ以外の求職者には表示されません。",
+  internal: "社内メンバーのみ閲覧できます。求職者には表示されません。",
 };
 
 // ── 区分（カテゴリ）──────────────────────────────────────────────────────────

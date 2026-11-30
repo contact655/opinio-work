@@ -89,7 +89,7 @@ export function ManagerMatchPanel({ conversationId, sample = null }: {
       const next: Panel = { ...panel, jobId: draft.jobId || null, metOn: draft.metOn || null, result: (draft.result || null) as MatchResult | null, memo: draft.memo.trim() || null };
       setPanel(next);
       setDraft(draftOf(next));
-      setMsg({ ok: true, text: "候補者管理に記録しました" });
+      setMsg({ ok: true, text: "記録しました" });
     } catch {
       setMsg({ ok: false, text: "保存できませんでした" });
     } finally {
@@ -109,7 +109,7 @@ export function ManagerMatchPanel({ conversationId, sample = null }: {
         <span style={{ fontSize: 12, color: "var(--ink-mute)", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }}>
           {panel.selfDeclared
             ? "あなただけが見られる記録です（会社には共有されません）"
-            : panel.companyName ? `${panel.companyName}の候補者管理に残ります` : "候補者管理に残ります"}
+            : "会社側の記録に残ります"}
         </span>
         <span aria-hidden style={{ fontSize: 12, color: "var(--ink-mute)" }}>{open ? "▲" : "▼"}</span>
       </button>
@@ -157,7 +157,7 @@ export function ManagerMatchPanel({ conversationId, sample = null }: {
             <button type="button" onClick={() => void save()} disabled={!dirty || busy || tooLong} data-action="save-manager-match" className="tap-min-h"
               style={{ padding: "10px 18px", borderRadius: 8, border: "none", fontSize: 14, fontWeight: 700, fontFamily: "inherit",
                 background: dirty && !tooLong ? "var(--ink)" : "var(--line)", color: dirty && !tooLong ? "#fff" : "var(--ink-mute)", cursor: dirty && !busy && !tooLong ? "pointer" : "default" }}>
-              {busy ? "記録中…" : "候補者管理に記録する"}
+              {busy ? "記録中…" : "記録する"}
             </button>
             {msg && <span role={msg.ok ? "status" : "alert"} style={{ fontSize: 12.5, fontWeight: 600, color: msg.ok ? "#17633F" : "var(--error)" }}>{msg.text}</span>}
           </div>

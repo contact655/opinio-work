@@ -28,8 +28,8 @@ test("経歴の少ない人: 並んだ順を保って分ける", () => {
 });
 
 test("人の流れ: 5人以上で出す・4人では出さない", () => {
-  assert.equal(flowLine("株式会社A", 5, 5), "株式会社Aから御社に入社した人 5人");
-  assert.equal(flowLine("株式会社A", 12, 5), "株式会社Aから御社に入社した人 12人");
+  assert.equal(flowLine("株式会社A", 5, 5), "株式会社Aから自社に入社した人 5人");
+  assert.equal(flowLine("株式会社A", 12, 5), "株式会社Aから自社に入社した人 12人");
   assert.equal(flowLine("株式会社A", 4, 5), null);
   assert.equal(flowLine("株式会社A", 0, 5), null);
 });

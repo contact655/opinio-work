@@ -2976,3 +2976,26 @@ nav[aria-label="メインナビゲーション"] a:focus-visible {
 @media (max-width: 640px) {
   .jd-side-card { padding: 18px; }
 }
+
+/* ★企業管理画面の「?」（HelpTip。2026-11-30）。
+   ⚠️ 本文は「?」の右端にそろえて左へ伸ばす（中央寄せだと右端の「?」で画面からはみ出す）。
+      767px 以下は画面の下に固定して出す（どこにあってもはみ出さない） */
+.biz-helptip {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  /* ⚠️ min-height を外す（ボタン共通の 36/44px で縦長の楕円になる） */
+  width: 16px; height: 16px; margin-left: 6px; border-radius: 50%;
+  min-height: 16px;
+  border: 1px solid var(--line); color: var(--ink-mute); background: #fff;
+  font-family: var(--font-noto), sans-serif; font-size: 10.5px; font-weight: 700; line-height: 1; cursor: help; vertical-align: middle; flex-shrink: 0;
+}
+.biz-helptip:focus-visible { outline: 2px solid var(--royal); outline-offset: 1px; }
+.biz-helptip-body {
+  display: none; position: absolute; z-index: 50; top: calc(100% + 6px); right: -6px;
+  width: max-content; max-width: 280px;
+  padding: 8px 10px; border-radius: 6px; background: var(--ink); color: #fff;
+  font-family: var(--font-noto), sans-serif; font-size: 12px; font-weight: 400; line-height: 1.6; letter-spacing: 0; text-align: left; white-space: normal;
+}
+.biz-helptip:hover .biz-helptip-body, .biz-helptip:focus .biz-helptip-body { display: block; }
+@media (max-width: 767px) {
+  .biz-helptip-body { position: fixed; top: auto; right: 16px; left: 16px; bottom: 88px; width: auto; max-width: none; }
+}

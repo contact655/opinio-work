@@ -30,8 +30,8 @@ function PaneShell({ candidateId, name, meta, backHref, children, footer }: {
         <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
           <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: "var(--ink)", overflowWrap: "anywhere" }}>{name}</h2>
           {candidateId && (
-            <CandidateProfileDrawerButton userId={candidateId} name={name} label="↗" ariaLabel={`${name}さんのプロフィールを見る`} title="プロフィールを見る"
-              style={{ fontSize: 15, padding: "2px 6px", color: "var(--ink-mute)" }} />
+            <CandidateProfileDrawerButton userId={candidateId} name={name} label="プロフィール" ariaLabel={`${name}さんのプロフィール`} title="プロフィール"
+              style={{ fontSize: 12, padding: "2px 6px", color: "var(--ink-mute)" }} />
           )}
         </div>
         {meta && <div data-state="pane-meta" style={{ fontSize: 12.5, color: "var(--ink-mute)", marginTop: 2, overflowWrap: "anywhere" }}>{meta}</div>}
@@ -60,7 +60,7 @@ export function ThreadPane({ thread, meta, backHref, myOwUserId, deferRead = fal
       {m?.scheduled ? (
         <div data-state="meeting-scheduled" style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", padding: "8px 12px", borderRadius: 10, background: "var(--bg-tint)", fontSize: 13 }}>
           <span style={{ color: "var(--ink)" }}>面談：{formatMeetingDateTime(m.scheduled.startsAt)}（{MEETING_FORMATS[m.scheduled.format]}・{m.scheduled.duration}分）</span>
-          <Link href="/biz/meetings?tab=meetings" style={{ marginLeft: "auto", fontSize: 12.5, fontWeight: 700, color: "var(--royal)", textDecoration: "none" }}>選考管理で見る →</Link>
+          <Link href="/biz/meetings?tab=meetings" style={{ marginLeft: "auto", fontSize: 12.5, fontWeight: 700, color: "var(--royal)", textDecoration: "none" }}>選考管理で見る</Link>
         </div>
       ) : thread.isParticipant && m?.linkSent ? <RecordMeetingButton conversationId={thread.conv.id} /> : null}
       <ThreadMessages thread={thread} />
@@ -76,7 +76,7 @@ export function PendingPane({ sent, meta, backHref }: { sent: SentApproach; meta
     <PaneShell candidateId={sent.candidate.id} name={name} meta={meta} backHref={backHref}
       footer={
         <div data-state="pending-foot" style={{ textAlign: "center", fontSize: 13, color: "var(--ink-mute)", lineHeight: 1.8, padding: "6px 0" }}>
-          <div data-state="pending-status">返信を待っています</div>
+          <div data-state="pending-status">返信待ち</div>
           <div>返信が来るまで、続けては送れません</div>
         </div>
       }>
@@ -94,7 +94,7 @@ export function EmptyPane({ canSend }: { canSend: boolean }) {
     <div className="msg-pane-inner" data-state="message-pane-empty" style={{ alignItems: "center", justifyContent: "center", gap: 14, padding: 24 }}>
       <p style={{ margin: 0, fontSize: 14, color: "var(--ink-mute)" }}>まだメッセージはありません</p>
       {canSend && (
-        <Link href="/biz/candidates" className="btn-fixed-size" style={{ display: "inline-flex", alignItems: "center", padding: "9px 18px", borderRadius: 8, background: "var(--royal)", color: "#fff", fontSize: 13, fontWeight: 700, textDecoration: "none" }}>候補者を探して送る</Link>
+        <Link href="/biz/candidates" className="btn-fixed-size" style={{ display: "inline-flex", alignItems: "center", padding: "9px 18px", borderRadius: 8, background: "var(--royal)", color: "#fff", fontSize: 13, fontWeight: 700, textDecoration: "none" }}>新規メッセージ</Link>
       )}
     </div>
   );
@@ -102,5 +102,5 @@ export function EmptyPane({ canSend }: { canSend: boolean }) {
 
 /** 一覧はあるが、まだ何も選んでいないとき（広い画面で一瞬だけ。すぐ一番上が選ばれる） */
 export function NoSelectionPane() {
-  return <div className="msg-pane-inner" data-state="message-pane-none" style={{ alignItems: "center", justifyContent: "center" }}><p style={{ margin: 0, fontSize: 13, color: "var(--ink-mute)" }}>やり取りを選んでください</p></div>;
+  return <div className="msg-pane-inner" data-state="message-pane-none" style={{ alignItems: "center", justifyContent: "center" }}><p style={{ margin: 0, fontSize: 13, color: "var(--ink-mute)" }}>スレッドを選択してください</p></div>;
 }

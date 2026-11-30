@@ -9,7 +9,7 @@ import ManagerMatchesClient from "./ManagerMatchesClient";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: { absolute: "候補者管理 | OPINIO Business" },
+  title: { absolute: "マネージャー経由の候補者 | OPINIO Business" },
 };
 
 /**

@@ -152,7 +152,7 @@ export default async function BizConversationDetailPage({
           <span style={{ fontSize: 13, fontWeight: 700, color: "var(--ink)" }}>
             面談：{formatMeetingDateTime(meetingState.scheduled.startsAt)}（{MEETING_FORMATS[meetingState.scheduled.format]}・{meetingState.scheduled.duration}分）
           </span>
-          <Link href="/biz/meetings?tab=meetings" style={{ marginLeft: "auto", fontSize: 12.5, fontWeight: 700, color: "var(--royal)", textDecoration: "none" }}>選考管理で見る →</Link>
+          <Link href="/biz/meetings?tab=meetings" style={{ marginLeft: "auto", fontSize: 12.5, fontWeight: 700, color: "var(--royal)", textDecoration: "none" }}>選考管理で見る</Link>
         </div>
       ) : isParticipant && meetingState?.linkSent ? (
         <div style={{ marginBottom: 14 }}><RecordMeetingButton conversationId={conv.id} /></div>
@@ -276,7 +276,7 @@ export default async function BizConversationDetailPage({
                 borderTop: "1px solid var(--line-soft)",
               }}>
                 {/* ★画面を切り替えずに右から同じプロフィール欄を出す（2026-10-11。候補者を探すの右欄と同じ部品） */}
-                <CandidateProfileDrawerButton userId={candidate.id} name={candidate.name ?? "候補者"} label="公開プロフィールを見る →" style={{ fontSize: 12 }} />
+                <CandidateProfileDrawerButton userId={candidate.id} name={candidate.name ?? "候補者"} label="公開プロフィールを見る" style={{ fontSize: 12 }} />
               </div>
             )}
           </div>

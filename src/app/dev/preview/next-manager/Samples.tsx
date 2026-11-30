@@ -57,16 +57,16 @@ export function NextManagerSamples() {
           <ManagerMatchPanel conversationId="sample" sample={PANEL} />
         </div>
       </Variant>
-      <Variant label="候補者管理（管理者・全件。退職と引き継ぎを含む）">
+      <Variant label="マネージャー経由の候補者（管理者・全件。退職と引き継ぎを含む）">
         <ManagerMatchesClient view={VIEW} viewAll canHandover />
       </Variant>
-      <Variant label="候補者管理（自分の分だけ）">
+      <Variant label="マネージャー経由の候補者（自分の分だけ）">
         <ManagerMatchesClient view={{ ...VIEW, rows: VIEW.rows.filter((r) => r.managerId === "b"), managers: VIEW.managers.filter((m) => m.userId === "b") }} viewAll={false} canHandover={false} />
       </Variant>
-      <Variant label="候補者管理（0件）">
+      <Variant label="マネージャー経由の候補者（0件）">
         <ManagerMatchesClient view={{ rows: [], managers: [], successors: [] }} viewAll canHandover />
       </Variant>
-      <Variant label="候補者管理（読み込み失敗）">
+      <Variant label="マネージャー経由の候補者（読み込み失敗）">
         <ManagerMatchesClient view={null} viewAll canHandover />
       </Variant>
     </>

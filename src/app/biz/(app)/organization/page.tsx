@@ -5,8 +5,6 @@ import { getTenantContext } from "@/lib/business/dashboard";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { BusinessLayout } from "@/components/business/BusinessLayout";
 import { DepartmentsWorkspace, type Department } from "./DepartmentsWorkspace";
-import { JobRolesEditor } from "./JobRolesEditor";
-import { OrganizationTabs } from "./OrganizationTabs";
 import type { CompanyJobRole, StandardRole } from "./JobRolesEditor";
 
 export const dynamic = "force-dynamic";
@@ -33,7 +31,7 @@ export default async function OrganizationPage({
         メンバーには一覧だけ見せる（2026-09-22） */
   const isAdmin = can(ctx.currentPermission, "organization.manage");
 
-  const activeTab = searchParams?.tab === "roles" ? "roles" : "departments";
+  /* ★「職種」タブは 2026-11-30 に廃止した（部門の詳細の中で職種を扱う）。古い ?tab=roles は無視して部門を出す */
 
   const adminSupabase = createAdminClient();
 
@@ -112,10 +110,8 @@ export default async function OrganizationPage({
   if (jobsResult.error) console.error("[biz/organization] 求人の件数を取得できませんでした:", jobsResult.error.message);
   /* ⚠️ 失敗したら件数を出さない（空の集計＝「どこにも使われていない」に見せない） */
   const deptUsage: Record<string, number> = {};
-  const roleUsage: Record<string, number> = {};
   for (const j of jobsResult.data ?? []) {
     if (j.department_id) deptUsage[j.department_id] = (deptUsage[j.department_id] ?? 0) + 1;
-    if (j.company_job_role_id) roleUsage[j.company_job_role_id] = (roleUsage[j.company_job_role_id] ?? 0) + 1;
   }
   const usageOk = !jobsResult.error;
 
@@ -138,34 +134,22 @@ export default async function OrganizationPage({
                （部門タブのヒントからは 2026-09-19 に外していたのに、この一文だけ残っていた）。
             ⚠️ 求職者向けのページ（企業ページ・求人ページ）には出ない。2026-09-21 に確認 */}
         <p style={{ fontSize: 13, color: "var(--ink-soft)", margin: "0 0 12px" }}>
-          {/* ★2026-10-18: 短くした（柴さんの指示。説明が長く、一覧が下に押されていた） */}
-          求人を作るときに選ぶ部門と職種です。「標準の職種」を選ぶと、候補者を探すの「合うところ」に使われます。求職者には表示されません。
+          求人作成時に選ぶ部門・職種です（求職者には表示されません）
         </p>
-        <OrganizationTabs activeTab={activeTab} />
       </div>
 
       {/* ⚠️★外側の余白はここが持つ。`DepartmentsWorkspace` 側に書き戻さないこと
              （`/dev/preview/org-tree` に置いたときに余白が入り込む）。 */}
       <div style={{ maxWidth: 1240, paddingTop: 16 }}>
-        {activeTab === "departments" ? (
-          <DepartmentsWorkspace
-            initialDepartments={(deptResult.data ?? []) as Department[]}
-            initialRoles={(jobRolesResult.data ?? []) as CompanyJobRole[]}
-            standardRoles={(stdRolesResult.data ?? []) as StandardRole[]}
-            initialRoleDepartments={linksOk ? roleDepartments : undefined}
-            usage={usageOk ? deptUsage : undefined}
-            readOnly={!isAdmin}
-            initialSelectedId={searchParams?.dept ?? null}
-          />
-        ) : (
-          <JobRolesEditor
-            roles={(jobRolesResult.data ?? []) as CompanyJobRole[]}
-            standardRoles={(stdRolesResult.data ?? []) as StandardRole[]}
-            departments={(deptResult.data ?? []) as Department[]}
-            roleDepartments={linksOk ? roleDepartments : undefined}
-            usage={usageOk ? roleUsage : undefined}
-          />
-        )}
+        <DepartmentsWorkspace
+          initialDepartments={(deptResult.data ?? []) as Department[]}
+          initialRoles={(jobRolesResult.data ?? []) as CompanyJobRole[]}
+          standardRoles={(stdRolesResult.data ?? []) as StandardRole[]}
+          initialRoleDepartments={linksOk ? roleDepartments : undefined}
+          usage={usageOk ? deptUsage : undefined}
+          readOnly={!isAdmin}
+          initialSelectedId={searchParams?.dept ?? null}
+        />
       </div>
     </BusinessLayout>
   );

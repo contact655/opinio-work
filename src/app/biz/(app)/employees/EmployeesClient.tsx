@@ -173,7 +173,6 @@ export function EmployeesClient({
   const [query, setQuery] = useState(initialQuery);
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId);
   const [openChip, setOpenChip] = useState<string | null>(null);
-  const [showInfo, setShowInfo] = useState(false);
   const [copied, setCopied] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -311,17 +310,8 @@ export function EmployeesClient({
       {!narrowDetail && (
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
           <h1 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "var(--ink)" }}>社員・OB/OG</h1>
-          <span style={{ position: "relative" }}>
-            <button type="button" aria-label="この画面について" aria-expanded={showInfo} onClick={() => setShowInfo((v) => !v)} className="btn-fixed-size"
-              style={{ width: 22, height: 22, borderRadius: "50%", border: "1px solid var(--line)", background: "#fff", color: "var(--ink-mute)", fontSize: 12, fontWeight: 700, cursor: "pointer", lineHeight: 1 }}>i</button>
-            {showInfo && (
-              <div role="note" data-state="employees-info" style={{ position: "absolute", top: 28, left: 0, zIndex: 30, width: 340, padding: "12px 14px", background: "#fff", border: "1px solid var(--line)", borderRadius: 10, boxShadow: "0 8px 24px rgba(15,23,42,0.12)", fontSize: 12.5, color: "var(--ink-soft)", lineHeight: 1.8 }}>
-                本人がプロフィールの経歴で{companyName}を選ぶと、自動でここと企業ページに表示されます。
-                <strong style={{ color: "var(--ink)" }}>企業から追加・削除することはできません。</strong>
-                在籍していない人が出ている場合は、その人の詳細から運営に報告してください。
-              </div>
-            )}
-          </span>
+          {/* ★2026-11-30: 見出し横の「i」を外し、要点を1行で出す */}
+          <span data-state="employees-note" style={{ fontSize: 12, color: "var(--ink-mute)" }}>本人が経歴で{companyName}を選ぶと表示されます（企業から追加・削除はできません）</span>
           <div style={{ flex: 1 }} />
           <div role="tablist" aria-label="現役・OB・OG" style={{ display: "inline-flex", gap: 2, padding: 2, background: "var(--line-soft)", borderRadius: 9 }}>
             {segBtn("current", "現役", current.length)}

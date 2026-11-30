@@ -258,7 +258,7 @@ export function JobsClient({ jobs: initialJobs, canEdit = true, initialStatus = 
             borderRadius: 8, fontSize: 13, fontWeight: 600, textDecoration: "none",
             flexShrink: 0, whiteSpace: "nowrap",
           }}>
-            ＋ 新規求人を作成
+            求人を作成
           </Link>
         )}
       </div>
@@ -291,7 +291,7 @@ export function JobsClient({ jobs: initialJobs, canEdit = true, initialStatus = 
         </div>
         {/* ★求人が1件以上あれば常に出す（2026-10-12）。部門が1つも無い会社は登録への入口だけ */}
         {jobs.length > 0 && (noDepartments ? (
-          <a href="/biz/organization" data-state="dept-register-link" style={{ fontSize: 13, fontWeight: 600, color: "var(--royal)", textDecoration: "none", whiteSpace: "nowrap" }}>部門・職種を登録する ›</a>
+          <a href="/biz/organization" data-state="dept-register-link" style={{ fontSize: 13, fontWeight: 600, color: "var(--royal)", textDecoration: "none", whiteSpace: "nowrap" }}>部門・職種を登録する</a>
         ) : (
           <FilterChip
             label="部門" value={activeDept}
@@ -319,7 +319,7 @@ export function JobsClient({ jobs: initialJobs, canEdit = true, initialStatus = 
       </div>
 
       {filtered.length === 0 ? (
-        <JobsEmptyState hasFilters={hasFilters} />
+        <JobsEmptyState hasFilters={hasFilters} canEdit={canEdit} />
       ) : (
         <section data-state="job-list" style={{ background: "#fff", border: "1px solid var(--line)", borderRadius: 12 }}>
           <div className="jl-head" aria-hidden="true">

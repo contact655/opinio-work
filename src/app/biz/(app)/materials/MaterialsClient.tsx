@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 /* ⚠️ `import type` だけにすること。server.ts は admin クライアントを使うので、
       値を import するとバンドルに混ざる。 */
 import type { MaterialDocument, MaterialItem } from "@/lib/companyMaterials/server";
+import HelpTip from "@/components/business/HelpTip";
 import {
   MATERIAL_CATEGORIES,
   MATERIAL_CATEGORY_LABELS,
@@ -111,12 +112,11 @@ export default function MaterialsClient({ documents, items, loadFailed, canEdit,
           border: `1px solid ${unconfirmedCount > 0 ? "#FDE68A" : "var(--line)"}`,
           color: unconfirmedCount > 0 ? "var(--warm-ink)" : "var(--ink-soft)",
         }}>
-          未確定 {unconfirmedCount}件
+          下書き {unconfirmedCount}件
         </span>
       </div>
       <p style={{ margin: "0 0 18px", fontSize: 13, color: "var(--ink-soft)", lineHeight: 1.8 }}>
-        資料を登録し、伝えたい内容を項目として入れて、項目ごとに公開範囲を決めて確定します。
-        確定するまでは<strong style={{ color: "var(--ink)" }}>どの項目も求職者には表示されません</strong>。
+        資料と、求職者に伝える項目を登録します。項目ごとに公開範囲を設定できます
       </p>
 
       {loadFailed && (
@@ -144,14 +144,9 @@ export default function MaterialsClient({ documents, items, loadFailed, canEdit,
 
       {/* ★確定した項目が1件も無いときは、空の3区分（「まだありません」×3）を並べず1枚にまとめる（2026-10-18） */}
       {MATERIAL_VISIBILITIES.every((v) => confirmedByVis[v].length === 0) ? (
-        <section style={card} aria-label="確定済みの項目" data-state="confirmed-empty">
-          <h2 style={{ margin: "0 0 6px", fontSize: 14, fontWeight: 700 }}>確定済みの項目（0件）</h2>
-          <p style={{ margin: "0 0 8px", fontSize: 13, color: "var(--ink-mute)", lineHeight: 1.7 }}>確定すると、選んだ公開範囲に応じてここに並びます。</p>
-          <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, color: "var(--ink-mute)", lineHeight: 1.8 }}>
-            {MATERIAL_VISIBILITIES.map((v) => (
-              <li key={v}><strong style={{ color: "var(--ink-soft)" }}>{MATERIAL_VISIBILITY_LABELS[v]}</strong>：{MATERIAL_VISIBILITY_AUDIENCE[v]}</li>
-            ))}
-          </ul>
+        <section style={card} aria-label="公開設定済みの項目" data-state="confirmed-empty">
+          <h2 style={{ margin: "0 0 6px", fontSize: 14, fontWeight: 700 }}>公開設定済みの項目（0件）</h2>
+          <p style={{ margin: 0, fontSize: 13, color: "var(--ink-mute)" }}>まだありません</p>
         </section>
       ) : MATERIAL_VISIBILITIES.map((v) => (
         <ConfirmedGroup key={v} visibility={v} items={confirmedByVis[v]} canEdit={canEdit} busy={busy} call={call} docTitle={docTitle} />
@@ -373,7 +368,7 @@ function RegisterDocument({ busy, existingUrls, onDone, canUseDrive }: { busy: b
             style={{ ...input, resize: "vertical", lineHeight: 1.6 }} />
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 8 }}>
             <button type="button" style={primaryBtn} disabled={busy || urlRunning || parsed.valid.length === 0} onClick={submitUrls} data-state="url-submit">
-              {urlRunning ? "登録中…" : `リンクを登録（${parsed.valid.length}件）`}
+              {urlRunning ? "登録中…" : "リンクを登録"}
             </button>
             {(parsed.invalid.length > 0 || parsed.duplicate.length > 0) && (
               <span data-state="url-skipped" style={{ fontSize: 12, color: "var(--ink-mute)" }}>
@@ -402,8 +397,7 @@ function RegisterDocument({ busy, existingUrls, onDone, canUseDrive }: { busy: b
       )}
       {/* ⚠️ 中身を読まないことを書いておく（「読み取ってくれる」と思わせない） */}
       <p style={{ margin: "12px 0 0", fontSize: 12, color: "var(--ink-mute)", lineHeight: 1.7 }}>
-        登録した資料は、この会社の担当者だけが開けます。資料の中身・リンク先は読み取りません（資料名はファイル名か URL。一覧で変更できます）。
-        伝えたい内容は、下の「項目を追加」から入れてください。
+        登録した資料は社内メンバーのみ閲覧できます
       </p>
     </section>
   );
@@ -571,7 +565,7 @@ function AddItem({ documents, busy, call }: { documents: MaterialDocument[]; bus
     if (await call("/api/biz/materials/items", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ category, content: content.trim(), documentId: documentId || null }),
-    }, "項目を追加しました。下の「未確定の項目」で公開範囲を決めて確定してください。")) {
+    }, "項目を追加しました。下の「下書きの項目」で公開範囲を設定してください。")) {
       setContent("");
     }
   }
@@ -590,7 +584,7 @@ function AddItem({ documents, busy, call }: { documents: MaterialDocument[]; bus
       <textarea style={{ ...input, minHeight: 80, resize: "vertical" }} maxLength={MATERIAL_CONTENT_MAX}
         placeholder="例: 入社後3か月は既存顧客の引き継ぎから始めます" value={content} onChange={(e) => setContent(e.target.value)} />
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
-        <span style={{ fontSize: 12, color: "var(--ink-mute)" }}>{content.length} / {MATERIAL_CONTENT_MAX}・追加した時点では「内部のみ・未確定」です</span>
+        <span style={{ fontSize: 12, color: "var(--ink-mute)" }}>{content.length} / {MATERIAL_CONTENT_MAX}</span>
         <button type="button" style={primaryBtn} disabled={busy || !content.trim()} onClick={submit}>追加</button>
       </div>
     </section>
@@ -604,7 +598,7 @@ function VisibilityChoice({ name, value, onChange, disabledExceptInternal }: {
 }) {
   return (
     <div>
-      <div role="radiogroup" aria-label="公開範囲" style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+      <div role="radiogroup" aria-label="公開範囲" style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
         {MATERIAL_VISIBILITIES.map((v) => (
           <label key={v} style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12.5, cursor: "pointer" }}>
             <input type="radio" name={name} checked={value === v} disabled={disabledExceptInternal && v !== "internal"}
@@ -613,13 +607,8 @@ function VisibilityChoice({ name, value, onChange, disabledExceptInternal }: {
           </label>
         ))}
       </div>
-      {/* ★「誰に見えるか」を文言で出す（柴さんの指示）。内部のみでも出す（見えないことも事実として伝える） */}
-      <p data-visibility={value} style={{
-        margin: "6px 0 0", fontSize: 12, lineHeight: 1.7,
-        color: value === "internal" ? "var(--ink-mute)" : "var(--warm-ink)",
-      }}>
-        {MATERIAL_VISIBILITY_AUDIENCE[value]}
-      </p>
+      {/* ★「誰に見えるか」は 2026-11-30 から「?」に移した（確定の確認ダイアログでは今も文で出す） */}
+      <span data-visibility={value}><HelpTip label="公開範囲" text={MATERIAL_VISIBILITIES.map((v) => `${MATERIAL_VISIBILITY_LABELS[v]}：${MATERIAL_VISIBILITY_AUDIENCE[v]}`).join(" ")} /></span>
     </div>
   );
 }
@@ -653,9 +642,9 @@ function UnconfirmedItems({ items, canEdit, busy, call, docTitle }: {
   }
 
   return (
-    <section style={card} aria-label="未確定の項目">
+    <section style={card} aria-label="下書きの項目">
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
-        <h2 style={{ margin: 0, fontSize: 14, fontWeight: 700 }}>未確定の項目（{items.length}件）</h2>
+        <h2 style={{ margin: 0, fontSize: 14, fontWeight: 700 }}>下書きの項目（{items.length}件）</h2>
         {canEdit && items.length > 0 && (
           <div style={{ marginLeft: "auto", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             <button type="button" style={btn} disabled={busy} onClick={() => setChecked(Object.fromEntries(items.map((i) => [i.id, true])))}>すべて選ぶ</button>
@@ -666,7 +655,7 @@ function UnconfirmedItems({ items, canEdit, busy, call, docTitle }: {
         )}
       </div>
       {items.length === 0 ? (
-        <p style={{ margin: 0, fontSize: 13, color: "var(--ink-mute)" }}>未確定の項目はありません。</p>
+        <p style={{ margin: 0, fontSize: 13, color: "var(--ink-mute)" }}>下書きの項目はありません</p>
       ) : items.map((i) => (
         <div key={i.id} data-item-state="unconfirmed" style={{ borderTop: "1px solid var(--line-soft)", padding: "12px 0", display: "flex", gap: 10 }}>
           {canEdit && (
@@ -698,11 +687,11 @@ function ConfirmedGroup({ visibility, items, canEdit, busy, call, docTitle }: {
   docTitle: (id: string | null) => string | null;
 }) {
   return (
-    <section style={card} aria-label={`確定済み: ${MATERIAL_VISIBILITY_LABELS[visibility]}`}>
-      <h2 style={{ margin: "0 0 2px", fontSize: 14, fontWeight: 700 }}>
-        {MATERIAL_VISIBILITY_LABELS[visibility]}（確定済み {items.length}件）
+    <section style={card} aria-label={`公開設定済み: ${MATERIAL_VISIBILITY_LABELS[visibility]}`}>
+      <h2 style={{ margin: "0 0 10px", fontSize: 14, fontWeight: 700, display: "flex", alignItems: "center" }}>
+        {MATERIAL_VISIBILITY_LABELS[visibility]}（{items.length}件）
+        <HelpTip text={MATERIAL_VISIBILITY_AUDIENCE[visibility]} />
       </h2>
-      <p style={{ margin: "0 0 10px", fontSize: 12, color: "var(--ink-mute)", lineHeight: 1.7 }}>{MATERIAL_VISIBILITY_AUDIENCE[visibility]}</p>
       {items.length === 0 ? (
         <p style={{ margin: 0, fontSize: 13, color: "var(--ink-mute)" }}>まだありません。</p>
       ) : items.map((i) => (
@@ -781,7 +770,7 @@ function ItemActions({ item, busy, call }: { item: MaterialItem; busy: boolean; 
         <textarea style={{ ...input, minHeight: 70, resize: "vertical" }} maxLength={MATERIAL_CONTENT_MAX} value={content} onChange={(e) => setContent(e.target.value)} />
         {willUnconfirm && (
           <p style={{ margin: "6px 0 0", fontSize: 12, color: "var(--warm-ink)" }}>
-            保存すると確定が外れ、「内部のみ・未確定」に戻ります。公開中の項目は企業ページから消えます。
+            保存すると公開設定が外れ、「非公開・下書き」に戻ります。公開中の項目は企業ページから消えます。
           </p>
         )}
         <div style={{ display: "flex", gap: 8, marginTop: 6 }}>

@@ -23,7 +23,8 @@ import { ClassificationPreview } from "@/components/companies/classification/Cla
 import { industryNeedsSub, type ClassDomain, type ClassMasters, type ClassificationValue } from "@/lib/companies/classification";
 import { EMPLOYEE_BANDS } from "@/lib/constants/employeeBand";
 import { COMPANY_REQUIREMENTS, missingCompanyRequirements, type CompanyRequirement } from "@/lib/companies/companyRequirements";
-import { BizSectionTitle, BizPageTitle, BIZ_ICONS } from "@/components/business/BizSectionTitle";
+import { BizSectionTitle, BizPageTitle } from "@/components/business/BizSectionTitle";
+import HelpTip from "@/components/business/HelpTip";
 
 /*
  * ★企業ページの編集（/biz/company）。2026-10-12 に作り直した（柴さんの指示）。
@@ -311,21 +312,14 @@ function FormTextarea({
 // ── 画面の部品 ──────────────────────────────────────────────────────────────
 
 /** 本文の節（基本情報・会社紹介・働き方・写真）。⚠️ `id` は「公開まであと〇つ」から飛ぶ先ではない（飛ぶのは入力欄の id） */
-/* ★見出しは管理画面の共通部品（BizSectionTitle）。アイコンは節の id で引く（2026-11-25） */
-const SECTION_ICONS: Record<string, React.ReactNode> = {
-  "cpe-basic": BIZ_ICONS.building,
-  "cpe-classification": BIZ_ICONS.tag,
-  "cpe-about": BIZ_ICONS.doc,
-  "cpe-work": BIZ_ICONS.monitor,
-  "cpe-photos": BIZ_ICONS.image,
-};
+/* ★見出しは管理画面の共通部品（BizSectionTitle）。⚠️ 2026-11-30 に見出し前のアイコンを外した */
 
 function Section({ id, title, desc, children }: { id: string; title: string; desc?: string; children: React.ReactNode }) {
   return (
     /* ★2026-10-18（柴さんの指示）: 余白を詰めた（padding 24/28 → 18/22・節の間 18 → 14・見出しの下 18 → 12） */
     <section id={id} style={{ background: "#fff", border: "1px solid var(--line)", borderRadius: 14, padding: "18px 22px 6px", marginBottom: 14, scrollMarginTop: 16 }}>
-      <BizSectionTitle icon={SECTION_ICONS[id] ?? BIZ_ICONS.doc} style={{ margin: desc ? "0 0 4px" : "0 0 12px" }}>{title}</BizSectionTitle>
-      {desc && <p style={{ fontSize: 12, color: "var(--ink-mute)", lineHeight: 1.6, margin: "0 0 12px 42px" }}>{desc}</p>}
+      <BizSectionTitle style={{ margin: desc ? "0 0 4px" : "0 0 12px" }}>{title}</BizSectionTitle>
+      {desc && <p style={{ fontSize: 12, color: "var(--ink-mute)", lineHeight: 1.6, margin: "0 0 12px" }}>{desc}</p>}
       {children}
     </section>
   );
@@ -647,10 +641,10 @@ export function CompanyEditClient({
       };
     }
     if (listed) {
-      /* ★変更が無いときは「変更はありません」（2026-10-18。上の「公開中」と同じことを「公開済み」で繰り返していた） */
-      if (!hasChanges) return { label: "変更はありません", enabled: false, onClick: undefined as (() => void) | undefined, state: "published" };
+      /* ★ラベルは「変更を公開」に固定し、変更が無いときは押せない表示にする（2026-11-30） */
+      if (!hasChanges) return { label: "変更を公開", enabled: false, onClick: undefined as (() => void) | undefined, state: "published" };
       return {
-        label: busy ? "公開中..." : "変更を公開する", enabled: isAdmin && blocking.length === 0 && !busy, state: "publish",
+        label: busy ? "公開中..." : "変更を公開", enabled: isAdmin && blocking.length === 0 && !busy, state: "publish",
         /* 押した人がまだ掲載利用規約に同意していなければ、確認画面で同意を取ってから公開する */
         onClick: termsAgreed ? handlePublish : () => { setTermsChecked(false); setConfirmMode("publish"); setConfirmOpen(true); },
       };
@@ -699,6 +693,8 @@ export function CompanyEditClient({
           )}
           <div style={{ flex: 1 }} />
           {primaryHint && <span style={{ fontSize: 12, color: "var(--ink-mute)" }}>{primaryHint}</span>}
+          {/* ★各項目に繰り返していた「『変更を公開する』で反映されます」をここ1か所にまとめた（2026-11-30） */}
+          {!primaryHint && listed && !suspended && <span data-state="publish-note" style={{ fontSize: 12, color: "var(--ink-mute)" }}>変更は「変更を公開」で反映されます</span>}
           <button
             type="button"
             data-state={`primary-${primary.state}`}
@@ -799,7 +795,7 @@ export function CompanyEditClient({
                           </button>
                         )}
                       </div>
-                      <FormHint>JPG・PNG・SVG・WebP、5MB以内。正方形（512×512px 程度）がきれいに出ます。画像が無いときは社名の頭文字を出します。</FormHint>
+                      <FormHint>JPG・PNG・SVG・WebP、5MBまで。推奨 512×512px</FormHint>
                     </div>
                   </div>
                 </FormGroup>
@@ -807,7 +803,7 @@ export function CompanyEditClient({
                 <FormGroup>
                   <FormLabel htmlFor="ce-tagline">タグライン</FormLabel>
                   <FormInput id="ce-tagline" value={form.tagline} onChange={(v) => update("tagline", v)} placeholder="例: 中小企業の採用を、データで変える" />
-                  <FormHint>企業一覧のカードに、社名と一緒に出る一文です。Google などの検索結果に出る説明文にも使われます。</FormHint>
+                  <FormHint>企業一覧と検索結果に表示されます</FormHint>
                 </FormGroup>
                 <div className="cpe-2col">
                   <FormGroup>
@@ -817,7 +813,7 @@ export function CompanyEditClient({
                   <FormGroup>
                     <FormLabel htmlFor="ce-careers-url">採用ページのURL</FormLabel>
                     <FormInput id="ce-careers-url" type="url" value={form.careersUrl} onChange={(v) => update("careersUrl", v)} placeholder="https://careers.example.co.jp" />
-                    <FormHint>入れると、企業ページに「採用情報ページ」へのリンクが出ます。</FormHint>
+                    <FormHint>企業ページに採用情報へのリンクを表示します</FormHint>
                   </FormGroup>
                 </div>
               </Section>
@@ -826,8 +822,7 @@ export function CompanyEditClient({
               {/* ── どんな会社かを登録する（分類の4つの質問。2026-10-12）──
                      ⚠️ 基本情報と同じく管理者だけ（COMPANY_BASIC_DRAFT_KEYS に入れてある） */}
               {canEditBasic && (
-                <Section id="cpe-classification" title="どんな会社かを登録する"
-                  desc="4つの質問に答えると、求職者が業種・事業・会社のタイプで探したときに、この会社が見つかるようになります。">
+                <Section id="cpe-classification" title="企業区分">
                   {masters ? (
                     <ClassificationEditor masters={masters} value={cls} onChange={updateClassification} onAddDomain={addDomain} />
                   ) : (
@@ -847,20 +842,20 @@ export function CompanyEditClient({
                     placeholder="事業の内容、創業の背景、社内の雰囲気、これからの展望などを書いてください。"
                     minHeight={160}
                   />
-                  <FormHint>企業ページの「企業について」に出ます。上のボタンで見出し・太字・箇条書き・リンクを付けられます。</FormHint>
+                  <FormHint>企業ページの「企業について」に表示されます</FormHint>
                 </FormGroup>
                 <FormGroup>
                   <FormLabel htmlFor="ce-why-join">入社する理由・魅力</FormLabel>
                   <FormTextarea id="ce-why-join" value={form.whyJoin} onChange={(v) => update("whyJoin", v)} rows={4} maxLength={600}
                     placeholder="例: 創業期のプロダクトづくりに、職種をこえて関われます。" ariaLabel="入社する理由・魅力" />
-                  <FormHint>求人ページの「企業について」に、企業説明と一緒に出ます。</FormHint>
+                  <FormHint>求人ページの「企業について」に表示されます</FormHint>
                 </FormGroup>
                 <FormGroup>
                   {/* ★代表メッセージ（2026-11-27）。企業が自分で書く。運営は文章を作らない */}
                   <FormLabel optional htmlFor="ce-ceo-message">代表メッセージ</FormLabel>
                   <FormTextarea id="ce-ceo-message" value={form.ceoMessage} onChange={(v) => update("ceoMessage", v)} rows={5} maxLength={CEO_MESSAGE_MAX}
                     placeholder="例: 代表から、この会社で実現したいことを" ariaLabel="代表メッセージ" />
-                  <FormHint>企業ページの「ミッション・カルチャー」に出ます（{CEO_MESSAGE_MAX}字まで）。</FormHint>
+                  <FormHint>企業ページの「ミッション・カルチャー」に表示されます（{CEO_MESSAGE_MAX}字まで）</FormHint>
                 </FormGroup>
                 {/* ★これまでの歩み（2026-11-27）。⚠️ 管理者だけ（表の書き込みは会社の管理者に限っている）。
                        ⚠️ 読み込めなかったとき（null）は出さない（空で保存して既存の行を消さないため） */}
@@ -868,7 +863,7 @@ export function CompanyEditClient({
                   <FormGroup>
                     <FormLabel optional htmlFor="ce-milestones-year-0">これまでの歩み</FormLabel>
                     <MilestonesEditor idPrefix="ce-milestones" value={form.milestones} onChange={(v) => update("milestones", v)} />
-                    <FormHint>企業ページに年月の順で並びます。「変更を公開する」で反映されます。</FormHint>
+                    <FormHint>企業ページに年月の順で表示されます</FormHint>
                   </FormGroup>
                 )}
                 {/* ★受賞・認定（2026-11-28）。⚠️ 管理者だけ（表の書き込みは会社の管理者に限っている）。読み込めなかったとき（null）は出さない */}
@@ -876,7 +871,7 @@ export function CompanyEditClient({
                   <FormGroup>
                     <FormLabel optional htmlFor="ce-awards-name-0">受賞・認定</FormLabel>
                     <AwardsEditor idPrefix="ce-awards" value={form.awards} onChange={(v) => update("awards", v)} />
-                    <FormHint>受賞・認定の正式名称を入れてください（例：くるみん認定、健康経営優良法人2026）。企業ページに新しい年から並びます（{AWARDS_MAX}件まで）。「変更を公開する」で反映されます。</FormHint>
+                    <FormHint>正式名称で入力（例：くるみん認定）。最大{AWARDS_MAX}件</FormHint>
                   </FormGroup>
                 )}
                 {/* ★会社紹介資料（2026-11-28）。ow_company_external_links の type=deck。⚠️ 管理者だけ。読み込めなかったとき（null）は出さない */}
@@ -884,7 +879,7 @@ export function CompanyEditClient({
                   <FormGroup>
                     <FormLabel optional htmlFor="ce-decks-title-0">会社紹介資料</FormLabel>
                     <DecksEditor idPrefix="ce-decks" value={form.decks} onChange={(v) => update("decks", v)} />
-                    <FormHint>採用ピッチ資料などの公開ページの URL（https://）を入れてください（{DECKS_MAX}件まで）。企業ページの「公式の発信」の一番上にリンクのカードで出ます。「変更を公開する」で反映されます。</FormHint>
+                    <FormHint>公開ページのURLを入力。最大{DECKS_MAX}件</FormHint>
                   </FormGroup>
                 )}
               </Section>
@@ -898,10 +893,9 @@ export function CompanyEditClient({
                     <FormSelect id="ce-employee-band" value={form.employeeCountBand} onChange={(v) => update("employeeCountBand", v)}
                       options={[{ value: "", label: "選択してください" }, ...EMPLOYEE_BANDS.map((b) => ({ value: b.value, label: b.label }))]} />
                     <div style={{ marginTop: 10 }}>
-                      <FormLabel optional htmlFor="ce-employee-asof">いつ時点の人数か</FormLabel>
+                      <FormLabel optional htmlFor="ce-employee-asof">基準日</FormLabel>
                       <FormInput id="ce-employee-asof" type="month" value={form.employeeCountAsOf} onChange={(v) => update("employeeCountAsOf", v)} ariaLabel="従業員数の時点（年月）" />
                     </div>
-                    <FormHint>採用する法人の人数です。企業ページに「51〜200名（2026年4月時点）」のように出ます。</FormHint>
                   </FormGroup>
                   <FormGroup>
                     {/* ⚠️ 保存は founded_year（整数）。月は保存されないので「設立年」にした（2026-10-12） */}
@@ -917,7 +911,7 @@ export function CompanyEditClient({
                     <FormInput id="ce-capital-amount" value={form.capitalMan} onChange={(v) => update("capitalMan", v.replace(/[^\d.,]/g, "").slice(0, 16))} placeholder="例: 10000（＝1億円）" />
                     {capitalManToYen(form.capitalMan) === undefined
                       ? <FormHint><span style={{ color: "var(--danger, #DC2626)" }}>数字で入れてください（このままでは保存されません）。</span></FormHint>
-                      : <FormHint>企業ページの「企業情報」に「1億円」のように出ます。</FormHint>}
+                      : null}
                   </FormGroup>
                 </div>
                 <div className="cpe-2col">
@@ -935,14 +929,13 @@ export function CompanyEditClient({
                   <FormLabel>福利厚生</FormLabel>
                   {/* ⚠️ 項目ごとに詳細（任意）を持つ専用部品。RequirementsTagInput に戻さない */}
                   <BenefitsEditor items={form.benefitsTags} onChange={(items) => update("benefitsTags", items)} />
-                  <FormHint>企業ページにカテゴリごとに出ます。詳細（任意）は項目名の後ろに括弧で表示されます。</FormHint>
+                  <FormHint>企業ページにカテゴリごとに表示されます</FormHint>
                 </FormGroup>
                 <SubHeading>所在地</SubHeading>
                 <div className="cpe-2col">
                   <FormGroup>
-                    <FormLabel required htmlFor="ce-location">本社所在地</FormLabel>
+                    <FormLabel required htmlFor="ce-location">本社所在地{headquartersAddress && <HelpTip text={`運営が登記などから確認した住所（${headquartersAddress}）がある場合は、そちらが企業ページに表示されます`} />}</FormLabel>
                     <FormInput id="ce-location" value={form.location} onChange={(v) => update("location", v)} placeholder="例: 東京都渋谷区..." />
-                    {headquartersAddress && <FormHint>運営が登記などから確認した住所（{headquartersAddress}）がある場合は、そちらが企業ページに出ます。</FormHint>}
                   </FormGroup>
                   <FormGroup>
                     <FormLabel htmlFor="ce-nearest-station">最寄り駅</FormLabel>
@@ -964,15 +957,13 @@ export function CompanyEditClient({
                   {/* ★公開中は「公開まで」ではなく「変更を公開するまで」（2026-10-28。公開中なのに「公開まであと3つ」と出ていた）。
                         ⚠️ 公開中に数えるのは always の項目（業種・事業・資本・ステージなど）。空のあいだ「変更を公開する」が押せない */}
                   {blocking.length > 0
-                    ? (listed ? `変更を公開するまであと${blocking.length}つ` : `公開まであと${blocking.length}つ`)
+                    ? `未入力の必須項目（${blocking.length}）`
                     : "公開に必要な項目はそろっています"}
                 </div>
                 <div style={{ fontSize: 11.5, color: "var(--ink-mute)", lineHeight: 1.6, marginBottom: 10 }}>
                   {/* ⚠️ 説明は上の数と同じ項目の話をする（以前は、数えていない従業員数・本社所在地の話をしていた） */}
                   {listed
-                    ? (blocking.length > 0
-                      ? "公開中です。下の項目が空のあいだは「変更を公開する」を押せません。"
-                      : "公開中です。従業員数・本社所在地が空でも公開は止まりませんが、入力してください。")
+                    ? (blocking.length > 0 ? null : "従業員数・本社所在地が空でも公開は止まりませんが、入力してください。")
                     : "すべてそろうと「公開する」を押せます。"}
                 </div>
                 {/* ★2026-10-18（柴さんの指示）: 入力済みの項目は畳む（8行並ぶと右側が長く、下の箱が画面から外れていた）。
@@ -1006,7 +997,7 @@ export function CompanyEditClient({
                 {COMPANY_REQUIREMENTS.length - missingAll.filter((m) => COMPANY_REQUIREMENTS.some((r) => r.key === m.key)).length > 0 && (
                   <button type="button" data-state="requirements-done-toggle" aria-expanded={showDoneReqs} onClick={() => setShowDoneReqs((x) => !x)}
                     style={{ marginTop: 4, padding: "4px", background: "none", border: "none", fontFamily: "inherit", fontSize: 12, color: "var(--ink-mute)", cursor: "pointer" }}>
-                    {showDoneReqs ? "入力済みの項目を隠す" : `入力済み ${COMPANY_REQUIREMENTS.length - missingAll.filter((m) => COMPANY_REQUIREMENTS.some((r) => r.key === m.key)).length}項目を見る`}
+                    {showDoneReqs ? "入力済みを隠す" : `入力済みを表示（${COMPANY_REQUIREMENTS.length - missingAll.filter((m) => COMPANY_REQUIREMENTS.some((r) => r.key === m.key)).length}）`}
                   </button>
                 )}
               </SideCard>
@@ -1031,7 +1022,7 @@ export function CompanyEditClient({
                   求職者からの見え方
                 </button>
                 <div style={{ fontSize: 11.5, color: "var(--ink-mute)", lineHeight: 1.6, marginTop: 8 }}>
-                  {pageStatus.pageVisible ? "公開中の企業ページを新しいタブで開きます。未公開の変更は含まれません。" : "まだ求職者には表示されていません。いまの公開済みの内容でどう見えるかを確かめられます（未公開の変更は含まれません）。"}
+                  {pageStatus.pageVisible ? "公開中のページを開く（未公開の変更は含まない）" : "未公開です。公開済みの内容で表示します（未公開の変更は含まない）"}
                 </div>
               </SideCard>
 
@@ -1051,7 +1042,7 @@ export function CompanyEditClient({
                 </div>
                 <div style={{ fontSize: 12, color: "var(--ink-soft)", marginTop: 6 }}>{form.acceptingCasualMeetings ? "受付中" : "一時停止"}</div>
                 <div style={{ fontSize: 11.5, color: "var(--ink-mute)", lineHeight: 1.6, marginTop: 4 }}>
-                  一時停止中は、企業ページに申し込みのボタンが出ません。「公開する」で反映されます。
+                  停止中は企業ページに申込ボタンが表示されません
                 </div>
               </SideCard>
             </aside>

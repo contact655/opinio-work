@@ -117,7 +117,7 @@ function HiringRow({ initial, onSaved }: { initial: Row; onSaved: (r: Row) => vo
       ) : (
         <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.7, color: "var(--ink-soft)" }}>
           会社の担当者として採用中にします。紐づけた公開中の募集のページに「この募集の Hiring Manager」として出ます。
-          相手が返信してやり取りが始まると、マッチングした事実が会社の候補者管理に残ります。
+          相手が返信してやり取りが始まると、マッチングした事実が会社側の記録に残ります。
         </p>
       )}
       {!initial.removed && (

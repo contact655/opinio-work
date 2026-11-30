@@ -29,7 +29,7 @@ type Props = {
   readyNote?: string | null;
 };
 
-const STATUS_TEXT: Record<Exclude<StepStatus, null>, string> = { done: "済み", todo: "未入力", optional: "任意" };
+const STATUS_TEXT: Record<Exclude<StepStatus, null>, string> = { done: "完了", todo: "未入力", optional: "任意" };
 
 export function JobEditSubNav({ steps, activeStep, onStepClick, missing, onMissingClick, readyNote = null }: Props) {
   /* 767px 以下では横並びなので、いまのステップが見える位置まで横に送る。
@@ -56,7 +56,7 @@ export function JobEditSubNav({ steps, activeStep, onStepClick, missing, onMissi
           <div className="jef-subnav-ready" data-state="subnav-ready" style={{ fontSize: 13, fontWeight: 700, color: readyNote ? "var(--ink)" : "var(--success-ink)", marginBottom: 6 }}>{readyNote ?? "公開できます"}</div>
         )}
         <div className="jef-subnav-note" style={{ fontSize: 11, color: "var(--ink-mute)", lineHeight: 1.6 }}>
-          入力した内容は自動で保存されます。公開後も運営が内容を確認し、問題がある場合は停止することがあります。
+          自動保存されます
         </div>
       </div>
 
@@ -100,7 +100,7 @@ export function JobEditSubNav({ steps, activeStep, onStepClick, missing, onMissi
             >
               <span style={{ minWidth: 0 }}>{i + 1}. {s.label}</span>
               {left.length > 0 ? (
-                <span data-state="step-left" style={{ fontSize: 11, fontWeight: 700, flexShrink: 0, color: "var(--warm-ink)" }}>あと{left.length}</span>
+                <span data-state="step-left" style={{ fontSize: 11, fontWeight: 700, flexShrink: 0, color: "var(--warm-ink)" }}>未入力 {left.length}</span>
               ) : s.status && (
                 <span style={{
                   fontSize: 11, fontWeight: 600, flexShrink: 0,

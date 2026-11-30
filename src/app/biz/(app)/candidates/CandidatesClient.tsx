@@ -771,7 +771,7 @@ export default function CandidatesClient({
                   : "送信済み";
                 /* ★カード（2026-10-13 ステップ4 / モックに合わせた）:
                       1行目 氏名・意向バッジ・状態ラベル（送信済み／返信あり／返信あり・未読）・右端に★
-                      2行目 職種 @ 会社
+                      2行目 会社／職種（2026-11-30 に会社名を先にした）
                       3行目 年齢・性別・社会人年数・居住地・経験職種と年数（小さい灰色）
                       4行目 合う理由の1行「✓ 職種　営業 ↔ インサイドセールス」＋「ほか○件」（一番重い理由1つ）
                    ⚠️ 一覧が 420px 以下（`compactCards`）では 1・2行目だけ（意向は短い表記）。
@@ -779,9 +779,9 @@ export default function CandidatesClient({
                 const pref = residenceLabel(c.location);
                 const ageText = c.age != null ? `${c.age}歳` : null;
                 const roleText = c.currentRole || (!c.currentCompany && c.desiredRoleNames.length > 0 ? `希望: ${c.desiredRoleNames.join("・")}` : null);
-                const roleCo = [roleText, c.currentCompany].filter(Boolean).join(" @ ");
-                const topSkill = (c.autoSkills ?? [])[0];
-                const subItems = [ageText, c.genderLabel ?? null, tenure, pref, topSkill ? `${topSkill.label} ${topSkill.band}` : null].filter((x): x is string => !!x);
+                const roleCo = [c.currentCompany, roleText].filter(Boolean).join("／");
+                                /* ★経験年数の区分（「◯◯ 3年以上」）は 2026-11-30 にカードから外した（右欄の詳細で出す） */
+                const subItems = [ageText, c.genderLabel ?? null, tenure, pref].filter((x): x is string => !!x);
                 return (
                   <div key={c.id} data-candidate-card={c.id} data-selected={isSel ? "1" : "0"} data-compact={compactCards && isWide ? "1" : "0"}
                     /* ⚠️ 枠線と背景は CSS（.cand-card / .is-selected）。選択中とフォーカスで同じ枠1本を使う（二重にしない） */
@@ -874,9 +874,9 @@ export default function CandidatesClient({
           <BizPageTitle style={{ lineHeight: "38px", whiteSpace: "nowrap" }}>候補者を探す</BizPageTitle>
           <HelpToggle label="候補者を探すについて">
             {/* ⚠️「現職・過去の在籍企業とそのグループ会社には表示されません」は `can_send_scout()` の在籍企業の除外の言い換え。判定は変えていない */}
-            理由を添えて、候補者に貴社としてメッセージを送れます。現職・過去の在籍企業とそのグループ会社には表示されません。
+            理由を添えて、候補者に自社名でメッセージを送れます。現職・過去の在籍企業とそのグループ会社には表示されません。
             「転職意欲」で「今は考えていない」を選んでいる方は表示されません。
-            <br />★を付けた方は「気になる」で絞り込めます（社内の担当者で共有。ご本人には通知されません）。
+            <br />「気になる」に追加した方は絞り込めます（社内メンバーで共有。ご本人には通知されません）。
             <br />キーボード：↑↓ または J／K で候補者を移れます（入力中は効きません）。
           </HelpToggle>
         </div>
@@ -1216,9 +1216,9 @@ export default function CandidatesClient({
               {/* ★経歴がまだ少ない人（2026-10-28 / 柴さんの指示）。一覧の最後にまとめ、初期は閉じる */}
               {thinSorted.length > 0 && (
                 <div data-state={showThin ? "thin-open" : "thin-closed"} className="cand-thin-head">
-                  <span className="cand-thin-label">経歴がまだ少ない人（{thinSorted.length}人）</span>
+                  <span className="cand-thin-label">プロフィール未完成（{thinSorted.length}名）</span>
                   <button type="button" onClick={() => setShowThin((v) => !v)} aria-expanded={showThin} data-state="toggle-thin" className="btn-fixed-size cand-thin-toggle">
-                    {showThin ? "閉じる" : "表示する"}
+                    {showThin ? "閉じる" : "表示"}
                   </button>
                 </div>
               )}
@@ -1386,10 +1386,6 @@ export default function CandidatesClient({
         }
         /* 右欄が狭いときは、操作の帯のボタンをアイコンだけにする（1行に収める） */
         .cand-pane { container-type: inline-size; container-name: candpane; }
-        .cand-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-        @container candpane (max-width: 560px) {
-          .cand-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        }
         /* ★操作の帯（2026-10-13 / 柴さんの指示）。⚠️ コンテナの幅は右欄の枠線の内側（右欄の幅 − 2px）。
               右欄 510px 未満で「気になる」だけ ☆ のみ、462px 未満で余白を詰める、420px 未満で全部アイコンだけ。
               ⚠️ 「メッセージを送る」「見送り」の文字は 420px 以上では消さない（実測: 文字をすべて出すと 468px 要る） */

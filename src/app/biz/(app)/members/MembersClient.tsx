@@ -642,7 +642,7 @@ function AddMemberDialog({
           メンバーを追加
         </h2>
         <p style={{ fontSize: 13, color: "var(--ink-mute)", marginBottom: 20, lineHeight: 1.7 }}>
-          メールアドレスを入力してください。招待メールを送信します。相手が承諾すると担当者になります（既に OPINIO のアカウントがある方も同じです）。
+          メールアドレスを入力してください。招待メールを送信します。相手が承諾するとメンバーになります（既に OPINIO のアカウントがある方も同じです）。
         </p>
 
         {/* email */}
@@ -1159,7 +1159,7 @@ export function MembersClient({ slackSettings = null, notificationMembers = [], 
       const created = json.invite;
       if (created) setPendingInvites((prev) => [created, ...prev.filter((i) => i.id !== created.id)]);
       /* ★既にアカウントがある人にも招待を送る（2026-10-26）。承諾するまで担当者にはならない */
-      setToastMessage(`${email} に招待メールを送信しました。承諾すると担当者になります`);
+      setToastMessage(`${email} に招待メールを送信しました。承諾するとメンバーになります`);
       router.refresh();
     } catch {
       setAddError("通信エラーが発生しました");
@@ -1270,7 +1270,7 @@ export function MembersClient({ slackSettings = null, notificationMembers = [], 
               boxShadow: "0 2px 6px rgba(0,35,102,0.2)",
             }}
           >
-            + 採用担当を追加
+            メンバーを追加
           </button>
         )}
       </div>

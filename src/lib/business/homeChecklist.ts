@@ -71,9 +71,9 @@ export function buildHomeChecklist(i: HomeChecklistInput): HomeChecklistItem[] {
           ⚠️ 済みの判定は「一度でも保存したか」。直すところが無かった人は済みにならないが、
              確認したという記録を持つ列が無いので、保存で代える（DB を増やさない判断）。 */
     ...(i.pageBuiltByOpinio ? [{
-      key: "review" as const, label: "OPINIO が作った企業ページの内容を確認する", href: "/biz/company",
+      key: "review" as const, label: "企業ページを入力する", href: "/biz/company",
       done: i.pageEditedByStaff === true,
-      hint: "公開情報をもとに作成しています。会社の説明・従業員数・拠点などが正しいか確認し、違えば直してください",
+      hint: "会社の説明・従業員数・所在地などを入力してください",
     }] : []),
     {
       /* ★2026-10-28 から企業が自分で公開する（それまでは「掲載を依頼する」→ 運営が掲載） */
@@ -87,7 +87,7 @@ export function buildHomeChecklist(i: HomeChecklistInput): HomeChecklistItem[] {
       /* ★下書きが無いときも説明を出す（2026-10-30。この項目だけ説明が無かった） */
       done: (i.publishedJobs ?? 0) > 0, hint: draftHint ?? "作成した求人を公開すると、求職者に表示されます",
     },
-    { key: "roles", label: "部門・職種を登録する", href: "/biz/organization?tab=roles", done: (i.roles ?? 0) > 0, hint: "登録した職種の経験者に、貴社がおすすめされやすくなります" },
+    { key: "roles", label: "部門・職種を登録する", href: "/biz/organization", done: (i.roles ?? 0) > 0, hint: "登録した職種の経験者に、自社がおすすめされやすくなります" },
     { key: "employees", label: "社員に登録を呼びかける", href: "/biz/employees", done: (i.employees ?? 0) > 0, hint: "社員・OB/OG の画面に、社員へ送る案内文があります" },
     { key: "casualMeeting", label: "カジュアル面談の受付を始める", href: "/biz/company", done: i.acceptingCasualMeetings === true, hint: "企業ページから面談を申し込めるようになります" },
   ];

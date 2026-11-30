@@ -1,5 +1,6 @@
 import { guardBizPage } from "@/lib/auth/companyAccess";
 import Link from "next/link";
+import HelpTip from "@/components/business/HelpTip";
 import { BusinessLayout } from "@/components/business/BusinessLayout";
 import { BizNoTenantPage } from "@/components/business/BizNoTenantPage";
 import { getTenantContext } from "@/lib/business/dashboard";
@@ -126,10 +127,11 @@ const card: React.CSSProperties = {
 };
 const num: React.CSSProperties = { fontFamily: "var(--font-inter), var(--font-noto)", fontWeight: 700 };
 
-function SectionTitle({ children, note }: { children: React.ReactNode; note?: React.ReactNode }) {
+/** ★help は見出し横の「?」（2026-11-30。数え方などの説明は本文から外した） */
+function SectionTitle({ children, note, help }: { children: React.ReactNode; note?: React.ReactNode; help?: string }) {
   return (
     <div style={{ marginBottom: 16 }}>
-      <h2 style={{ fontSize: 15, fontWeight: 700, color: "var(--ink)", margin: 0 }}>{children}</h2>
+      <h2 style={{ fontSize: 15, fontWeight: 700, color: "var(--ink)", margin: 0, display: "flex", alignItems: "center" }}>{children}{help && <HelpTip text={help} />}</h2>
       {note && <p style={{ margin: "4px 0 0", fontSize: 12, color: "var(--ink-mute)", lineHeight: 1.6 }}>{note}</p>}
     </div>
   );
@@ -139,10 +141,10 @@ function Failed() {
   return <p style={{ margin: 0, fontSize: 13, color: "var(--error-ink)" }}>取得できませんでした。時間をおいて再読み込みしてください。</p>;
 }
 
-function Kpi({ label, value, sub }: { label: string; value: number | null; sub?: string }) {
+function Kpi({ label, value, sub, help }: { label: string; value: number | null; sub?: string; help?: string }) {
   return (
     <div style={{ ...card, padding: "16px 18px" }}>
-      <div style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-soft)", marginBottom: 8 }}>{label}</div>
+      <div style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-soft)", marginBottom: 8, display: "flex", alignItems: "center" }}>{label}{help && <HelpTip text={help} />}</div>
       <div style={{ ...num, fontSize: 26, color: "var(--ink)", lineHeight: 1 }}>
         {value === null ? <span style={{ fontSize: 14, color: "var(--error-ink)" }}>取得できませんでした</span> : value}
         {value !== null && <span style={{ fontSize: 13, fontWeight: 500, color: "var(--ink-mute)", marginLeft: 4 }}>件</span>}
@@ -317,12 +319,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams?: {
 
       {/* ── ヘッダー ── */}
       <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 16, flexWrap: "wrap", marginBottom: 20 }}>
-        <div>
-          <h1 style={{ fontSize: 18, fontWeight: 700, color: "var(--ink)", margin: "0 0 6px" }}>分析</h1>
-          <p style={{ fontSize: 13, color: "var(--ink-soft)", margin: 0 }}>
-            ページの閲覧、面談の申込み・応募・保存の数と、その後どこまで進んだかを確認できます。
-          </p>
-        </div>
+        <h1 style={{ fontSize: 18, fontWeight: 700, color: "var(--ink)", margin: 0 }}>分析</h1>
         {/* 期間。⚠️ URL に持つ（再読み込み・共有で戻る） */}
         <nav className="an-period" aria-label="期間" style={{ display: "flex", gap: 4, background: "var(--line-soft)", borderRadius: 10, padding: 4 }}>
           {PERIODS.map((p) => {
@@ -362,18 +359,16 @@ export default async function AnalyticsPage({ searchParams }: { searchParams?: {
         : tab === "proposals" ? <ProposalTab stats={proposalStats} periodLabel={periodLabel} /> : (<>
       {/* ── 期間の数字 ── */}
       <div className="an-kpis" style={{ marginBottom: 16 }}>
-        <Kpi label="面談の申込み" value={meetingsRes.ok ? meetings.length : null} sub={periodLabel} />
-        <Kpi label="応募" value={appsRes.ok ? apps.length : null} sub={periodLabel} />
-        <Kpi label="企業ページの保存" value={savesRes.ok ? companySaves : null} sub={`${periodLabel}・求職者が ♡ した数`} />
-        <Kpi label="求人の保存" value={savesRes.ok ? jobSaves : null} sub={`${periodLabel}・全求人の合計`} />
+        {/* ★期間の表記は上の切り替えと重なるので出さない（2026-11-30） */}
+        <Kpi label="面談の申込" value={meetingsRes.ok ? meetings.length : null} />
+        <Kpi label="応募" value={appsRes.ok ? apps.length : null} />
+        <Kpi label="企業ページの保存" value={savesRes.ok ? companySaves : null} help="求職者が保存した数" />
+        <Kpi label="求人の保存" value={savesRes.ok ? jobSaves : null} help="全求人の合計" />
       </div>
 
       {/* ── 閲覧数（2026-10-09 / 段階D） ── */}
       <div style={{ ...card, marginBottom: 16 }} data-state="analytics-views">
-        <SectionTitle note={<>
-          {periodLabel}。同じ人が同じページを1日に何度開いても1回と数えます。検証用・運営・貴社の担当者の閲覧は含みません。
-          <br />記録は 2026年10月9日から。誰が見たかは記録していません。
-        </>}>閲覧数</SectionTitle>
+        <SectionTitle help="同じ人が同じページを1日に何度開いても1回と数えます。検証用・運営・自社メンバーの閲覧は含みません。記録は2026年10月9日から（企業記事の閲覧は2026年10月12日から）。誰が見たかは記録していません。">閲覧数</SectionTitle>
         {!viewsRes.ok ? <Failed /> : (
           <>
             <div className="an-views" style={{ marginBottom: 16 }}>
@@ -419,15 +414,15 @@ export default async function AnalyticsPage({ searchParams }: { searchParams?: {
       {/* ── 2つのファネル ── */}
       <div className="an-funnels" style={{ marginBottom: 16 }}>
         <div style={card}>
-          <SectionTitle note={`${periodLabel}に届いた申込みが、いまどこまで進んでいるか`}>カジュアル面談</SectionTitle>
+          <SectionTitle>面談の進捗</SectionTitle>
           {!meetingsRes.ok ? <Failed /> : meetings.length === 0 ? (
-            <p style={{ margin: 0, fontSize: 13, color: "var(--ink-mute)" }}>この期間に届いた面談の申込みはありません。</p>
+            <p style={{ margin: 0, fontSize: 13, color: "var(--ink-mute)" }}>この期間に届いた面談の申込はありません。</p>
           ) : (
             <Funnel steps={meetingSteps} drop={{ label: "辞退", count: count(meetings, ["declined"]) }} />
           )}
         </div>
         <div style={card}>
-          <SectionTitle note={`${periodLabel}に届いた応募が、いまどこまで進んでいるか`}>応募・選考</SectionTitle>
+          <SectionTitle>応募の進捗</SectionTitle>
           {!appsRes.ok ? <Failed /> : apps.length === 0 ? (
             <p style={{ margin: 0, fontSize: 13, color: "var(--ink-mute)" }}>この期間に届いた応募はありません。</p>
           ) : (
@@ -438,13 +433,13 @@ export default async function AnalyticsPage({ searchParams }: { searchParams?: {
 
       {/* ── 月ごとの推移 ── */}
       <div style={{ ...card, marginBottom: 16 }}>
-        <SectionTitle note="直近6か月。期間の切り替えには連動しません">月ごとの推移</SectionTitle>
+        <SectionTitle note="直近6か月">月ごとの推移</SectionTitle>
         {!meetingsRes.ok || !appsRes.ok ? <Failed /> : monthlyEmpty ? (
-          <p style={{ margin: 0, fontSize: 13, color: "var(--ink-mute)" }}>直近6か月に面談の申込み・応募はまだありません。</p>
+          <p style={{ margin: 0, fontSize: 13, color: "var(--ink-mute)" }}>直近6か月に面談の申込・応募はまだありません。</p>
         ) : (
           <>
             <div style={{ display: "flex", gap: 16, marginBottom: 12, fontSize: 12, color: "var(--ink-soft)" }}>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><span style={{ width: 10, height: 10, borderRadius: 2, background: "var(--royal)" }} />面談の申込み</span>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><span style={{ width: 10, height: 10, borderRadius: 2, background: "var(--royal)" }} />面談の申込</span>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><span style={{ width: 10, height: 10, borderRadius: 2, background: "var(--royal-100)" }} />応募</span>
             </div>
             <div role="img" aria-label={monthly.map((m) => `${Number(m.month.slice(5))}月 面談${m.meetings}件 応募${m.apps}件`).join("、")}
@@ -470,7 +465,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams?: {
       {/* ── 求人ごと ──
              ⚠️ 面談申込・応募は求人管理のカードと同じ数字（`countByJob`。全期間・検証用を除く） */}
       <div style={card}>
-        <SectionTitle note="全期間。面談の申込みは辞退を除いた数。検証用アカウントは含みません。閲覧は 2026年10月9日からの記録">求人ごとの反応</SectionTitle>
+        <SectionTitle note="全期間" help="面談の申込は辞退を除いた数。検証用アカウントは含みません。閲覧は2026年10月9日からの記録">求人ごとの反応</SectionTitle>
         {jobs.length === 0 ? (
           <p style={{ margin: 0, fontSize: 13, color: "var(--ink-mute)" }}>求人がまだありません。</p>
         ) : (

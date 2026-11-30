@@ -25,7 +25,7 @@ const SIDEBAR_KEY = "biz-sidebar";
       ⚠️ 1024px 以上だけで効く（CSS は --biz-sidebar-open-w をメディアクエリの中でだけ読む）。 */
 const SIDEBAR_W_KEY = "biz-sidebar-w";
 const SIDEBAR_W_DEFAULT = 240;
-/* ⚠️ 下限は既定と同じ 240。これより狭いと「求職者から見た企業ページ ↗」が2行に折れる（実測で 235px 要る）。
+/* ⚠️ 下限は既定と同じ 240。これより狭いと「求職者から見た企業ページ」が2行に折れる（実測で 235px 要る）。
       狭くしたいときは、しまう（64px）を使う */
 const SIDEBAR_W_MIN = 240;
 const SIDEBAR_W_MAX = 400;
@@ -94,20 +94,20 @@ const NAV_GROUPS: { heading: string | null; items: NavItem[] }[] = [
     ],
   },
   {
-    heading: "候補者と出会う",
+    heading: "採用",
     items: [
       { href: "/biz/candidates", label: "候補者を探す", needs: ["candidates.viewProfile"], icon: <Search size={16} strokeWidth={2.2} /> },
       /* ★「メッセージリクエスト」の行は 2026-10-11 に外した（柴さんの指示）。企業から送る1通目も
-            「やり取り・選考」の「メッセージ」（/biz/messages の返事待ちタブ）にまとめた。旧 URL は 301 で転送。 */
+            「やり取り・選考」の「メッセージ」（/biz/messages の返信待ちタブ）にまとめた。旧 URL は 301 で転送。 */
       /* ★「紹介」の行は 2026-10-11 に外した（柴さんの指示。「紹介」は人材紹介と紛らわしいため）。
-            求職者が「話を聞いてみたい」と答えた方は「メッセージ」に届く（一覧で「貴社に興味があります」と出る）。
+            求職者が「話を聞いてみたい」と答えた方は「メッセージ」に届く（一覧で「自社に興味があります」と出る）。
             旧 URL /biz/proposals は next.config.mjs が /biz/messages へ 301 で転送する。⚠️ 戻さないこと */
       /* ⚠️★「スカウト履歴」は 2026-10-08 にスカウトごと廃止した。**戻さないこと。**
             旧 URL `/biz/scouts` は middleware が `/biz/messages` へ転送する。 */
     ],
   },
   {
-    heading: "やり取り・選考",
+    heading: "選考",
     items: [
       /* ★バッジは「未読のある会話 ∪ 返信があってまだ開いていない会話」の数（2026-10-11。`lib/business/navBadges.ts`） */
       { href: "/biz/messages", label: "メッセージ", needs: ["messages.use"], icon: <Inbox size={16} strokeWidth={2.2} />, badge: "messages" },
@@ -115,11 +115,11 @@ const NAV_GROUPS: { heading: string | null; items: NavItem[] }[] = [
       /* ★Next Manager（2026-11-13）。採用中のマネージャーがマッチングした人と面談の記録。
             管理者・採用担当は全件、ほかの役割は自分が担当の記録だけ（中身は lib/nextManager/server.ts）。
          ⚠️ メッセージ本文はこの画面に出さない（会社には共有しない） */
-      { href: "/biz/manager-matches", label: "候補者管理", needs: ["managerMatches.viewAll", "managerMatches.viewOwn"], icon: <ClipboardList size={16} strokeWidth={2.2} /> },
+      { href: "/biz/manager-matches", label: "マネージャー経由の候補者", needs: ["managerMatches.viewAll", "managerMatches.viewOwn"], icon: <ClipboardList size={16} strokeWidth={2.2} /> },
     ],
   },
   {
-    heading: "会社を伝える",
+    heading: "企業情報",
     items: [
       /* ★並び（2026-10-18 / 柴さんの指示）: 企業ページ → 部門・職種 → 求人管理 → 企業資料 → 社員・OB/OG → 企業記事 */
       /* ⚠️ 2026-09-21 に「企業情報」から改名。求職者に見える**公開ページの編集**だと
@@ -142,7 +142,7 @@ const NAV_GROUPS: { heading: string | null; items: NavItem[] }[] = [
     ],
   },
   {
-    heading: "管理",
+    heading: "設定",
     items: [
       { href: "/biz/analytics", label: "分析", needs: ["analytics.view"], icon: <BarChart2 size={16} strokeWidth={2.2} /> },
       { href: "/biz/members", label: "メンバーと権限", needs: ["members.manage"], icon: <Users size={16} strokeWidth={2.2} />, badge: "members" },
@@ -673,7 +673,7 @@ function BusinessChrome({
               const showFullActive = active && !childActive;
 
               const badgeCount = item.badge && badges ? (badges[item.badge] ?? 0) : 0;
-              /* ★「話を聞いてみたい」で届いて返事をしていない人数（2026-10-28）。メッセージの項目にだけ、未読とは別のバッジで出す。0人なら出さない */
+              /* ★「話を聞いてみたい」で届いて返信をしていない人数（2026-10-28）。メッセージの項目にだけ、未読とは別のバッジで出す。0人なら出さない */
               const awaitingCount = item.badge === "messages" && badges ? (badges.interestAwaiting ?? 0) : 0;
 
               return (
@@ -686,7 +686,7 @@ function BusinessChrome({
                     aria-label={[
                       item.label,
                       badgeCount > 0 ? `（${item.badge === "proposals" ? "未回答" : item.badge === "members" ? "参加の依頼" : "未読・新しい返信"} ${badgeCount}件）` : "",
-                      awaitingCount > 0 ? `（返事を待っている「話を聞いてみたい」 ${awaitingCount}人）` : "",
+                      awaitingCount > 0 ? `（返信を待っている「話を聞いてみたい」 ${awaitingCount}人）` : "",
                     ].join("")}
                     onFocus={(e) => showTip(e, item.label)}
                     onBlur={hideTip}
@@ -733,7 +733,7 @@ function BusinessChrome({
                     {/* ★バッジの場所は常に取っておく（2026-10-12）。読み込みで出たり消えたりしても項目が動かないように。
                            ⚠️ 0件・未取得のときは中身ごと出さない（visibility ではなく空の箱。読み上げにも出さない） */}
                     {awaitingCount > 0 && (
-                      <span className="biz-nav-badge" data-state="nav-interest-awaiting" title={`返事を待っている「話を聞いてみたい」 ${awaitingCount}人`} style={{
+                      <span className="biz-nav-badge" data-state="nav-interest-awaiting" title={`返信を待っている「話を聞いてみたい」 ${awaitingCount}人`} style={{
                         /* ⚠️ 未読（赤）と見分けるため濃紺。display は CSS（しまったときに隠す） */
                         minWidth: 18, height: 18, borderRadius: 100, marginRight: 4,
                         background: "var(--royal)", color: "#fff",
@@ -741,7 +741,7 @@ function BusinessChrome({
                         alignItems: "center", justifyContent: "center", padding: "0 5px", flexShrink: 0, position: "relative",
                       }}>
                         <span aria-hidden="true">{awaitingCount > 99 ? "99+" : awaitingCount}</span>
-                        <span className="sr-only">（返事を待っている「話を聞いてみたい」 {awaitingCount}人）</span>
+                        <span className="sr-only">（返信を待っている「話を聞いてみたい」 {awaitingCount}人）</span>
                       </span>
                     )}
                     {item.badge && badgeCount <= 0 && <span className="biz-nav-badge" aria-hidden="true" style={{ width: 18, height: 18, flexShrink: 0 }} />}
@@ -841,7 +841,7 @@ function BusinessChrome({
                 onMouseLeave={(e) => { hideTip(); e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--ink-soft)"; }}
               >
                 <ExternalLink size={16} strokeWidth={2.2} style={{ color: "var(--ink-mute)", flexShrink: 0 }} />
-                <span className="biz-nav-label">求職者から見た企業ページ ↗</span>
+                <span className="biz-nav-label">求職者から見た企業ページ</span>
               </a>
             </div>
           )}
@@ -1171,7 +1171,7 @@ function BizMobileTabBar({ permission, badges, isActive, onNavigate, showCompany
   const primaryHrefs = new Set(primary.map((p) => p.item.href));
   const menuGroups = groups.map((g) => ({ ...g, items: g.items.filter((it) => !primaryHrefs.has(it.href)) })).filter((g) => g.items.length > 0);
   const menuActive = menuGroups.some((g) => g.items.some((it) => isActive(it.href)));
-  /* ⚠️ メッセージは未読と「話を聞いてみたい」の返事待ちを足す（タブバーは数字1つしか置けない） */
+  /* ⚠️ メッセージは未読と「話を聞いてみたい」の返信待ちを足す（タブバーは数字1つしか置けない） */
   const countOf = (it: NavItem) => (it.badge && badges ? (badges[it.badge] ?? 0) + (it.badge === "messages" ? badges.interestAwaiting ?? 0 : 0) : 0);
   const menuHasBadge = menuGroups.some((g) => g.items.some((it) => countOf(it) > 0));
 
@@ -1183,7 +1183,7 @@ function BizMobileTabBar({ permission, badges, isActive, onNavigate, showCompany
           const active = isActive(item.href);
           return (
             <Link key={item.href} href={item.href} className="biz-tab" aria-current={active ? "page" : undefined}
-              aria-label={n > 0 ? `${item.label}（${item.badge === "messages" ? "未読・返事待ち" : "未読・新しい返信"} ${n}件）` : item.label}
+              aria-label={n > 0 ? `${item.label}（${item.badge === "messages" ? "未読・返信待ち" : "未読・新しい返信"} ${n}件）` : item.label}
               onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; onNavigate(item.href); }}>
               <span className="biz-tab-icon">
                 {React.cloneElement(item.icon, { size: 22 })}
@@ -1236,7 +1236,7 @@ function BizMobileTabBar({ permission, badges, isActive, onNavigate, showCompany
             {showCompanyPreview && (
               <a href="/preview/company" target="_blank" rel="noopener noreferrer" className="biz-sheet-link" style={{ marginTop: 8 }}>
                 <ExternalLink size={20} strokeWidth={2.2} />
-                <span>求職者から見た企業ページ ↗</span>
+                <span>求職者から見た企業ページ</span>
               </a>
             )}
           </div>

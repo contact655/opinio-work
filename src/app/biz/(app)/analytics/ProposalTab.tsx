@@ -1,4 +1,4 @@
-import Link from "next/link";
+import HelpTip from "@/components/business/HelpTip";
 import type { CompanyProposalStats } from "@/lib/evidence/companyProposals";
 
 /**
@@ -14,7 +14,7 @@ export function ProposalTab({ stats, periodLabel }: { stats: CompanyProposalStat
   }
   const pct = (a: number, b: number) => (b === 0 ? null : Math.round((a / b) * 100));
   const steps = [
-    { key: "introduced", label: "貴社をおすすめした方", count: stats.introduced, rate: null as number | null, of: null as string | null },
+    { key: "introduced", label: "自社をおすすめした方", count: stats.introduced, rate: null as number | null, of: null as string | null },
     { key: "raised", label: "話を聞きたいと答えた方", count: stats.raised, rate: pct(stats.raised, stats.introduced), of: "おすすめした方の" },
     { key: "meetings", label: "面談につながった方", count: stats.meetings, rate: pct(stats.meetings, stats.raised), of: "答えた方の" },
   ];
@@ -22,12 +22,11 @@ export function ProposalTab({ stats, periodLabel }: { stats: CompanyProposalStat
   return (
     <div data-state="proposal-analytics">
       <p style={{ fontSize: 12, color: "var(--ink-mute)", lineHeight: 1.7, margin: "0 0 12px" }}>
-        {periodLabel}・毎朝更新（今日の分は明日の朝に反映されます）。人数で数えています。誰におすすめしたかは表示しません。
+        {periodLabel}・毎朝更新<HelpTip text="今日の分は明日の朝に反映されます。人数で数えています。誰におすすめしたかは表示しません。" />
       </p>
       {stats.introduced === 0 ? (
         <div data-state="proposal-analytics-empty" style={{ background: "#fff", border: "1px solid var(--line)", borderRadius: 12, padding: 24, fontSize: 13, color: "var(--ink-soft)", lineHeight: 1.8 }}>
-          この期間に貴社をおすすめした方はまだいません。登録が増えるほど、合う方に貴社がおすすめされやすくなります。
-          <Link href="/biz/dashboard" style={{ color: "var(--royal)", fontWeight: 700, marginLeft: 6 }}>見つけてもらうには →</Link>
+          この期間に自社をおすすめした方はまだいません
         </div>
       ) : (
         <div style={{ background: "#fff", border: "1px solid var(--line)", borderRadius: 12, padding: "18px 20px", display: "flex", flexDirection: "column", gap: 14 }}>

@@ -4,7 +4,8 @@ import type React from "react";
  * 企業の管理画面（/biz）の見出し（2026-11-25 / 柴さんの指示）。
  *
  * 求職者側の求人ページ・企業ページ・マイページと同じ形にそろえた:
- *   節の見出し（BizSectionTitle） … 明朝体 18px・太さ700・四角いアイコン（30px・角丸8）
+ *   節の見出し（BizSectionTitle） … 明朝体 18px・太さ700
+ *   ⚠️ 2026-11-30 に見出し前のアイコンを外した（テンプレート的に見えるため / 柴さんの指示）。戻さないこと
  *   画面の題（BizPageTitle）       … 明朝体 20px・太さ700
  *
  * ★まずは主な画面（ホーム・候補者を探す・メッセージ・求人管理・企業ページ）だけ。
@@ -12,13 +13,12 @@ import type React from "react";
  *   （それまで約25画面で 14〜26px がばらばらだった）。
  */
 export function BizSectionTitle({
-  icon,
   children,
   as: Tag = "h2",
   style,
 }: {
-  /** svg の中身（path など）。枠と色はこの部品が持つ */
-  icon: React.ReactNode;
+  /** ⚠️ 2026-11-30 から描かない（見出し前のアイコンを外した / 柴さんの指示）。呼び出し側の互換のために受けるだけ */
+  icon?: React.ReactNode;
   children: React.ReactNode;
   as?: "h2" | "h3";
   style?: React.CSSProperties;
@@ -30,13 +30,6 @@ export function BizSectionTitle({
       color: "var(--ink)", letterSpacing: "0.01em", lineHeight: 1.3,
       ...style,
     }}>
-      <span aria-hidden style={{
-        width: 30, height: 30, borderRadius: 8, flexShrink: 0,
-        background: "var(--royal-50)", color: "var(--royal)",
-        display: "flex", alignItems: "center", justifyContent: "center",
-      }}>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">{icon}</svg>
-      </span>
       <span style={{ minWidth: 0 }}>{children}</span>
     </Tag>
   );

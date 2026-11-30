@@ -47,12 +47,12 @@ const DURATION_OPTIONS = ["応相談", "1ヶ月以内", "3ヶ月以内", "半年
 
 /* ★入力のステップ（2026-10-11 に並べ直した）。⚠️ `lib/business/jobEditSections.ts` と揃える */
 const STEP_DEFS = [
-  { id: "job",          label: "何の仕事か" },
-  { id: "conditions",   label: "条件" },
-  { id: "requirements", label: "求める人" },
-  { id: "process",      label: "選考の進め方" },
-  { id: "more",         label: "さらに伝える" },
-  { id: "review",       label: "確認して公開" },
+  { id: "job",          label: "仕事内容" },
+  { id: "conditions",   label: "募集条件" },
+  { id: "requirements", label: "求める人物像" },
+  { id: "process",      label: "選考プロセス" },
+  { id: "more",         label: "アピールポイント" },
+  { id: "review",       label: "確認・公開" },
 ] as const;
 type StepId = (typeof STEP_DEFS)[number]["id"];
 
@@ -705,7 +705,7 @@ export function JobEditForm({
                 <FormLabel required={req("title")} htmlFor="jef-title">求人タイトル</FormLabel>
                 <FormInput id="jef-title" value={form.title} onChange={(v) => updateForm("title", v)} placeholder="例：法人営業（SaaS）" />
                 {/* ★「下書きとして保存されます」は、まだ下書きが無いとき（新規作成）だけ出す（2026-10-20。既存の求人の編集画面では当てはまらない） */}
-                <Hint>求職者が最初に目にする項目です。ポジション名と補足を書いてください。{!currentJobId && "タイトルを入れると下書きとして保存されます。"}</Hint>
+                <Hint>ポジション名を入力{!currentJobId && "（入力すると下書き保存されます）"}</Hint>
               </FormGroup>
 
               {roles.length > 0 && (
@@ -743,7 +743,7 @@ export function JobEditForm({
                       })}
                     </div>
                   )}
-                  <Hint>いくつか選べます。いちばん近いものを「代表」にしてください。求職者の検索と絞り込みは代表の職種で行われます。</Hint>
+                  <Hint>複数選択可。最も近いものを代表に設定</Hint>
                 </div>
                 </FormGroup>
               )}
@@ -755,7 +755,6 @@ export function JobEditForm({
                   <FormSelect id="jef-position-level" value={form.positionLevel} onChange={(v) => updateForm("positionLevel", v)}
                     options={JOB_POSITION_LEVELS.map((o) => ({ value: o.value, label: o.label }))} />
                 </div>
-                <Hint>任意です。入れると、同じかそれ以上の役職を経験した候補者に「合うところ」として出ます。</Hint>
               </FormGroup>
 
               <FormLabel required={req("description")} htmlFor="jef-description">仕事内容</FormLabel>
@@ -983,7 +982,7 @@ export function JobEditForm({
                 <FormSelect id="jef-experience-years" value={form.requiredExperienceYears} onChange={(v) => updateForm("requiredExperienceYears", v)}
                   options={JOB_EXPERIENCE_YEARS.map((o) => ({ value: String(o.value), label: o.label }))} />
               </div>
-              <Hint>任意です。入れると、その年数以上この職種を経験した候補者に「合うところ」として出ます。</Hint>
+              <Hint>この年数以上の経験者がマッチ条件に表示されます</Hint>
             </FormGroup>
             <FormGroup>
               <FormLabel>必須の経験</FormLabel>
@@ -1185,7 +1184,7 @@ export function JobEditForm({
                 {roleMismatch && (
                   <p data-state="company-role-mismatch" style={{ margin: "8px 0 0", fontSize: 12.5, lineHeight: 1.6, color: "var(--ink-mute)" }}>
                     部門・職種での設定（{roleMismatch.standard}）と、この求人の職種（{roleMismatch.job}）が違います{" "}
-                    <a href="/biz/organization?tab=roles" style={{ color: "var(--royal)", fontWeight: 600, textDecoration: "none" }}>部門・職種を開く ›</a>
+                    <a href="/biz/organization" style={{ color: "var(--royal)", fontWeight: 600, textDecoration: "none" }}>部門・職種を開く</a>
                   </p>
                 )}
               </MoreGroup>
@@ -1301,7 +1300,7 @@ export function JobEditForm({
                 {isPublishing ? "送信中…" : publishLabel}
               </button>
               <div style={{ fontSize: 12, color: "var(--ink-mute)", marginTop: 10 }}>
-                公開することで、求人掲載ガイドラインに同意したものとみなされます。
+                公開することで、求人掲載ガイドラインに同意したものとみなされます。公開後も運営が内容を確認し、問題がある場合は停止することがあります。
               </div>
             </div>
           </>
@@ -1442,7 +1441,7 @@ export function JobEditForm({
             {next && (
               <button type="button" onClick={() => goToStep(next.id)}
                 style={{ marginLeft: "auto", padding: "10px 20px", fontSize: 14, fontWeight: 700, border: "none", borderRadius: 8, background: "var(--royal)", color: "#fff", cursor: "pointer", fontFamily: "inherit" }}>
-                {next.id === "review" ? "確認して公開へ" : `次へ：${next.label}`}
+                {next.id === "review" ? "確認・公開へ" : `次へ：${next.label}`}
               </button>
             )}
           </div>

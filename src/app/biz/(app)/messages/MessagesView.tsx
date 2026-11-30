@@ -10,12 +10,6 @@ import type { ApproachQuota, SentApproach } from "@/lib/approaches/server";
 import { InitialAvatar } from "@/components/ui/InitialAvatar";
 import { CANDIDATE_TEST_MISMATCH_MESSAGE, type CandidateTestMismatch } from "@/lib/business/candidates/model";
 import { messagePreviewLine } from "@/lib/conversations/previewLine";
-import {
-  APPROACH_HEADLINE,
-} from "@/lib/constants/companyApproaches";
-import { ApproachStepsLarge, ApproachTipsList } from "@/components/approaches/ApproachGuide";
-import { ApproachLetter } from "@/components/approaches/ApproachLetter";
-import { RequestReplyBox } from "@/components/approaches/RequestReplyBox";
 import type { ConversationRow } from "./page";
 import { BizPageTitle } from "@/components/business/BizSectionTitle";
 
@@ -27,8 +21,8 @@ import { BizPageTitle } from "@/components/business/BizSectionTitle";
  *     送って返信がない   … 「返信を待っています・あと〇日」
  *     返信があった会話   … 何も付けない（普通の会話）
  * ⚠️★状態のバッジ（色付きのラベル）を使わないこと（2026-10-11 / 柴さんの指示）。
- * ⚠️★タブは「すべて」「未読」「返事待ち」の3つ。（期限は無いので「30日を過ぎました」は無い。2026-10-18）
- * ⚠️ 上は1行だけ:「返事待ち 〇件（10件まで）」＋「ルール」。数字のカードを出さない（「今月あと〇通」は 2026-10-17 に月の上限ごと外した）。
+ * ⚠️★タブは「すべて」「未読」「返信待ち」の3つ。（期限は無いので「30日を過ぎました」は無い。2026-10-18）
+ * ⚠️ 上は1行だけ:「返信待ち 〇件（10件まで）」＋「ルール」。数字のカードを出さない（「今月あと〇通」は 2026-10-17 に月の上限ごと外した）。
  * ⚠️ 1通も送っていない（かつ会話も無い）ときは、上の1行も出さずに案内（3つの手順・ボタン・見本）を出す。
  * ⚠️★画面に「リクエスト」「受け入れ」「確認する」と書かない。
  * ⚠️★見送られたかどうかは出さない（`SentApproach` に declined_at は無い）。見送りもずっと「返信を待っています」。
@@ -38,7 +32,7 @@ export type MessagesTab = "all" | "unread" | "pending";
 const TABS: { key: MessagesTab; label: string }[] = [
   { key: "all", label: "すべて" },
   { key: "unread", label: "未読" },
-  { key: "pending", label: "返事待ち" },
+  { key: "pending", label: "返信待ち" },
 ];
 /** 一覧の時刻。今日なら「22:13」、今年なら「10/9」、それより前は「2025/10/9」（2026-10-11 / 左右2画面） */
 function fmtListDate(iso: string, now: Date): string {
@@ -65,10 +59,10 @@ type Item =
  * ⚠️ 選択は URL の ?show= に残す（再読込・共有で同じものが開く）。開いたら既読にするのはサーバー（`loadCompanyThread`）
  * ⚠️ 広い画面で何も選んでいなければ、一覧の一番上を選ぶ（URL を置き換える）。狭い画面では選ばない（一覧を出す）
  */
-export function MessagesView({ allowed, conversations, sent, quota, initialTab = "all", sentId, pane = null, selectedKey = null, emptyPane, noSelectionPane, autoSelect = true, linkBase = "/biz/messages", now: nowIso, approachableCount, approachTestMismatch = null, approachBlockedText = null, hasPublishedJob, sentThisMonthFrom = null, awaitingReply = null }: {
+export function MessagesView({ allowed, conversations, sent, quota, initialTab = "all", sentId, pane = null, selectedKey = null, emptyPane, noSelectionPane, autoSelect = true, linkBase = "/biz/messages", now: nowIso, approachableCount, approachTestMismatch = null, approachBlockedText = null, sentThisMonthFrom = null, awaitingReply = null }: {
   allowed: boolean;
   conversations: ConversationRow[];
-  /** ★「話を聞いてみたい」で届いて、まだ返事をしていない人（2026-10-27）。「すべて」タブの上部に出す */
+  /** ★「話を聞いてみたい」で届いて、まだ返信をしていない人（2026-10-27）。「すべて」タブの上部に出す */
   awaitingReply?: AwaitingReply | null;
   /** 企業から送った1通目。null = 取れなかった */
   sent: SentApproach[] | null;
@@ -95,6 +89,7 @@ export function MessagesView({ allowed, conversations, sent, quota, initialTab =
   /** ★スカウト機能が使えないときの理由（2026-10-28。scoutGate.ts の scoutBlockedMessage）。使えれば null */
   approachBlockedText?: string | null;
   /** ★公開中の求人があるか（送れる人0人のときの「求人を公開する」を出すか） */
+  /** 【2026-11-30 から使っていない】空状態の「求人を公開する」を外した */
   hasPublishedJob?: boolean | null;
   /**
    * ★「今月送った相手」の絞り込み（2026-10-12 / ホームの「送った数」から開く。URL は ?filter=sent_this_month）。
@@ -200,28 +195,23 @@ export function MessagesView({ allowed, conversations, sent, quota, initialTab =
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
         <BizPageTitle>メッセージ</BizPageTitle>
         {!showBigGuide && allowed && (
-          <Link href="/biz/candidates" data-state="messages-find" className="btn-fixed-size" style={BTN_SECONDARY}>候補者を探して送る</Link>
+          <Link href="/biz/candidates" data-state="messages-find" className="btn-fixed-size" style={BTN_SECONDARY}>新規メッセージ</Link>
         )}
       </div>
 
       {showBigGuide ? (
         <>
-          <p style={{ fontSize: 13, lineHeight: 1.8, color: "var(--ink-soft)", margin: 0 }}>{APPROACH_HEADLINE}</p>
-          <ApproachStepsLarge />
-          <div className="apx-empty">
-            <EmptyGuide approachableCount={approachableCount} hasPublishedJob={hasPublishedJob} testMismatch={approachTestMismatch} blockedText={approachBlockedText} />
-            <SampleLetter />
-          </div>
-          <Link href="/biz/help/messages" style={{ fontSize: 13, fontWeight: 600, color: "var(--royal)", textDecoration: "none" }}>候補者にメッセージを送るときのルール</Link>
+          {/* ★2026-11-30: 1-2-3 の図・見本・書き方のコツを外し、1行と主要ボタン1つにした（柴さんの指示） */}
+          <EmptyGuide approachableCount={approachableCount} testMismatch={approachTestMismatch} blockedText={approachBlockedText} />
         </>
       ) : (
         <>
           {/* ★上は1行だけ（2026-10-11 / 柴さんの指示）。⚠️ 数字のカードを出さない。
-                 ⚠️ 一覧の下にあった長い注意書き（返事がない場合〜）は削除した。同じ内容は「ルール」（/biz/help/messages）にある */}
+                 ⚠️ 一覧の下にあった長い注意書き（返信がない場合〜）は削除した。同じ内容は「ルール」（/biz/help/messages）にある */}
           {allowed && (
             <div data-state="messages-quota" style={{ display: "flex", alignItems: "baseline", gap: "4px 12px", flexWrap: "wrap", fontSize: 13, color: "var(--ink-soft)" }}>
-              <span>{quota ? `返事待ち ${quota.openCount}件` : "返事待ちの件数を確認できませんでした"}</span>
-              <Link href="/biz/help/messages" data-state="messages-help-link" style={{ fontSize: 12, fontWeight: 600, color: "var(--royal)", textDecoration: "none" }}>ルール</Link>
+              <span>{quota ? `返信待ち ${quota.openCount}件` : "返信待ちの件数を確認できませんでした"}</span>
+              <Link href="/biz/help/messages" data-state="messages-help-link" style={{ fontSize: 12, fontWeight: 600, color: "var(--royal)", textDecoration: "none" }}>返信のルール</Link>
             </div>
           )}
           <section className="msg-split" data-selected={pane ? "true" : "false"} data-state="messages-split">
@@ -250,7 +240,7 @@ export function MessagesView({ allowed, conversations, sent, quota, initialTab =
               <div className="msg-list-scroll">
                 {shown.length === 0 ? (
                   <p data-state="messages-empty" style={{ margin: 0, padding: 20, fontSize: 13, color: "var(--ink-mute)" }}>
-                    {tab === "unread" ? "未読のメッセージはありません。" : tab === "pending" ? "返事を待っているメッセージはありません。" : "メッセージはまだありません。"}
+                    {tab === "unread" ? "未読のメッセージはありません。" : tab === "pending" ? "返信を待っているメッセージはありません。" : "メッセージはまだありません。"}
                   </p>
                 ) : shown.map((it) => it.kind === "conv"
                   ? <ConvItem key={it.key} c={it.conv} now={now} href={hrefOf(it.id)} selected={selectedKey === it.key} unread={isUnread(it)} />
@@ -304,7 +294,7 @@ function ConvItem({ c, now, href, selected, unread }: { c: ConversationRow; now:
     <Link href={href} scroll={false} className="apx-item" data-item="conv" data-selected={selected ? "true" : "false"} data-unread={unread ? "true" : "false"} aria-current={selected ? "true" : undefined}>
       <Avatar name={name} url={c.candidate?.avatar_url ?? null} />
       {/* ★「話を聞いてみたい」と答えてできた会話は、3行目に灰色で（バッジにしない） */}
-      <Line name={name} date={fmtListDate(c.last_message_at ?? c.created_at, now)} status={c.fromInterest ? "貴社に興味があります" : null} preview={preview} unread={unread} />
+      <Line name={name} date={fmtListDate(c.last_message_at ?? c.created_at, now)} status={c.fromInterest ? "自社に興味があります" : null} preview={preview} unread={unread} />
     </Link>
   );
 }
@@ -317,7 +307,7 @@ function SentItem({ r, now, href, selected }: { r: SentApproach; now: Date; href
   return (
     <Link href={href} scroll={false} id={`approach-${r.id}`} className="apx-item" data-item="sent" data-approach-status={r.status} data-selected={selected ? "true" : "false"} aria-current={selected ? "true" : undefined}>
       <span className={faded ? "apx-faded" : undefined} style={{ flexShrink: 0, display: "inline-flex" }}><Avatar name={name} url={r.candidate.avatarUrl} /></span>
-      <Line name={name} date={fmtListDate(r.createdAt, now)} status={r.status === "pending" ? "返信を待っています" : "返信はありませんでした"}
+      <Line name={name} date={fmtListDate(r.createdAt, now)} status={r.status === "pending" ? "返信待ち" : "返信はありませんでした"}
         preview={`あなた：${r.reason.split("\n")[0]}`} unread={false} faded={faded} />
     </Link>
   );
@@ -328,66 +318,25 @@ function SentItem({ r, now, href, selected }: { r: SentApproach; now: Date; href
  * ⚠️ 人数は候補者検索の送るボタンと同じ判定（`can_send_company_approach()`）。取れなかったら「取得できませんでした」（0人と出さない）。
  * ⚠️ 送れる人が0人のときは、しくみを見る（主）・求人を公開する（公開中の求人が無いときだけ）・候補者を探す（文字リンク）。
  */
-function EmptyGuide({ approachableCount, hasPublishedJob, testMismatch = null, blockedText = null }: { approachableCount: number | null | undefined; hasPublishedJob?: boolean | null; testMismatch?: CandidateTestMismatch | null; blockedText?: string | null }) {
-  const unknown = approachableCount === null || approachableCount === undefined;
+function EmptyGuide({ approachableCount, testMismatch = null, blockedText = null }: { approachableCount: number | null | undefined; testMismatch?: CandidateTestMismatch | null; blockedText?: string | null }) {
   const zero = approachableCount === 0;
   return (
-    <section data-state="approach-empty" style={{ background: "#fff", border: "1px solid var(--line)", borderRadius: 12, padding: 24, display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
-      <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "var(--ink)" }}>まだメッセージを送っていません。</p>
-      {blockedText ? (
-        <p data-state="approachable-scout-blocked" style={{ margin: 0, fontSize: 14, color: "var(--ink)" }}>いまメッセージを送れる候補者：<span style={{ color: "var(--ink-mute)" }}>{blockedText}</span> <a href="/biz/candidates" style={{ color: "var(--royal)", fontWeight: 700 }}>スカウト機能について →</a></p>
-      ) : unknown ? (
-        <p data-state="approachable-unknown" style={{ margin: 0, fontSize: 14, color: "var(--ink)" }}>いまメッセージを送れる候補者：<span style={{ color: "var(--ink-mute)" }}>取得できませんでした</span></p>
-      ) : (
-        <p data-state={zero ? "approachable-zero" : "approachable-count"} style={{ margin: 0, fontSize: 14, color: "var(--ink)" }}>
-          いまメッセージを送れる候補者：<strong style={{ fontSize: 18 }}>{approachableCount}</strong>人
-        </p>
+    <section data-state="approach-empty" style={{ background: "#fff", border: "1px solid var(--line)", borderRadius: 12, padding: 20, display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
+      <p style={{ margin: 0, fontSize: 14, color: "var(--ink)" }}>メッセージはまだありません</p>
+      {/* ⚠️ 送れない理由（スカウト機能が未許可・検証用の不一致・0人）は残す。黙って消すと押しても送れない理由が分からない */}
+      {blockedText && (
+        <p data-state="approachable-scout-blocked" style={{ margin: 0, fontSize: 13, color: "var(--ink-mute)" }}>{blockedText}</p>
       )}
-      {/* ★0人の理由が検証用かどうかの不一致なら、その旨（2026-10-26。候補者を探すと同じ文言） */}
       {testMismatch && (
         <p data-state="approach-test-mismatch" style={{ margin: 0, fontSize: 13, lineHeight: 1.7, color: "var(--ink-mute)" }}>
           {CANDIDATE_TEST_MISMATCH_MESSAGE[testMismatch]}
         </p>
       )}
-      <div>
-        <div style={{ fontSize: 13, fontWeight: 700, color: "var(--ink-soft)", marginBottom: 4 }}>返信をもらいやすい理由の書き方</div>
-        <ApproachTipsList />
-      </div>
-      {zero ? (
-        <>
-          <p style={{ margin: 0, fontSize: 13, lineHeight: 1.8, color: "var(--ink-soft)" }}>
-            {/* ⚠️★「候補者は○名いますが、受け取る設定の方は…」は 2026-10-11 に外した（全員が最初から受け取る形にしたため）。戻さないこと */}
-            いま、メッセージを送れる候補者はいません。経歴の合う方には、OPINIO が貴社をおすすめすることがあります。「話を聞いてみたい」と答えた方は、このメッセージに届きます。
-          </p>
-          <div className="apx-empty-actions">
-            <Link href="/biz/help/interested" className="btn-fixed-size" style={BTN_PRIMARY}>しくみを見る</Link>
-            {hasPublishedJob === false && <Link href="/biz/jobs/new" className="btn-fixed-size" style={BTN_WRAP_SECONDARY}>求人を公開する</Link>}
-            <Link href="/biz/candidates" style={{ fontSize: 13, fontWeight: 600, color: "var(--royal)", textDecoration: "none", padding: "8px 4px" }}>候補者を探す</Link>
-          </div>
-        </>
-      ) : (
-        <div className="apx-empty-actions">
-          <Link href="/biz/candidates" className="btn-fixed-size" style={BTN_PRIMARY}>候補者を探す</Link>
-        </div>
+      {!blockedText && zero && (
+        <p data-state="approachable-zero" style={{ margin: 0, fontSize: 13, color: "var(--ink-mute)" }}>いまメッセージを送れる候補者はいません</p>
       )}
-    </section>
-  );
-}
-
-/**
- * ★見本：相手にはこう届きます（2026-10-11）。求職者の画面と**同じ部品**（ApproachLetter ＋ RequestReplyBox。返信欄とひな形のボタンつき）。
- * ⚠️ 中身は架空。ボタンは押せない見た目で、押しても何も起きない（sample）。
- */
-function SampleLetter() {
-  return (
-    <section data-state="approach-sample" aria-label="見本：相手にはこう届きます" style={{ minWidth: 0 }}>
-      <div style={{ fontSize: 12, fontWeight: 700, color: "var(--ink-mute)", marginBottom: 6 }}>見本：相手にはこう届きます</div>
-      <div style={{ background: "#fff", border: "1px solid var(--line)", borderRadius: 14, padding: "16px 18px" }}>
-        <ApproachLetter companyName="株式会社サンプル" companyHref={null} logoUrl={null} logoLetter="サ" logoGradient={null}
-          senderName="採用担当 山田" dateText="今日"
-          reason="〇〇での新規開拓の経験を拝見し、当社の営業チームの立ち上げについて、ぜひお話を伺いたいと考えました。"
-          body={null} job={null} />
-        <RequestReplyBox sample declineNote="見送っても企業には伝わりません。" />
+      <div>
+        <Link href="/biz/candidates" className="btn-fixed-size" style={BTN_PRIMARY}>候補者を探す</Link>
       </div>
     </section>
   );
@@ -396,5 +345,3 @@ function SampleLetter() {
 const BTN_BASE: React.CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 40, padding: "0 16px", borderRadius: 8, fontSize: 14, fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap", cursor: "pointer", fontFamily: "inherit" };
 const BTN_PRIMARY: React.CSSProperties = { ...BTN_BASE, background: "var(--royal)", color: "#fff", border: "1px solid var(--royal)" };
 const BTN_SECONDARY: React.CSSProperties = { ...BTN_BASE, background: "#fff", color: "var(--royal)", border: "1px solid var(--line)" };
-/* ⚠️ 0件の案内の中のボタンは、狭い幅で文字を折り返す（nowrap のままだとカードからはみ出す。2026-10-11 に 375px で実測） */
-const BTN_WRAP_SECONDARY: React.CSSProperties = { ...BTN_SECONDARY, whiteSpace: "normal", maxWidth: "100%", textAlign: "center" };

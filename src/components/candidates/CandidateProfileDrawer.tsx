@@ -28,7 +28,7 @@ export function CandidateProfileDrawer({ userId, name, onClose }: { userId: stri
 }
 
 /** ★「プロフィールを見る →」のボタン（押すとドロワー）。サーバーのページ（/biz/messages/[id]）からも使えるように切り出した */
-export function CandidateProfileDrawerButton({ userId, name, label = "プロフィールを見る →", ariaLabel, title, style }: { userId: string; name: string; label?: string; ariaLabel?: string; title?: string; style?: React.CSSProperties }) {
+export function CandidateProfileDrawerButton({ userId, name, label = "プロフィールを見る", ariaLabel, title, style }: { userId: string; name: string; label?: string; ariaLabel?: string; title?: string; style?: React.CSSProperties }) {
   const [open, setOpen] = useState(false);
   return (
     <>

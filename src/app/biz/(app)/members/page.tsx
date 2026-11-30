@@ -9,6 +9,7 @@ import { getSlackSettingsView } from "@/lib/notify/slack";
 import { MembersClient } from "./MembersClient";
 import { fetchNotificationSettings } from "@/lib/business/notificationTeam";
 import { fetchCompanyJoinRequests } from "@/lib/business/joinRequests";
+import { isAdmin as isOpsAdmin } from "@/lib/auth/isAdmin";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,7 @@ export default async function MembersPage() {
 
   const adminSupabase = createAdminClient();
 
-  const [members, pendingInvites, notification, joinRequests] = await Promise.all([
+  const [members, pendingInvites, notification, rawJoinRequests, opsAdmin] = await Promise.all([
     /* ⚠️ admin クライアントを渡す。担当者一覧は他メンバーの email を表示するが、
           2026-08-06 に authenticated から ow_users.email の SELECT 権限を剥がした。
           会社の管理者であることは上の getTenantContext で確認済み。 */
@@ -37,7 +38,11 @@ export default async function MembersPage() {
     fetchNotificationSettings(ctx.tenantId),
     /* ★参加の依頼（2026-10-18）。この画面は members.manage の人しか開けない（上の guard） */
     fetchCompanyJoinRequests(adminSupabase, ctx.tenantId),
+    /* ★「検証用アカウント」の印は運営（OPINIO の管理者）にだけ見せる（2026-11-30 / 柴さんの指示） */
+    isOpsAdmin(),
   ]);
+  /* ⚠️ 印はサーバーで落とす（画面で隠すだけだと、ページに埋め込まれたデータから読める） */
+  const joinRequests = opsAdmin || !rawJoinRequests ? rawJoinRequests : rawJoinRequests.map((r) => ({ ...r, isTest: false }));
 
   return (
     <BusinessLayout

@@ -39,13 +39,13 @@ export function HomeSideColumn({ side }: { side: HomeSide }) {
           {side.quota ? (
             <div style={{ fontSize: 13, color: "var(--ink)" }}>
               <RowLink href="/biz/messages?filter=sent_this_month" state="home-sent-row">
-                <div style={{ display: "flex", justifyContent: "space-between" }}><span>送った数</span><strong data-state="home-sent">{side.quota.sentText}</strong></div>
+                <div style={{ display: "flex", justifyContent: "space-between" }}><span>送信</span><strong data-state="home-sent">{side.quota.sentText}</strong></div>
                 {side.quota.sentSub && <div style={{ fontSize: 11.5, color: "var(--ink-mute)", marginTop: 2 }}>{side.quota.sentSub}</div>}
               </RowLink>
               <RowLink href="/biz/messages?tab=pending" state="home-open-row">
-                <div style={{ display: "flex", justifyContent: "space-between" }}><span>返事待ち</span><strong data-state="home-open">{side.quota.openText}</strong></div>
+                <div style={{ display: "flex", justifyContent: "space-between" }}><span>返信待ち</span><strong data-state="home-open">{side.quota.openText}</strong></div>
               </RowLink>
-              <Link href="/biz/analytics?tab=messages" style={LINK}>振り返りを見る →</Link>
+              <Link href="/biz/analytics?tab=messages" style={LINK}>分析を見る</Link>
             </div>
           ) : <p style={{ margin: 0, fontSize: 12.5, color: "var(--ink-mute)" }}>件数を確認できませんでした</p>}
         </section>
@@ -59,10 +59,11 @@ export function HomeSideColumn({ side }: { side: HomeSide }) {
             <div style={{ display: "flex", flexDirection: "column", fontSize: 13 }}>
               <RowLink href="/biz/candidates" state="home-cand-total">
                 <div style={{ display: "flex", justifyContent: "space-between" }}><span>探せる候補者</span><strong data-state="home-cand-total-n">{side.candidates.total}名</strong></div>
-                {side.candidates.total > 0 && <div style={{ fontSize: 11.5, color: "var(--ink-mute)", marginTop: 2 }}>うちメッセージを送れる方 {side.candidates.approachable}名</div>}
+                {/* ★人数が同じなら出さない（2026-11-30） */}
+                {side.candidates.total > 0 && side.candidates.approachable !== side.candidates.total && <div style={{ fontSize: 11.5, color: "var(--ink-mute)", marginTop: 2 }}>メッセージ送信可 {side.candidates.approachable}名</div>}
               </RowLink>
               <RowLink href={`/biz/candidates?f=${encodeURIComponent(JSON.stringify({ sort: "updated" }))}`} state="home-cand-recent">
-                <div style={{ display: "flex", justifyContent: "space-between" }}><span>この7日に登録・更新した人</span><strong data-state="home-cand-recent-n" style={{ color: side.candidates.recent ? "var(--ink)" : "var(--ink-mute)" }}>{side.candidates.recent}名</strong></div>
+                <div style={{ display: "flex", justifyContent: "space-between" }}><span>直近7日の新着・更新</span><strong data-state="home-cand-recent-n" style={{ color: side.candidates.recent ? "var(--ink)" : "var(--ink-mute)" }}>{side.candidates.recent}名</strong></div>
               </RowLink>
             </div>
           ) : <p style={{ margin: 0, fontSize: 12.5, color: "var(--ink-mute)" }}>人数を確認できませんでした</p>}
@@ -76,8 +77,8 @@ export function HomeSideColumn({ side }: { side: HomeSide }) {
           <div data-state="home-jobs-empty" style={{ fontSize: 13, color: "var(--ink)" }}>
             <p style={{ margin: "0 0 6px", color: "var(--ink-mute)" }}>まだ求人はありません</p>
             {side.canCreateJob
-              ? <Link href="/biz/jobs/new" style={LINK}>求人を作成する →</Link>
-              : <Link href="/biz/jobs" style={LINK}>求人管理を開く →</Link>}
+              ? <Link href="/biz/jobs/new" style={LINK}>求人を作成</Link>
+              : <Link href="/biz/jobs" style={LINK}>求人管理を開く</Link>}
           </div>
         ) : (
         <div style={{ display: "flex", flexDirection: "column" }}>
@@ -98,7 +99,7 @@ export function HomeSideColumn({ side }: { side: HomeSide }) {
         <h2 style={H}>企業ページ</h2>
         <Link href="/biz/company" style={{ display: "block", fontSize: 13, color: "var(--ink)", textDecoration: "none" }}>
           <span data-state="home-company-status">{side.companyStatus}</span>
-          <span style={{ ...LINK, display: "block", marginTop: 4 }}>企業ページを開く →</span>
+          <span style={{ ...LINK, display: "block", marginTop: 4 }}>企業ページを開く</span>
         </Link>
       </section>
       )}
