@@ -675,8 +675,8 @@ type CompanyPost = {
  * ⚠️ **`bottom` をインラインに書かないこと。** 幅で変える値なので Tailwind に持たせる。
  *    モバイルボトムナビ（`MobileBottomNav`・高さ64px）は **768px 以上で消える**ので、
  *    768〜1023px で `bottom: 64` のままだと**下端に64pxの空白が浮く**。
- *      `bottom-16`     … < 768px、ナビの上に載せる
- *      `md:bottom-0`   … >= 768px、ナビが無いので下端に付ける
+ *      < 768px   … ナビの上に載せる（globals.css。ナビの高さ64px ＋ 安全領域。2026-11-30 に安全領域を足した）
+ *      >= 768px  … ナビが無いので下端に付ける
  *
  * ⚠️ ボトムナビ側を `lg:hidden` に広げる案は採らなかった。
  *    ナビは全ページ共通で、タブレットにナビを出すかは別の判断になる。
@@ -707,7 +707,7 @@ function MobileBottomCTA({ company }: { company: Company }) {
   return (
     /* ★上部が見えている間は隠す（CtaReveal。2026-10-17） */
     <CtaReveal>
-    <div className="company-mobile-cta lg:hidden bottom-16 md:bottom-0">
+    <div className="company-mobile-cta lg:hidden">
       <div className={`company-mobile-cta-row${both ? " company-mobile-cta-row--two" : ""}`}>
         {hasJobs && (
           <a

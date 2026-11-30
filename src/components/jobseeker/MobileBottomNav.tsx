@@ -39,7 +39,7 @@ const TABS = [
     href: "/home",
     label: "ホーム",
     icon: (active: boolean) => (
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={active ? 2.2 : 1.8} strokeLinecap="round" strokeLinejoin="round">
+      <svg width="24" height="24" style={{ display: "block", flexShrink: 0 }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={active ? 2.2 : 1.8} strokeLinecap="round" strokeLinejoin="round">
         <path d="M3 12h18M3 6h18M3 18h12" stroke={active ? "var(--royal)" : "currentColor"}/>
       </svg>
     ),
@@ -48,7 +48,7 @@ const TABS = [
     href: "/companies",
     label: "企業",
     icon: (active: boolean) => (
-      <svg width="24" height="24" viewBox="0 0 24 24" fill={active ? "currentColor" : "none"} stroke="currentColor" strokeWidth={active ? 0 : 1.8} strokeLinecap="round">
+      <svg width="24" height="24" style={{ display: "block", flexShrink: 0 }} viewBox="0 0 24 24" fill={active ? "currentColor" : "none"} stroke="currentColor" strokeWidth={active ? 0 : 1.8} strokeLinecap="round">
         <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
         <polyline points="9 22 9 12 15 12 15 22"/>
       </svg>
@@ -58,7 +58,7 @@ const TABS = [
     href: "/jobs",
     label: "募集",
     icon: (active: boolean) => (
-      <svg width="24" height="24" viewBox="0 0 24 24" fill={active ? "currentColor" : "none"} stroke="currentColor" strokeWidth={active ? 0 : 1.8} strokeLinecap="round">
+      <svg width="24" height="24" style={{ display: "block", flexShrink: 0 }} viewBox="0 0 24 24" fill={active ? "currentColor" : "none"} stroke="currentColor" strokeWidth={active ? 0 : 1.8} strokeLinecap="round">
         <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/>
         <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
       </svg>
@@ -68,7 +68,7 @@ const TABS = [
     href: "/people",
     label: "ユーザー",
     icon: (active: boolean) => (
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={active ? 0 : 1.8} strokeLinecap="round" strokeLinejoin="round">
+      <svg width="24" height="24" style={{ display: "block", flexShrink: 0 }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={active ? 0 : 1.8} strokeLinecap="round" strokeLinejoin="round">
         <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" fill={active ? "currentColor" : "none"}/>
         <circle cx="9" cy="7" r="4" fill={active ? "currentColor" : "none"}/>
         <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
@@ -79,7 +79,7 @@ const TABS = [
     href: "/mypage",
     label: "マイページ",
     icon: (active: boolean) => (
-      <svg width="24" height="24" viewBox="0 0 24 24" fill={active ? "currentColor" : "none"} stroke="currentColor" strokeWidth={active ? 0 : 1.8} strokeLinecap="round">
+      <svg width="24" height="24" style={{ display: "block", flexShrink: 0 }} viewBox="0 0 24 24" fill={active ? "currentColor" : "none"} stroke="currentColor" strokeWidth={active ? 0 : 1.8} strokeLinecap="round">
         <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
         <circle cx="12" cy="7" r="4"/>
       </svg>
@@ -92,7 +92,7 @@ const SIGNUP_TAB = {
   href: "/auth?mode=signup",
   label: "無料登録",
   icon: (active: boolean) => (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={active ? 2.4 : 1.8} strokeLinecap="round" strokeLinejoin="round">
+    <svg width="24" height="24" style={{ display: "block", flexShrink: 0 }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={active ? 2.4 : 1.8} strokeLinecap="round" strokeLinejoin="round">
       <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
       <circle cx="9" cy="7" r="4"/>
       <line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/>
@@ -100,8 +100,23 @@ const SIGNUP_TAB = {
   ),
 };
 
-/** タブバーの高さ（安全領域を除く）。⚠️ 引き出しの下端（JobseekerHeader）もこの値で止める */
+/**
+ * タブバーの高さ（安全領域を除く）。⚠️ 引き出しの下端（JobseekerHeader）もこの値で止める。
+ * 実際の占有は `BOTTOM_NAV_HEIGHT + env(safe-area-inset-bottom)`（`BOTTOM_NAV_OCCUPIED`）。
+ *
+ * ⚠️★★**ナビ本体に `height` を書かないこと**（2026-11-30）。以前は `height: 64` の中に
+ *    `paddingBottom: env(safe-area-inset-bottom)` を入れていたため、iPhone（ホームバーで約34px）では
+ *    中身に30px しか残らず、**縦並びの中でアイコンの SVG が数px まで縮んで見えなくなっていた**
+ *    （ラベルの1行ぶんは縮まないので、アイコンだけが削られる）。
+ *    いまは各タブが `minHeight` で64px を持ち、安全領域はナビの下に**足す**。
+ *    ★`appleWebApp.statusBarStyle: "black-translucent"`（layout.tsx）なので、ホーム画面に追加して開くと
+ *      安全領域が効く。Safari のタブでも効く場合がある。
+ */
 export const BOTTOM_NAV_HEIGHT = 64;
+/** ナビが画面の下で占める高さ（安全領域込み）。ナビの上に載せる要素はこれを使う */
+export const BOTTOM_NAV_OCCUPIED = `calc(${BOTTOM_NAV_HEIGHT}px + env(safe-area-inset-bottom))`;
+/** アイコンの大きさ。⚠️ 縮まないよう、包む span に幅・高さと flexShrink: 0 を持たせている */
+const ICON_SIZE = 24;
 
 /**
  * ★タブバーを出さないページ。⚠️ 引き出し（JobseekerHeader）も同じ関数で「タブバーが出ているか」を判定する。
@@ -144,7 +159,8 @@ export function MobileBottomNav() {
     // mobile-bottom-nav-root クラスで globals.css + Tailwind の両方から制御
     <div className="mobile-bottom-nav-root md:hidden">
       {/* ボトムナビの高さ分のスペーサー（コンテンツが隠れないように） */}
-      <div style={{ height: BOTTOM_NAV_HEIGHT }} aria-hidden />
+      {/* ⚠️ 安全領域も足す。ナビは安全領域ぶん高くなるので、64px だけだと最後のカードの下端が隠れる */}
+      <div style={{ height: BOTTOM_NAV_OCCUPIED }} aria-hidden />
 
       <nav
         aria-label="メインナビゲーション"
@@ -157,7 +173,7 @@ export function MobileBottomNav() {
           background: "#fff",
           borderTop: "1px solid var(--line)",
           display: "flex",
-          height: BOTTOM_NAV_HEIGHT,
+          /* ⚠️ height を書かない（上の BOTTOM_NAV_HEIGHT の注記）。安全領域は下に足す */
           paddingBottom: "env(safe-area-inset-bottom)",
           boxShadow: "0 -4px 20px rgba(0,0,0,0.06)",
         }}
@@ -177,7 +193,11 @@ export function MobileBottomNav() {
               key={tab.href}
               href={tab.href}
               style={{
-                flex: 1,
+                flex: "1 1 0",
+                minWidth: 0,
+                minHeight: BOTTOM_NAV_HEIGHT,
+                padding: "8px 0 6px",
+                boxSizing: "border-box",
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "center",
@@ -190,6 +210,7 @@ export function MobileBottomNav() {
                 // 12px未満のテキストを作らない方針（2026-08-03）。9px は読めない小ささだった。
                 // 5タブ × 375px でも「マイページ」が折り返さないことを実機で確認済み。
                 fontSize: 12,
+                lineHeight: "16px",
                 fontWeight: active ? 700 : 600,
                 whiteSpace: "nowrap",
                 letterSpacing: "0.02em",
@@ -199,8 +220,12 @@ export function MobileBottomNav() {
             >
               {/* ★いまの画面のタブの上に線（2026-10-19 / LinkedIn と同じ見せ方）。色だけだと見分けにくかった */}
               {active && <span aria-hidden data-state="bottom-nav-active" style={{ position: "absolute", top: 0, left: "50%", transform: "translateX(-50%)", width: 36, height: 3, borderRadius: "0 0 3px 3px", background: "var(--royal)" }} />}
-              {tab.icon(active)}
-              {tab.label}
+              {/* ★幅・高さを固定して縮ませない。色はラベルと同じ currentColor */}
+              <span aria-hidden data-state="bottom-nav-icon"
+                style={{ display: "flex", alignItems: "center", justifyContent: "center", width: ICON_SIZE, height: ICON_SIZE, flexShrink: 0 }}>
+                {tab.icon(active)}
+              </span>
+              <span>{tab.label}</span>
             </Link>
           );
         })}
