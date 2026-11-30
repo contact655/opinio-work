@@ -24,7 +24,7 @@ export const metadata = {
   title: { absolute: "候補者を探す | OPINIO Business" },
 };
 
-export default async function CandidatesPage({ searchParams }: { searchParams?: { selected?: string; saved?: string; new?: string; approach?: string; f?: string; position?: string } }) {
+export default async function CandidatesPage({ searchParams }: { searchParams?: { selected?: string; saved?: string; new?: string; approach?: string; f?: string; position?: string; contact?: string } }) {
   const ctx = await getTenantContext();
   if (!ctx) {
     return (
@@ -253,6 +253,8 @@ export default async function CandidatesPage({ searchParams }: { searchParams?: 
         positionFits={positionFits}
         initialPosition={/^[0-9a-f-]{36}$/.test(searchParams?.position ?? "") ? searchParams!.position! : null}
         notesEnabled={isCandidateNotesEnabled()}
+        viewerOwUserId={ctx.currentOwnId}
+        initialContactTab={searchParams?.contact === "none" || searchParams?.contact === "sent" || searchParams?.contact === "replied" ? searchParams.contact : "all"}
         limitReached={limitReached}
         /* ★検証用かどうかが担当者と合わない人を外したときの1行（2026-10-26） */
         testMismatch={testMismatch}

@@ -22,6 +22,7 @@ import { useState, useMemo, useEffect, useCallback, useRef } from "react";
       ここに似た実装を作らないこと ——`FilterChip` は 2026-09-18 に
       「同じ名前の別実装が2つあった」のを1つに畳んだもので、**3つ目を作らない**。 */
 import { FilterPopoverChip } from "@/components/common/FilterPopoverChip";
+import { CONTACT_TABS, contactLabel, contactStateOf, countContactTabs, type ContactTab } from "@/lib/business/candidates/contactState";
 import { ResidenceOptions, RoleTreeOptions, STANCE_OPTIONS, StanceOptions, TenureOptions, computeAxisCounts, residenceChipLabel, roleChipLabel } from "./filterAxes";
 import { SortSelect } from "@/components/common/SortSelect";
 import { SplitDivider } from "@/components/common/SplitDivider";
@@ -124,7 +125,13 @@ export default function CandidatesClient({
   testMismatch = null,
   stageStorageKey = null,
   columnsStorageKey = null,
+  viewerOwUserId = null,
+  initialContactTab = "all",
 }: {
+  /** ★見ている担当者の ow_users.id（カードの「自分が送った／◯◯さんが送信済み」を分ける。2026-11-30） */
+  viewerOwUserId?: string | null;
+  /** ★連絡状態のタブ（?contact=none|sent|replied。2026-11-30） */
+  initialContactTab?: ContactTab;
   /** ★段（一覧と詳細の幅）を覚える localStorage のキー（会社・担当者ごと。2026-10-13）。null なら覚えない */
   stageStorageKey?: string | null;
   /** ★右欄の2列表示（プロフィール｜メッセージ）の比率を覚えるキー（会社・担当者ごと。外側とは別。2026-10-13）。null なら覚えない */
@@ -453,10 +460,26 @@ export default function CandidatesClient({
   /* ★経歴がまだ少ない人は一覧の最後にまとめる（2026-10-28 / 柴さんの指示）。初期は閉じる。
         ⚠️ 判定は candidateGroups.ts の isThinProfile（THIN_PROFILE_RULE）。ここに条件を書かない
         ⚠️ `sorted` は「いま一覧に見えている人」（まとめて選ぶの対象）。閉じているあいだは少ない人を含めない。J/K・‹ › の移動は下の navList（全員） */
+  /* ★連絡状態のタブ（2026-11-30 / 柴さんの指示）。判定は contactState.ts の1か所（会社単位・自動）。
+        ⚠️ 件数は他の絞り込みを掛けたあとの人数 */
+  const [contactTab, setContactTab] = useState<ContactTab>(initialContactTab);
+  const contactCounts = useMemo(() => countContactTabs(filtered, (c) => c.approach?.sent), [filtered]);
+  const contactFiltered = useMemo(
+    () => (contactTab === "all" ? filtered : filtered.filter((c) => contactStateOf(c.approach?.sent) === contactTab)),
+    [filtered, contactTab]);
+  const changeContactTab = useCallback((t: ContactTab) => {
+    setContactTab(t);
+    setSelected(null);
+    try {
+      const url = new URL(window.location.href);
+      if (t === "all") url.searchParams.delete("contact"); else url.searchParams.set("contact", t);
+      window.history.replaceState(window.history.state, "", url.toString());
+    } catch { /* URL を書けなくても表示は続ける */ }
+  }, []);
   const { main: mainSorted, thin: thinSorted } = useMemo(() => {
-    const base = sortCandidates(filtered, effectiveSort);
+    const base = sortCandidates(contactFiltered, effectiveSort);
     return splitThinProfiles(positionFit ? sortByPositionFit(base, positionFit) : base);
-  }, [filtered, effectiveSort, positionFit]);
+  }, [contactFiltered, effectiveSort, positionFit]);
   const sorted = useMemo(() => (showThin ? [...mainSorted, ...thinSorted] : mainSorted), [mainSorted, thinSorted, showThin]);
   /* ★プレビューに出す人。明示的に選んだ人 → 無ければ（1280px 以上で、閉じていなければ）先頭の人 */
   const shownId: string | null = selected ?? (isWide && autoPick ? sorted[0]?.id ?? null : null);
@@ -766,9 +789,10 @@ export default function CandidatesClient({
                       ⚠️ 灰色の文字（バッジにしない） */
                 const sentState = c.approach?.sent?.state ?? null;
                 const hasUnread = (c.approach?.unreadCount ?? 0) > 0 || c.approach?.unseenReply === true;
-                const msgLabel = !c.approach?.sent ? null
-                  : sentState === "accepted" ? (hasUnread ? "返信あり・未読" : "返信あり")
-                  : "送信済み";
+                /* ★2026-11-30: 判定は contactState.ts。別のメンバーが送っていれば「◯◯さんが送信済み」。
+                      ⚠️ 未連絡以外のタブでは、タブと同じことを言う「送信済み」「返信あり」は出さない（未読と他のメンバーの名前は残す） */
+                const rawLabel = contactLabel(c.approach?.sent, viewerOwUserId, hasUnread);
+                const msgLabel = contactTab !== "all" && (rawLabel === "送信済み" || rawLabel === "返信あり") ? null : rawLabel;
                 /* ★カード（2026-10-13 ステップ4 / モックに合わせた）:
                       1行目 氏名・意向バッジ・状態ラベル（送信済み／返信あり／返信あり・未読）・右端に★
                       2行目 会社／職種（2026-11-30 に会社名を先にした）
@@ -1162,6 +1186,20 @@ export default function CandidatesClient({
       <div ref={splitRef} className="cand-split" data-overlay={overlayOpen ? "yes" : "no"} data-selected={shownId ? "1" : "0"} data-list-px={listPx ?? ""} data-pane-columns={paneColumns ? "1" : "0"}
         style={isWide && listPx !== null ? { gridTemplateColumns: `${listPx}px ${CAND_DIVIDER_W}px minmax(0, 1fr)` } : undefined}>
         <div className="cand-list-col" style={{ minWidth: 0 }}>
+          {/* ★連絡状態のタブ（2026-11-30）。⚠️ 選択状態は下線だけ */}
+          {filtered.length > 0 && (
+            <div role="tablist" aria-label="連絡状態" className="cand-contact-tabs" data-state="contact-tabs">
+              {CONTACT_TABS.map((t) => (
+                <button key={t.key} type="button" role="tab" aria-selected={contactTab === t.key} data-tab={t.key}
+                  className="cand-contact-tab btn-fixed-size" onClick={() => changeContactTab(t.key)}>
+                  {t.label}<span data-state={`contact-count-${t.key}`} className="cand-contact-count">{contactCounts[t.key]}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {filtered.length > 0 && contactFiltered.length === 0 && (
+            <p data-state="contact-empty" style={{ margin: "12px 4px", fontSize: 13, color: "var(--ink-mute)" }}>該当する候補者はいません</p>
+          )}
           {filtered.length === 0 ? (
             <div style={{ textAlign: "center", padding: "72px 0", background: "#fff", borderRadius: 16, border: "1px solid var(--line)" }}>
               <div style={{ width: 56, height: 56, borderRadius: "50%", background: "var(--royal-50)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px" }}>
@@ -1298,6 +1336,10 @@ export default function CandidatesClient({
           .cand-list--checked .cand-card-check { opacity: 1; }
         }
         .cand-card-check input, .cand-bulk-all input { width: 16px; height: 16px; margin: 0; cursor: pointer; accent-color: var(--royal); }
+        .cand-contact-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 8px; overflow-x: auto; }
+        .cand-contact-tab { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 10px; border: 0; border-bottom: 2px solid transparent; background: none; font: inherit; font-size: 13.5px; color: var(--ink-soft); cursor: pointer; margin-bottom: -1px; }
+        .cand-contact-tab[aria-selected=true] { border-bottom-color: var(--royal); color: var(--royal); font-weight: 700; }
+        .cand-contact-count { font-size: 12px; font-weight: 600; color: var(--ink-mute); }
         .cand-bulk { position: sticky; top: calc(var(--biz-header-h) + 4px); z-index: 5; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 40px; padding: 4px 12px 4px 14px; margin-bottom: 2px; background: var(--bg-tint); border-radius: 10px; }
         .cand-bulk[data-state=bulk-active] { background: var(--royal-50); box-shadow: inset 0 0 0 1px var(--royal-100); }
         .cand-bulk-all { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; color: var(--ink-soft); cursor: pointer; }

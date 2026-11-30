@@ -1,4 +1,5 @@
 import { HomeActionList } from "@/components/business/home/HomeActionList";
+import { HomeTodayCounts } from "@/components/business/home/HomeTodayCounts";
 import { HomeChecklist } from "@/components/business/home/HomeChecklist";
 import { HomeSideColumn } from "@/components/business/home/HomeSideColumn";
 import { buildHomeChecklist, type HomeChecklistInput } from "@/lib/business/homeChecklist";
@@ -21,14 +22,15 @@ const MEETINGS: HomeActions["meetings"] = [
 const ACTIONS: HomeActions = {
   failed: [],
   meetings: MEETINGS,
+  counts: { unhandled: 2, replies: 3 },
   items: [
     { kind: "reply", at: ago(0), title: "鈴木 鉄平さんから返信がありました", sub: "今日", action: "返信する", href: "#" },
-    { kind: "interest", at: ago(1), title: "山田 花子さんが、貴社の話を聞いてみたいそうです", sub: "1日前", action: "返信する", href: "#" },
+    { kind: "interest", at: ago(1), title: "山田 花子さんが、自社の話を聞いてみたいそうです", sub: "1日前", action: "返信する", href: "#" },
     { kind: "message", at: ago(2), title: "佐藤 一郎さんから新しいメッセージがあります", sub: "2日前", action: "返信する", href: "#" },
     { kind: "unanswered", at: ago(2), title: "鈴木 鉄平さんに返信していません（10月12日 03:00〜）", action: "返信する", href: "#" },
-    { kind: "meetingRequest", at: ago(2), title: "高橋 次郎さんから面談の申し込み", sub: "2日前", action: "確認する", href: "#" },
-    { kind: "application", at: ago(3), title: "田中 三郎さんから応募がありました", sub: "3日前 ・ 求人：フィールドセールス（SaaS 新規開拓）", action: "確認する", href: "#" },
-    { kind: "savedSearch", at: ago(0), title: "保存した条件「SaaS営業 5年以上」に新着 3名", sub: "うちメッセージを送れる方 2名", action: "確認する", href: "#" },
+    { kind: "meetingRequest", at: ago(2), title: "高橋 次郎さんから面談の申込", elapsedDays: 3, action: "確認する", href: "#" },
+    { kind: "application", at: ago(3), title: "田中 三郎さんから応募がありました", sub: "求人：フィールドセールス（SaaS 新規開拓）", elapsedDays: 8, action: "確認する", href: "#" },
+    { kind: "savedSearch", at: ago(0), title: "保存した条件「SaaS営業 5年以上」に新着 3名", sub: "メッセージ送信可 2名", action: "確認する", href: "#" },
     { kind: "stoppedJobs", at: ago(0), title: "運営が停止した求人 1件", sub: "内容を直して、再開を依頼できます", action: "確認する", href: "#" },
   ],
 };
@@ -37,7 +39,6 @@ const SIDE: HomeSide = {
   quota: { sentText: "3通", openText: "2件" },
   jobs: { published: 2, draft: 1, stopped: 1 },
   companyStatus: "公開中",
-  candidates: { total: 24, approachable: 19, recent: 3 },
   canCreateJob: true,
 };
 
@@ -56,8 +57,13 @@ function Home({ actions, checklist, side }: { actions: HomeActions; checklist: H
   return (
     <div className="biz-home-grid">
       <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
+        <HomeTodayCounts counts={[
+          { key: "unhandled", label: "未対応の申込", value: actions.counts?.unhandled ?? null, unit: "件", href: "#" },
+          { key: "replies", label: "返信が来たメッセージ", value: actions.counts?.replies ?? null, unit: "件", href: "#" },
+          { key: "newCandidates", label: "新着の候補者", value: 3, unit: "名", href: "#" },
+        ]} />
         <HomeActionList actions={actions} />
-        <HomeChecklist items={buildHomeChecklist(checklist)} />
+        <HomeChecklist storageKey="dev-preview-checklist" items={buildHomeChecklist(checklist)} />
       </div>
       <HomeSideColumn side={side} />
       <style>{`
@@ -80,8 +86,8 @@ export default function BizHomePreview() {
       </Variant>
       <Variant label="スカウト機能が未許可・依頼中" note="★いちばん上が「スカウト機能の利用を依頼する」。未許可は「許可されると…」、依頼中は「依頼を受け付けました…」（2026-10-28）">
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <HomeChecklist items={buildHomeChecklist({ ...START, scout: { state: "none", suspended: false, everSent: null } })} />
-          <HomeChecklist items={buildHomeChecklist({ ...START, scout: { state: "requested", suspended: false, everSent: null } })} />
+          <HomeChecklist storageKey="dev-preview-checklist" items={buildHomeChecklist({ ...START, scout: { state: "none", suspended: false, everSent: null } })} />
+          <HomeChecklist storageKey="dev-preview-checklist" items={buildHomeChecklist({ ...START, scout: { state: "requested", suspended: false, everSent: null } })} />
         </div>
       </Variant>
       <Variant label="対応0件・はじめにやることが全部済んだ" note="⚠️ はじめにやること・面談の枠ごと出ないこと。対応は「今日の対応はありません」（灰色）">

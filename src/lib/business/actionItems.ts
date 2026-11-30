@@ -11,6 +11,7 @@ import { listCompanyMeetings } from "@/lib/meetings/server";
 import { MEETING_FORMATS } from "@/lib/constants/meetings";
 import { fetchCompanyJoinRequests } from "@/lib/business/joinRequests";
 import type { HomeActionItem, HomeActions, HomeMeeting } from "@/lib/business/homeTypes";
+import { elapsedDays } from "@/lib/business/unhandled";
 
 /**
  * ★企業ホームの「対応が必要なもの」（2026-10-12 / 柴さんの指示。旧 `todayTodo.ts` と上の数字タイルを1つにした）。
@@ -20,7 +21,7 @@ import type { HomeActionItem, HomeActions, HomeMeeting } from "@/lib/business/ho
  * |---|---|
  * | メッセージ | `companyMessageTodoIds`（サイドバーの「メッセージ」バッジ・メッセージ画面の「未読」と同じ関数） |
  * | 返信していない | ★最後のメッセージが候補者から（開いたかどうかは問わない。2026-10-12）。⚠️ 上の未読に入っている会話は出さない（未読の行を優先） |
- * | 面談の申込 | `ow_casual_meetings.company_read_at` が空（選考管理の未読の太字と同じ） |
+ * | 面談の申込 | ★状態がまだ新規（`isUnhandled`。2026-11-30 に未読から変えた。選考管理の「未対応」と同じ） |
  * | 応募 | `ow_job_applications.status = 'pending'`（選考管理の「新着」） |
  * | 保存した条件の新着 | `listSavedSearchesWithCounts`（保存した条件の画面と同じ。候補者検索を使える企業だけ） |
  * | 運営が停止した求人 | 呼び出し側の `getJobStatusCounts().stoppedByOps`（求人管理の「停止中（運営が停止）」と同じ `jobState`） |
@@ -51,8 +52,9 @@ export async function getBizActionItems(params: {
 
   const [msg, meetings, applications, materials, companyConvs, upcoming] = await Promise.all([
     companyMessageTodoIds({ owUserId: params.owUserId, companyId: params.companyId }).catch((e) => { console.error("[actionItems] messages:", e); return null; }),
+    /* ★未対応 ＝ 状態がまだ新規（lib/business/unhandled.ts の isUnhandled と同じ。2026-11-30） */
     db.from("ow_casual_meetings").select("id, created_at, user_id")
-      .eq("company_id", params.companyId).is("company_read_at", null).order("created_at", { ascending: false }),
+      .eq("company_id", params.companyId).eq("status", "pending").order("created_at", { ascending: false }),
     db.from("ow_job_applications").select("id, created_at, user_id, name, status, ow_jobs!inner(title, company_id)")
       .eq("ow_jobs.company_id", params.companyId).eq("status", "pending").order("created_at", { ascending: false }),
     countUnconfirmedMaterialItems(params.companyId),
@@ -134,14 +136,14 @@ export async function getBizActionItems(params: {
 
   if (meetings.error) { console.error("[actionItems] meetings:", meetings.error.message); failed.push("面談の申込"); }
   else for (const m of meetings.data ?? []) {
-    items.push({ kind: "meetingRequest", at: m.created_at as string, title: `${nameOf(m.user_id as string | null)}さんから面談の申込`, sub: relDays(m.created_at as string), action: "確認する", href: `/biz/meetings?show=m:${m.id}` });
+    items.push({ kind: "meetingRequest", at: m.created_at as string, title: `${nameOf(m.user_id as string | null)}さんから面談の申込`, elapsedDays: elapsedDays(m.created_at as string, new Date()), action: "確認する", href: `/biz/meetings?show=m:${m.id}` });
   }
 
   if (applications.error) { console.error("[actionItems] applications:", applications.error.message); failed.push("応募"); }
   else for (const a of applications.data ?? []) {
     const job = Array.isArray(a.ow_jobs) ? a.ow_jobs[0] : a.ow_jobs;
     items.push({ kind: "application", at: a.created_at as string, title: `${(a.name as string) || "応募者"}さんから応募がありました`,
-      sub: [relDays(a.created_at as string), job?.title ? `求人：${job.title as string}` : null].filter(Boolean).join(" ・ "), action: "確認する", href: `/biz/meetings?show=a:${a.id}` });
+      sub: job?.title ? `求人：${job.title as string}` : undefined, elapsedDays: elapsedDays(a.created_at as string, new Date()), action: "確認する", href: `/biz/meetings?show=a:${a.id}` });
   }
 
   /* ★保存した条件の新着。⚠️ 候補者検索を使えない企業では数えない（画面と同じゲート） */
@@ -170,7 +172,7 @@ export async function getBizActionItems(params: {
     const reqs = await fetchCompanyJoinRequests(db, params.companyId);
     if (reqs === null) failed.push("参加の依頼");
     else for (const r of reqs) {
-      items.push({ kind: "joinRequest", at: r.sentAt, title: `${r.userName}さんから、担当者への追加の依頼`, sub: relDays(r.sentAt), action: "確認する", href: "/biz/members" });
+      items.push({ kind: "joinRequest", at: r.sentAt, title: `${r.userName}さんから、メンバーへの追加の依頼`, sub: relDays(r.sentAt), action: "確認する", href: "/biz/members" });
     }
   }
 
@@ -213,7 +215,14 @@ export async function getBizActionItems(params: {
         href: `/biz/messages?show=${m.conversationId}`,
       }));
   }
-  return { items, failed, meetings: todayMeetings };
+  /* ★上部の件数（2026-11-30）。⚠️ 表示する行（役割で絞ったあと）から数える。取れなかった種類は null（0件を装わない） */
+  const count = (kinds: HomeActionItem["kind"][]) => items.filter((it) => kinds.includes(it.kind)).length;
+  const counts = {
+    unhandled: meetings.error || applications.error ? null : count(["meetingRequest", "application"]),
+    /* メッセージの「未読」タブと同じ（companyMessageTodoIds）。「返信していない」は入れない */
+    replies: msg === null ? null : count(["message", "reply", "interest"]),
+  };
+  return { items, failed, meetings: todayMeetings, counts };
 }
 
 const JST = "Asia/Tokyo";

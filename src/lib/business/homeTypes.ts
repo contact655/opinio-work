@@ -12,6 +12,8 @@ export type HomeActionItem = {
   at: string;
   title: string;
   sub?: string;
+  /** ★受付からの経過日数（面談の申込・応募だけ。2026-11-30）。色と「3日経過」の文字に使う */
+  elapsedDays?: number | null;
   action: "返信する" | "確認する";
   href: string;
 };
@@ -22,6 +24,8 @@ export type HomeActions = {
   failed: string[];
   /** ★今日・明日の面談（2026-10-12）。選考管理の「決まった面談」と同じ `listCompanyMeetings`。無ければ空配列、取れなければ null */
   meetings: HomeMeeting[] | null;
+  /** ★上部の件数（2026-11-30）。null ＝ 取れなかった（数字を出さない） */
+  counts?: { unhandled: number | null; replies: number | null };
 };
 
 /** 「今日 15:00 山田 太郎さん オンライン・30分」 */

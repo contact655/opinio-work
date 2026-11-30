@@ -151,6 +151,8 @@ export type RecentApproach = {
   conversationId: string | null;
   sentAt: string;
   senderName: string | null;
+  /** ★送った担当者の ow_users.id（2026-11-30。一覧で「自分が送った／◯◯さんが送信済み」を分けるため） */
+  senderId?: string | null;
   /** ★/biz/approaches と同じ判定（`companyApproachStatus`） */
   state: CompanyApproachStatus;
   /** 再び送れる日時（送った日から180日後） */
@@ -190,6 +192,7 @@ export async function getRecentlyApproached(companyId: string, candidateOwUserId
       conversationId: (r.conversation_id as string | null) ?? null,
       sentAt,
       senderName: (r.sender_user_id && names.get(r.sender_user_id as string)) || null,
+      senderId: (r.sender_user_id as string | null) ?? null,
       state: companyApproachStatus({ createdAt: sentAt, acceptedAt: (r.accepted_at as string | null) ?? null }),
       resendAt: new Date(new Date(sentAt).getTime() + APPROACH_RESEND_DAYS * DAY).toISOString(),
     });

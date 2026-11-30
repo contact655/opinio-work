@@ -8,6 +8,7 @@ import { StarButton } from "@/components/candidates/StarButton";
 import type { PositionFitItem } from "@/lib/business/candidates/positionFitModel";
 import { CandidateProfilePanel, type PanelTab } from "@/components/candidates/CandidateProfilePanel";
 import { CandidateNotesPreview } from "@/components/candidateNotes/CandidateNotesPreview";
+import { CandidateActivitySection } from "@/components/business/CandidateActivitySection";
 import { type Candidate, type CompanyContactItem } from "@/lib/business/candidates/model";
 import { ACTIVITY_LABELS } from "@/lib/business/candidates/model";
 import { tenureMonths } from "@/lib/profile/tenure";
@@ -236,7 +237,11 @@ export function CandidatePreview({ candidate: c, onClose, onNoteCountChange, can
         {positionFit && <PositionFitBox title={positionFit.title} items={positionFit.items} />}
         <CompanyContactsSection contacts={c.companyContacts} history={contacts} />
       </>}
-      extraSections={notesEnabled ? [{ key: "notes", label: "メモ", body: <CandidateNotesPreview candidateUserId={c.id} candidateName={c.name} onCountChange={onNoteCountChange} /> }] : undefined}
+      /* ★対応履歴（2026-11-30）はいつも出す。社内メモは CANDIDATE_NOTES_ENABLED のときだけ（プライバシーポリシーの改定待ち） */
+      extraSections={[
+        { key: "activity", label: "対応履歴", body: <CandidateActivitySection candidateUserId={c.id} reloadKey={`${actions.starred}-${c.approach?.sent?.id ?? ""}`} /> },
+        ...(notesEnabled ? [{ key: "notes", label: "メモ", body: <CandidateNotesPreview candidateUserId={c.id} candidateName={c.name} onCountChange={onNoteCountChange} /> }] : []),
+      ]}
       columns={showMessages && columns ? {
         messagesDot: unreadDot,
         messagesScrollRef,

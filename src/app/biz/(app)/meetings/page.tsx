@@ -24,7 +24,7 @@ export const metadata = {
 export default async function BizMeetingsPage({
   searchParams,
 }: {
-  searchParams: { tab?: string; show?: string; job?: string };
+  searchParams: { tab?: string; show?: string; job?: string; filter?: string };
 }) {
   const ctx = await getTenantContext();
   if (!ctx) return <BizNoTenantPage />;
@@ -135,6 +135,7 @@ export default async function BizMeetingsPage({
       <SelectionView
         meetings={meetingsWithConv}
         applications={appsWithConv}
+        initialUnhandled={searchParams.filter === "unhandled"}
         currentUser={{
           owUserId: ctx.currentOwnId,
           name: ctx.userName,

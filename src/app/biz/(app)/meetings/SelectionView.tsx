@@ -9,6 +9,8 @@ import type { ApplicationStatus, BizApplication } from "@/lib/business/applicati
 import { APPLICATION_STATUS_TABS } from "@/lib/business/applications";
 import type { HistoryItem } from "@/lib/business/selectionHistory";
 import { MeetingDetailPanel } from "@/components/business/MeetingDetailPanel";
+import { isUnhandled, elapsedDays } from "@/lib/business/unhandled";
+import { ElapsedLabel } from "@/components/business/ElapsedLabel";
 import { MeetingEmptyState, type MeetingAcceptance } from "@/components/business/MeetingEmptyState";
 import { DetailPanel as ApplicationDetailPanel } from "../applications/ApplicationsClient";
 import { CandidateProfileDrawerButton } from "@/components/candidates/CandidateProfileDrawer";
@@ -77,15 +79,6 @@ function fmtListDate(iso: string, now: Date): string {
   return `${v(pd, "year") === v(pn, "year") ? "" : `${v(pd, "year")}/`}${v(pd, "month")}/${v(pd, "day")}`;
 }
 /** ★未対応の経過時間（「3時間」「2日」）。分からなければ null */
-function waitingText(iso: string, now: Date): string | null {
-  const t = new Date(iso).getTime();
-  if (!iso || !Number.isFinite(t)) return null;
-  const min = Math.max(0, Math.floor((now.getTime() - t) / 60000));
-  if (min < 60) return `${Math.max(1, min)}分`;
-  const h = Math.floor(min / 60);
-  if (h < 24) return `${h}時間`;
-  return `${Math.floor(h / 24)}日`;
-}
 function fmtDate(iso: string): string {
   const ps = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", year: "numeric", month: "numeric", day: "numeric" }).formatToParts(new Date(iso));
   const v = (t: string) => ps.find((p) => p.type === t)?.value ?? "";
@@ -94,7 +87,7 @@ function fmtDate(iso: string): string {
 
 export function SelectionView({
   meetings: initialMeetings, applications: initialApplications, currentUser, acceptance = null, hasPublishedJobs = false,
-  initialTab = "all", initialShow = null, autoSelect = true, linkBase = "/biz/meetings", now: nowIso, fixtures, scheduled = null, jobFilter = null,
+  initialTab = "all", initialShow = null, initialUnhandled = false, autoSelect = true, linkBase = "/biz/meetings", now: nowIso, fixtures, scheduled = null, jobFilter = null,
   perms = ALL_PERMS, interviewers: initialInterviewers = null, assignableStaff = null,
 }: {
   /** ★役割で変わる操作（既定はすべて可。/dev/preview 用） */
@@ -113,6 +106,8 @@ export function SelectionView({
   acceptance?: MeetingAcceptance | null;
   hasPublishedJobs?: boolean;
   initialTab?: SelectionTab;
+  /** ★?filter=unhandled（ホームの「未対応の申込」から来たとき。2026-11-30） */
+  initialUnhandled?: boolean;
   /** ?show= の値（`m:<id>` / `a:<id>`） */
   initialShow?: string | null;
   /** /dev/preview では false（URL を書き換えない） */
@@ -129,6 +124,8 @@ export function SelectionView({
   const [interviewers, setInterviewers] = useState<Record<string, InterviewerRef[]> | null>(initialInterviewers);
   const [tab, setTab] = useState<SelectionTab>(initialTab);
   const [closedView, setClosedView] = useState(false);
+  /* ★未対応だけ（状態がまだ新規。lib/business/unhandled.ts の isUnhandled）。2026-11-30 */
+  const [unhandledOnly, setUnhandledOnly] = useState(initialUnhandled);
   const [selectedKey, setSelectedKey] = useState<string | null>(initialShow);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const showError = (msg: string) => { setErrorMessage(msg); setTimeout(() => setErrorMessage(null), 4000); };
@@ -151,7 +148,8 @@ export function SelectionView({
   const jobTitleOf = job ? (items.find((it) => (it.kind === "meeting" ? it.m.jobId : it.a.jobId) === job)?.jobTitle ?? null) : null;
   const byJob = job ? items.filter((it) => (it.kind === "meeting" ? it.m.jobId : it.a.jobId) === job) : items;
   const inTab = byJob.filter((it) => tab === "all" || (tab === "meetings" ? it.kind === "meeting" : it.kind === "application"));
-  const shown = inTab.filter((it) => it.closed === closedView);
+  const statusOf = (it: Item) => (it.kind === "meeting" ? it.m.status : it.a.status);
+  const shown = inTab.filter((it) => (unhandledOnly ? !it.closed && isUnhandled(statusOf(it)) : it.closed === closedView));
   const counts = {
     all: byJob.filter((i) => !i.closed).length,
     meetings: byJob.filter((i) => i.kind === "meeting" && !i.closed).length,
@@ -159,14 +157,15 @@ export function SelectionView({
   };
   const selected = items.find((it) => it.key === selectedKey) ?? null;
 
-  const urlOf = useCallback((key: string | null, t: SelectionTab = tab) => {
+  const urlOf = useCallback((key: string | null, t: SelectionTab = tab, unhandled: boolean = unhandledOnly) => {
     const q = new URLSearchParams();
     if (job) q.set("job", job);
     if (t !== "all") q.set("tab", t);
+    if (unhandled) q.set("filter", "unhandled");
     if (key) q.set("show", key);
     const s = q.toString();
     return s ? `${linkBase}?${s}` : linkBase;
-  }, [linkBase, tab, job]);
+  }, [linkBase, tab, job, unhandledOnly]);
 
   const markMeetingRead = useCallback((id: string) => {
     setMeetings((prev) => prev.map((m) => (m.id === id ? { ...m, isUnread: false } : m)));
@@ -206,7 +205,8 @@ export function SelectionView({
     setSelectedKey(null);
     if (autoSelect) router.replace(urlOf(null, t), { scroll: false });
   };
-  const changeClosed = (v: boolean) => { setClosedView(v); setSelectedKey(null); if (autoSelect) router.replace(urlOf(null), { scroll: false }); };
+  const changeClosed = (v: boolean) => { setClosedView(v); setUnhandledOnly(false); setSelectedKey(null); if (autoSelect) router.replace(urlOf(null, tab, false), { scroll: false }); };
+  const showUnhandled = () => { setClosedView(false); setUnhandledOnly(true); setSelectedKey(null); if (autoSelect) router.replace(urlOf(null, tab, true), { scroll: false }); };
 
   // ── 面談の操作（以前の MeetingsClient と同じ API・同じ流れ） ──
   const [memoDrafts, setMemoDrafts] = useState<Record<string, string>>({});
@@ -357,8 +357,9 @@ export function SelectionView({
             ))}
           </div>
           <div className="sel-sub">
-            <button type="button" aria-pressed={!closedView} data-state="filter-open" onClick={() => changeClosed(false)}>対応中 {inTab.filter((i) => !i.closed).length}</button>
-            <button type="button" aria-pressed={closedView} data-state="filter-closed" onClick={() => changeClosed(true)}>終了 {inTab.filter((i) => i.closed).length}</button>
+            <button type="button" aria-pressed={!closedView && !unhandledOnly} data-state="filter-open" onClick={() => changeClosed(false)}>対応中 {inTab.filter((i) => !i.closed).length}</button>
+            <button type="button" aria-pressed={unhandledOnly} data-state="filter-unhandled" onClick={showUnhandled}>未対応 {inTab.filter((i) => !i.closed && isUnhandled(statusOf(i))).length}</button>
+            <button type="button" aria-pressed={closedView && !unhandledOnly} data-state="filter-closed" onClick={() => changeClosed(true)}>終了 {inTab.filter((i) => i.closed).length}</button>
           </div>
           <div className="sel-list-scroll">
             {shown.length === 0 ? (
@@ -388,15 +389,13 @@ export function SelectionView({
                       {/* ★ポジションの指定が無いときは「カジュアル面談」だけ（2026-10-18。「ポジション指定なし」を一覧・上の段で繰り返していた） */}
                       {it.kind === "meeting" ? (it.jobTitle ? `カジュアル面談・${it.jobTitle}` : "カジュアル面談") : `応募・${it.jobTitle ?? "求人"}`}
                     </div>
-                    {/* ★3行目: 状態・対応者（未定なら経過時間）（2026-10-18）。1日を過ぎて未対応のものは太字（赤くしない） */}
+                    {/* ★3行目: 状態・担当者。★未対応（状態がまだ新規）は受付からの経過日数を色と文字で（2026-11-30） */}
                     {(() => {
-                      const waiting = it.kind === "meeting" && !it.closed && !it.m.assigneeId ? waitingText(it.at, now) : null;
-                      const stale = waiting !== null && it.at && now.getTime() - new Date(it.at).getTime() > 24 * 3600 * 1000;
+                      const unhandled = !it.closed && isUnhandled(statusOf(it));
                       return (
-                        <div data-state="item-status" style={{ fontSize: 12, color: "var(--ink-mute)", marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                          {/* ★2026-11-30: 担当者が未設定なら「新規受信・未対応 43日」ではなく「未対応（43日経過）」 */}
-                          {it.kind === "meeting" && !it.closed && !it.m.assigneeName
-                            ? <span data-state={stale ? "item-waiting-stale" : "item-waiting"} style={stale ? { fontWeight: 700, color: "var(--ink)" } : undefined}>未対応{waiting ? `（${waiting}経過）` : ""}</span>
+                        <div data-state="item-status" style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12, color: "var(--ink-mute)", marginTop: 2, overflow: "hidden", whiteSpace: "nowrap" }}>
+                          {unhandled
+                            ? <><span data-state="item-waiting">未対応</span><ElapsedLabel days={elapsedDays(it.at, now)} prefix="・" /></>
                             : status}
                           {it.kind === "meeting" && !it.closed && it.m.assigneeName && <span data-state="item-assignee">・担当：{it.m.assigneeName}</span>}
                           {others > 0 && <span data-state="item-others">・ほかにも{others}件</span>}
@@ -502,6 +501,8 @@ function SelectedPane({ it, now, fixtures, onBack, conversationId, showMessage =
             {data?.meta && <div data-state="pane-meta" style={{ fontSize: 12.5, color: "var(--ink-mute)", marginTop: 2 }}>{data.meta}</div>}
             <div data-state="pane-kind" style={{ fontSize: 13, color: "var(--ink-soft)", marginTop: 4 }}>
               {kindLine}{it.at ? `・${fmtDate(it.at)} 受付` : ""}
+              {/* ★未対応なら受付からの経過日数（2026-11-30） */}
+              {!it.closed && isUnhandled(it.kind === "meeting" ? it.m.status : it.a.status) && <> <ElapsedLabel days={elapsedDays(it.at, now)} /></>}
             </div>
           </div>
           {/* ⚠️ 面談の申込では「まだやり取りはありません」を出さない（詳細パネルの返信ボタンの横に出す。2026-10-18）。
