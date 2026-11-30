@@ -14,6 +14,9 @@ import { respondingCompanyIds } from "@/lib/jobs/respondingJobs";
 import { viewerIsTestByAuthId } from "@/lib/feed/viewerIsTest";
 import { resolveExperienceCompanyName, EXPERIENCE_COMPANY_COLS } from "@/lib/experiences/companyName";
 import { truncateAtBoundary } from "@/lib/utils/truncate";
+import { canSeeFollowersPost } from "@/lib/feed/followerAccess";
+import { CAREER_POST_SELECT, toCareerUpdateView, type CareerUpdateRaw } from "@/lib/feed/careerUpdatePost";
+import { CareerUpdateBanner } from "@/components/feed/CareerUpdateBanner";
 
 type ActorCompany = { id: string; slug: string | null; name: string; brand_name: string | null; logo_letter: string | null; logo_gradient: string | null; logo_url: string | null; /* ⚠️ isCompanyPostAlive で使う（2026-08-13） */ is_published: boolean | null; is_test: boolean | null } | null;
 
@@ -30,7 +33,7 @@ function actorCompany(p: { post_type: string; ref_company: ActorCompany; ref_job
   return null;
 }
 
-type RawPost = {
+type RawPost = CareerUpdateRaw & {
   id: string;
   content: string;
   image_url: string | null;
@@ -58,11 +61,15 @@ export async function generateMetadata({ params }: { params: { postId: string } 
   const adminSupabase = createAdminClient();
   const { data: raw } = await adminSupabase
     .from("ow_posts_visible")
-    .select(`content, post_type, user:ow_users!user_id(name), ${ACTOR_SELECT}`)
+    .select(`content, post_type, visibility, user:ow_users!user_id(name), ${ACTOR_SELECT}`)
     .eq("id", params.postId)
     .maybeSingle();
 
   if (!raw) notFound();
+  /* ★フォロワー限定のお知らせ（2026-11-30）は、題名・説明・OGP に中身を出さない（ここでは閲覧者を確かめていない） */
+  if ((raw as { visibility?: string }).visibility === "followers") {
+    return { title: "投稿 | OPINIO", robots: { index: false, follow: false } };
+  }
   const p = raw as unknown as { content: string; post_type: string; user: { name: string } | null; ref_company: ActorCompany; ref_job: { status: string | null; company: ActorCompany } | null };
   const co = actorCompany(p);
   // 一覧と同じ関数を通す。actor 行と本文で社名が二重にならないようにする
@@ -121,6 +128,7 @@ export default async function FeedPostPage({ params }: { params: { postId: strin
     .select(`
       id, content, image_url, link_url, link_title, link_image_url, link_description, link_domain, created_at,
       post_type, visibility,
+      ${CAREER_POST_SELECT},
       user:ow_users!user_id(id, name, avatar_color, avatar_url, visibility, is_system, is_test),
       ${ACTOR_SELECT},
       likes:ow_post_likes(count),
@@ -141,7 +149,15 @@ export default async function FeedPostPage({ params }: { params: { postId: strin
   //    この例外が無いとシステム投稿170件すべてのパーマリンクが 404 になる。
   //    一覧には出ているのにシェアURLだけ 404 という状態だった（2026-08-05 修正）。
   // ⚠️ 判定は lib/feed/visibility に集約している。一覧と食い違わせない
-  if (!isPostVisibleTo({ postVisibility: p.visibility, author: p.user, refersToTest: postRefersToTest(p) }, !!user, await viewerIsTestByAuthId(user?.id))) notFound();
+  /* ★フォロワー限定のお知らせ（2026-11-30）は、本人とフォロワーだけ */
+  let followersAccess = false;
+  if (p.visibility === "followers" && user) {
+    const { data: me, error: meErr } = await adminSupabase.from("ow_users").select("id").eq("auth_id", user.id).maybeSingle();
+    if (meErr) console.error("[feed/[postId]] me:", meErr.message);
+    followersAccess = await canSeeFollowersPost(adminSupabase, me?.id ?? null, p.user?.id);
+  }
+  if (!isPostVisibleTo({ postVisibility: p.visibility, author: p.user, refersToTest: postRefersToTest(p), followersAccess }, !!user, await viewerIsTestByAuthId(user?.id))) notFound();
+  const careerUpdate = toCareerUpdateView(p);
   // 掲載を下ろした求人の「公開しました」投稿は、パーマリンクでも出さない
   if (!isJobPostAlive(p, await respondingCompanyIds(jobPostCompanyIds([p]), "feed/[postId]"))) notFound();
   // 取り下げた企業の「参加しました」投稿も同じく（2026-08-13）
@@ -261,8 +277,10 @@ export default async function FeedPostPage({ params }: { params: { postId: strin
           </div>
         </div>
 
+        {careerUpdate && <div style={{ marginBottom: displayContent ? 12 : 14 }}><CareerUpdateBanner view={careerUpdate} /></div>}
+
         {/* 本文 */}
-        <p
+        {displayContent && <p
           style={{
             margin: "0 0 14px",
             fontFamily: "var(--font-inter), var(--font-noto)",
@@ -274,7 +292,7 @@ export default async function FeedPostPage({ params }: { params: { postId: strin
           }}
         >
           {displayContent}
-        </p>
+        </p>}
 
         {/* 画像 */}
         {p.image_url && (
@@ -315,7 +333,7 @@ export default async function FeedPostPage({ params }: { params: { postId: strin
           }}
         >
           {/* ★押すといいねした人の一覧（2026-10-21） */}
-          <LikersCountButton postId={p.id} count={likeCount}>❤️ {likeCount}</LikersCountButton>
+          <LikersCountButton postId={p.id} count={likeCount} label={careerUpdate ? "おめでとう" : "いいね"}>{careerUpdate ? "🎉" : "❤️"} {likeCount}</LikersCountButton>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><MessageCircle size={14} strokeWidth={2} aria-hidden />{commentCount}</span>
           <Link
             href="/home"

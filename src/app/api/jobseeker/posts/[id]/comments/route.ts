@@ -42,7 +42,9 @@ export async function GET(
     .select("user:ow_users!user_id(visibility)")
     .eq("id", postId)
     .maybeSingle();
-  if (post) {
+  /* ★読めない投稿（フォロワー限定のお知らせなど。2026-11-30）のコメントは返さない */
+  if (!post) return NextResponse.json({ comments: [] });
+  {
     const visibility = (post.user as unknown as { visibility: string | null } | null)?.visibility;
     if (visibility === "private") {
       return NextResponse.json({ comments: [] });
@@ -110,7 +112,9 @@ export async function POST(
     .select("user:ow_users!user_id(visibility)")
     .eq("id", postId)
     .maybeSingle();
-  if (postForCheck) {
+  /* ★読めない投稿（フォロワー限定のお知らせなど。2026-11-30）にはコメントさせない */
+  if (!postForCheck) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  {
     const vis = (postForCheck.user as unknown as { visibility: string | null } | null)?.visibility;
     if (vis === "private") {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });

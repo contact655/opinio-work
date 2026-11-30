@@ -11,6 +11,8 @@ import { resolveExperienceCompanyName, EXPERIENCE_COMPANY_COLS } from "@/lib/exp
 import { isPostVisibleTo, isJobPostAlive, isCompanyPostAlive, isArticlePostAlive, jobPostCompanyIds, postRefersToTest } from "@/lib/feed/visibility";
 import { viewerIsTestByAuthId } from "@/lib/feed/viewerIsTest";
 import { canUserPost } from "@/lib/feed/canPost";
+import { followersAccessSet } from "@/lib/feed/followerAccess";
+import { CAREER_POST_SELECT, toCareerUpdateView, type CareerUpdateRaw } from "@/lib/feed/careerUpdatePost";
 import { getFeedSidebarCompanies } from "@/lib/supabase/queries";
 import { fetchBusinessDomainsByCompany } from "@/lib/supabase/queries";
 import { primaryBusinessDomain } from "@/types/genre";
@@ -53,7 +55,7 @@ type RefJob = { id: string; slug?: string | null; title: string; status?: string
       `company_gradient_text` と `company_initial_text` で絵を作る。 */
 type RefArticle = { id: string; slug: string; title: string; is_published: boolean | null; eyecatch_gradient?: string | null; company_initial_text?: string | null; company_gradient_text?: string | null; company_name_text?: string | null; /* ★検証用の判定（postRefersToTest）に使う */ company?: { is_test?: boolean | null } | null } | null;
 
-type RawPost = {
+type RawPost = CareerUpdateRaw & {
   id: string;
   content: string;
   post_type: string;
@@ -119,6 +121,7 @@ export async function loadFeedProps() {
       id, content, post_type, ref_company_id, ref_job_id, ref_article_id,
       image_url, link_url, link_title, link_image_url, link_description, link_domain,
       event_title, event_starts_at, event_location, created_at, visibility,
+      ${CAREER_POST_SELECT},
       user:ow_users!user_id(id, name, avatar_color, avatar_url, visibility, is_system, is_test),
       ref_company:ow_companies!ref_company_id(id, slug, name, name_en, brand_name, tagline, logo_letter, logo_gradient, logo_url, employee_count, employee_count_band, location, founded_year, is_published, is_test, listing_status, ow_company_business_domains(is_primary, ow_business_domains(name))),
       ref_job:ow_jobs!ref_job_id(id, slug, title, status, is_test, salary_min, salary_max, work_style, company:ow_companies!company_id(id, slug, name, name_en, brand_name, logo_letter, logo_gradient, logo_url, is_test)),
@@ -179,10 +182,14 @@ export async function loadFeedProps() {
   // 可視判定。⚠️ ここに if を増やさない。判定は lib/feed/visibility に集約している
   //    （3箇所に散っていた結果、パーマリンクだけ is_system の例外が抜けていた）
   /* ★担当者がいない会社の求人の「公開しました」も出さない（2026-10-27。lib/jobs/respondingJobs.ts） */
-  const respondingForPosts = await respondingCompanyIds(jobPostCompanyIds([...posts, ...blockOnly]), "feed 求人の投稿");
+  const [respondingForPosts, followersAccess] = await Promise.all([
+    respondingCompanyIds(jobPostCompanyIds([...posts, ...blockOnly]), "feed 求人の投稿"),
+    /* ★フォロワー限定のお知らせ（2026-11-30）を読める投稿者 */
+    followersAccessSet(adminSupabase, myOwUserId, posts.filter((p) => p.visibility === "followers").map((p) => p.user?.id)),
+  ]);
   const visiblePosts = [...posts, ...blockOnly].filter(
     (p) =>
-      isPostVisibleTo({ postVisibility: p.visibility, author: p.user, refersToTest: postRefersToTest(p) }, !!user, viewerIsTest) &&
+      isPostVisibleTo({ postVisibility: p.visibility, author: p.user, refersToTest: postRefersToTest(p), followersAccess: !!p.user && followersAccess.has(p.user.id) }, !!user, viewerIsTest) &&
       // 掲載を下ろした求人の「公開しました」投稿は出さない（押すと 404 になる）
       isJobPostAlive(p, respondingForPosts) &&
       // 取り下げた企業の「参加しました」投稿も同じく出さない（2026-08-13）
@@ -269,6 +276,7 @@ export async function loadFeedProps() {
       ref_company: flattenRefCompany(p.ref_company),
       ref_job: p.ref_job ?? null,
       ref_article: p.ref_article ?? null,
+      career_update: toCareerUpdateView(p),
       like_count: p.likes?.[0]?.count ?? 0,
       comment_count: p.comments?.[0]?.count ?? 0,
       liked_by_me: likedPostIds.has(p.id),

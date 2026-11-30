@@ -25,6 +25,8 @@ import { devOnly } from "./guard";
  * ⚠️ 新しいセクションを作ったら**ここにも足す**。足さないと誰も見に来ない。
  */
 const ITEMS = [
+  { href: "/dev/preview/career-update", label: "転職・役職変更・異動のお知らせ（フィード）",
+    desc: "★カードの見出し（3種類・会社ページあり／なし・長い会社名）と、職歴を保存したあとの確認画面" },
   { href: "/dev/preview/people-toolbar", label: "ユーザー一覧の上部（/people）",
     desc: "★検索・フィルター・並び替え・表示切替。条件は ?foreign=1&consult=1&age=30s などを足して見る" },
   { href: "/dev/preview/people-filters", label: "ユーザーフィルター（/people の「すべてのフィルター」）",

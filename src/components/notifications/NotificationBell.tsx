@@ -12,6 +12,8 @@ type NotificationItem = {
   /** ⚠️ スカウト・メッセージの通知には投稿が無いので null になる */
   postId: string | null;
   postPreview: string | null;
+  /** ★転職・役職変更・異動のお知らせへの反応か（2026-11-30） */
+  careerUpdate?: boolean;
   /** スカウトのときだけ入る */
   /** メッセージ・紹介のときだけ入る（2026-09-16 / 2026-09-21） */
   conversationId: string | null;
@@ -121,6 +123,12 @@ function notifText(notif: NotificationItem): { who: string; what: string } {
   }
   if (notif.type === "comment_like") {
     return { who: notif.actor?.name ?? "誰か", what: " があなたのコメントにいいねしました" };
+  }
+  if (notif.careerUpdate) {
+    return {
+      who: notif.actor?.name ?? "誰か",
+      what: notif.type === "like" ? " がおめでとうと言っています" : " があなたのお知らせにコメントしました",
+    };
   }
   return {
     who: notif.actor?.name ?? "誰か",

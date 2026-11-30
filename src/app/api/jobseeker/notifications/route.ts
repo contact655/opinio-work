@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { toCareerUpdateView } from "@/lib/feed/careerUpdatePost";
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -53,14 +54,19 @@ export async function GET() {
     new Set((rows ?? []).map((r: { post_id: string | null }) => r.post_id).filter(Boolean) as string[]),
   );
   const postPreviews = new Map<string, string>();
+  const careerPostIds = new Set<string>();
   if (postIds.length > 0) {
     const { data: posts, error: postErr } = await adminSupabase
       .from("ow_posts_visible")
-      .select("id, content")
+      .select("id, content, post_type, career_change_kind, career_company_name, career_role, career_department")
       .in("id", postIds);
     if (postErr) console.error("[GET /api/jobseeker/notifications] posts", postErr.message);
     for (const p of posts ?? []) {
-      postPreviews.set(p.id, p.content.slice(0, 40) + (p.content.length > 40 ? "…" : ""));
+      /* ★転職などのお知らせ（2026-11-30）は、ひとことが空なら見出しを出す。反応の呼び名も変わる */
+      const career = toCareerUpdateView(p);
+      if (career) careerPostIds.add(p.id);
+      const text = p.content || career?.headline || "";
+      postPreviews.set(p.id, text.slice(0, 40) + (text.length > 40 ? "…" : ""));
     }
   }
 
@@ -149,6 +155,8 @@ export async function GET() {
       type: r.type,
       postId: r.post_id,
       postPreview: r.post_id ? postPreviews.get(r.post_id) ?? null : null,
+      /** ★転職・役職変更・異動のお知らせへの反応か（ベルの文言を「おめでとう」にする。2026-11-30） */
+      careerUpdate: !!r.post_id && careerPostIds.has(r.post_id),
       conversationId: r.conversation_id,
       proposalId: r.proposal_id,
       actorCompany: companyRaw

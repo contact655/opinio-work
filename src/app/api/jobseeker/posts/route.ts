@@ -8,6 +8,8 @@ import { isPostVisibleTo, isJobPostAlive, isCompanyPostAlive, isArticlePostAlive
 import { respondingCompanyIds } from "@/lib/jobs/respondingJobs";
 import { viewerIsTestByAuthId } from "@/lib/feed/viewerIsTest";
 import { canUserPost } from "@/lib/feed/canPost";
+import { followersAccessSet } from "@/lib/feed/followerAccess";
+import { CAREER_POST_SELECT, toCareerUpdateView, type CareerUpdateRaw } from "@/lib/feed/careerUpdatePost";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +29,7 @@ type RefCompany = { id: string; slug?: string | null; name: string; brand_name: 
 type RefJob = { id: string; slug?: string | null; title: string; status?: string | null; is_test?: boolean | null; salary_min: number | null; salary_max: number | null; work_style: string | null; company: RefCompany } | null;
 type RefArticle = { id: string; slug: string; title: string; is_published: boolean | null; /* ★検証用の判定（postRefersToTest）に使う */ company?: { is_test?: boolean | null } | null } | null;
 
-type RawPost = {
+type RawPost = CareerUpdateRaw & {
   id: string;
   content: string;
   post_type: string;
@@ -88,10 +90,10 @@ async function getExpByUser(admin: AdminClient, posts: RawPost[]): Promise<Map<s
 }
 
 // ⚠️ 判定は lib/feed/visibility に集約している。ここに if を増やさない
-function filterVisible(posts: RawPost[], myOwUserId: string | null, viewerIsTest: boolean, respondingCompanies: ReadonlySet<string>): RawPost[] {
+function filterVisible(posts: RawPost[], myOwUserId: string | null, viewerIsTest: boolean, respondingCompanies: ReadonlySet<string>, followersAccess: ReadonlySet<string>): RawPost[] {
   return posts.filter(
     (p) =>
-      isPostVisibleTo({ postVisibility: p.visibility, author: p.user, refersToTest: postRefersToTest(p) }, !!myOwUserId, viewerIsTest) &&
+      isPostVisibleTo({ postVisibility: p.visibility, author: p.user, refersToTest: postRefersToTest(p), followersAccess: !!p.user && followersAccess.has(p.user.id) }, !!myOwUserId, viewerIsTest) &&
       // 掲載を下ろした求人の「公開しました」投稿は出さない（押すと 404 になる）。担当者がいない会社の求人も（2026-10-27）
       isJobPostAlive(p, respondingCompanies) &&
       // 取り下げた企業の「参加しました」投稿も同じく出さない（2026-08-13）
@@ -130,8 +132,10 @@ function formatPosts(
   topLikersMap: Map<string, { id: string; name: string; avatar_color: string | null; avatar_url: string | null }[]> = new Map(),
   /** ★担当者がいる会社（求人の「公開しました」投稿の判定用。2026-10-27） */
   respondingCompanies: ReadonlySet<string> = new Set(),
+  /** ★フォロワー限定のお知らせを読める投稿者（lib/feed/followerAccess。2026-11-30） */
+  followersAccess: ReadonlySet<string> = new Set(),
 ) {
-  return filterVisible(posts, myOwUserId, viewerIsTest, respondingCompanies).map((p) => {
+  return filterVisible(posts, myOwUserId, viewerIsTest, respondingCompanies, followersAccess).map((p) => {
     const exp = p.user ? expByUser.get(p.user.id) : undefined;
     return {
       id: p.id,
@@ -153,6 +157,7 @@ function formatPosts(
       ref_company: p.ref_company ?? null,
       ref_job: p.ref_job ?? null,
       ref_article: p.ref_article ?? null,
+      career_update: toCareerUpdateView(p),
       like_count: p.likes?.[0]?.count ?? 0,
       comment_count: p.comments?.[0]?.count ?? 0,
       liked_by_me: likedIds.has(p.id),
@@ -165,6 +170,7 @@ const POST_SELECT = `
   id, content, post_type, ref_company_id, ref_job_id, ref_article_id,
   image_url, link_url, link_title, link_image_url, link_description, link_domain,
   event_title, event_starts_at, event_location, created_at, visibility,
+  ${CAREER_POST_SELECT},
   user:ow_users!user_id(id, name, avatar_color, avatar_url, visibility, is_system, is_test),
   ref_company:ow_companies!ref_company_id(id, slug, name, name_en, brand_name, logo_letter, logo_gradient, logo_url, industry, employee_count, employee_count_band, location, founded_year, is_published, is_test, listing_status),
   ref_job:ow_jobs!ref_job_id(id, slug, title, status, is_test, salary_min, salary_max, work_style, company:ow_companies!company_id(id, slug, name, name_en, brand_name, logo_letter, logo_gradient, logo_url, is_test)),
@@ -275,13 +281,14 @@ export async function GET(req: Request) {
     }
 
     const fposts = (followedData ?? []) as unknown as RawPost[];
-    const [fLiked, fExp, fTopLikers] = await Promise.all([
+    const [fLiked, fExp, fTopLikers, fAccess] = await Promise.all([
       getLikedIds(adminSupabase, myOwUserId, fposts),
       getExpByUser(adminSupabase, fposts),
       getTopLikers(adminSupabase, fposts),
+      followersAccessSet(adminSupabase, myOwUserId, fposts.filter((p) => p.visibility === "followers").map((p) => p.user?.id)),
     ]);
     return NextResponse.json({
-      posts: formatPosts(fposts, myOwUserId, viewerIsTest, fLiked, fExp, fTopLikers, await respondingCompanyIds(jobPostCompanyIds(fposts), "posts API")),
+      posts: formatPosts(fposts, myOwUserId, viewerIsTest, fLiked, fExp, fTopLikers, await respondingCompanyIds(jobPostCompanyIds(fposts), "posts API"), fAccess),
       /* ★続きは読んだ行で決める（見せない投稿を落としたあとの件数では決めない） */
       ...nextFeedPage(fposts, limit),
     });
@@ -306,14 +313,15 @@ export async function GET(req: Request) {
   }
 
   const posts = (data ?? []) as unknown as RawPost[];
-  const [likedIds, expByUser, topLikersMap] = await Promise.all([
+  const [likedIds, expByUser, topLikersMap, access] = await Promise.all([
     getLikedIds(adminSupabase, myOwUserId, posts),
     getExpByUser(adminSupabase, posts),
     getTopLikers(adminSupabase, posts),
+    followersAccessSet(adminSupabase, myOwUserId, posts.filter((p) => p.visibility === "followers").map((p) => p.user?.id)),
   ]);
 
   return NextResponse.json({
-    posts: formatPosts(posts, myOwUserId, viewerIsTest, likedIds, expByUser, topLikersMap, await respondingCompanyIds(jobPostCompanyIds(posts), "posts API")),
+    posts: formatPosts(posts, myOwUserId, viewerIsTest, likedIds, expByUser, topLikersMap, await respondingCompanyIds(jobPostCompanyIds(posts), "posts API"), access),
     /* ★続きは読んだ行で決める（見せない投稿を落としたあとの件数では決めない） */
     ...nextFeedPage(posts, limit),
   });

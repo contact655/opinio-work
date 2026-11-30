@@ -5,6 +5,7 @@
  *   embed … パンくず・名前の下のボタン群（右欄の上に固定で出す）・共有ボタン・社内メモ（右欄の上に別に出す）を出さない。
  *           見せられない人は notFound() ではなく「この方は表示できません。」を返す（右欄の中で404にしない）。
  */
+import { toCareerUpdateView, type CareerUpdateRaw } from "@/lib/feed/careerUpdatePost";
 import { CandidateNotesPanel } from "@/components/candidateNotes/CandidateNotesPanel";
 import { isCandidateNotesEnabled } from "@/lib/candidateNotes/server";
 import { notFound } from "next/navigation";
@@ -337,7 +338,9 @@ export async function UserProfileContent({ resolvedId, profileUsername, embed = 
       .order("created_at", { ascending: true }),
     supabase
       .from("ow_posts_visible")
-      .select("id, content, image_url, created_at, likes:ow_post_likes(count)")
+      /* ★転職などのお知らせ（2026-11-30）はひとことが空でも見出しを出すので、その列も引く。
+            ⚠️ session クライアントのまま（フォロワー限定の投稿は RLS が本人とフォロワーにだけ返す） */
+      .select("id, content, image_url, created_at, post_type, career_change_kind, career_company_name, career_role, career_department, likes:ow_post_likes(count)")
       .eq("user_id", owUser.id)
       .order("created_at", { ascending: false }).order("id", { ascending: false })
       .limit(6),
@@ -387,10 +390,14 @@ export async function UserProfileContent({ resolvedId, profileUsername, embed = 
     id: string; skill_id: string;
     skill: { id: string; label: string; category: string } | null;
   }>;
-  const recentPostsTyped = (recentPostsRaw ?? []) as Array<{
+  const recentPostsTyped = ((recentPostsRaw ?? []) as Array<{
     id: string; content: string; image_url: string | null; created_at: string;
     likes: Array<{ count: number }>;
-  }>;
+  } & CareerUpdateRaw>).map(({ post_type, career_change_kind, career_company_name, career_role, career_department, ...p }) => {
+    const career = toCareerUpdateView({ post_type, career_change_kind, career_company_name, career_role, career_department });
+    /* ★お知らせは「見出し＋ひとこと」を本文として渡す（受け手の一覧は本文しか出さないため） */
+    return career ? { ...p, content: [career.headline, p.content].filter((x) => x && x.trim()).join("\n") } : p;
+  });
   /* ログインユーザーがいいねしている投稿ID一覧。
      ⚠️ 閲覧者の ow_users.id は上で1回引いたものを使い回す。
         ここで auth_id から引き直さないこと（2026-08-09 まで同じ行を2回引いていた）。 */

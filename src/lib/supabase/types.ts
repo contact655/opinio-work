@@ -6631,6 +6631,12 @@ export type Database = {
           content: string
           created_at: string
           event_location: string | null
+          career_change_kind: string | null
+          career_company_id: string | null
+          career_company_name: string | null
+          career_department: string | null
+          career_role: string | null
+          ref_experience_id: string | null
           event_starts_at: string | null
           event_title: string | null
           id: string
@@ -6653,6 +6659,12 @@ export type Database = {
           content: string
           created_at?: string
           event_location?: string | null
+          career_change_kind?: string | null
+          career_company_id?: string | null
+          career_company_name?: string | null
+          career_department?: string | null
+          career_role?: string | null
+          ref_experience_id?: string | null
           event_starts_at?: string | null
           event_title?: string | null
           id?: string
@@ -6675,6 +6687,12 @@ export type Database = {
           content?: string
           created_at?: string
           event_location?: string | null
+          career_change_kind?: string | null
+          career_company_id?: string | null
+          career_company_name?: string | null
+          career_department?: string | null
+          career_role?: string | null
+          ref_experience_id?: string | null
           event_starts_at?: string | null
           event_title?: string | null
           id?: string
@@ -8980,6 +8998,12 @@ export type Database = {
           content: string | null
           created_at: string | null
           event_location: string | null
+          career_change_kind: string | null
+          career_company_id: string | null
+          career_company_name: string | null
+          career_department: string | null
+          career_role: string | null
+          ref_experience_id: string | null
           event_starts_at: string | null
           event_title: string | null
           id: string | null
@@ -9002,6 +9026,12 @@ export type Database = {
           content?: string | null
           created_at?: string | null
           event_location?: string | null
+          career_change_kind?: string | null
+          career_company_id?: string | null
+          career_company_name?: string | null
+          career_department?: string | null
+          career_role?: string | null
+          ref_experience_id?: string | null
           event_starts_at?: string | null
           event_title?: string | null
           id?: string | null
@@ -9024,6 +9054,12 @@ export type Database = {
           content?: string | null
           created_at?: string | null
           event_location?: string | null
+          career_change_kind?: string | null
+          career_company_id?: string | null
+          career_company_name?: string | null
+          career_department?: string | null
+          career_role?: string | null
+          ref_experience_id?: string | null
           event_starts_at?: string | null
           event_title?: string | null
           id?: string | null

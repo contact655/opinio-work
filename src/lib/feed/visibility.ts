@@ -116,6 +116,12 @@ export type PostVisibilityInput = {
    *   ⚠️ 必須にしてある（渡し忘れを型で止める）。指す先の select から is_test を落とすと false になり、検証用の告知が実在の人に出る。
    */
   refersToTest: boolean;
+  /**
+   * ★公開範囲が 'followers'（転職などのお知らせ。2026-11-30）の投稿を、見ている人が読めるか
+   *   ＝ 見ている人が投稿者本人か、投稿者をフォローしているか（lib/feed/followerAccess.ts で作る）。
+   *   ⚠️ 渡さなければ 'followers' の投稿は見せない（fail-closed）。他の公開範囲には効かない。
+   */
+  followersAccess?: boolean;
 };
 
 /** 投稿が指す先（埋め込みで取ったもの）。⚠️ 各 select に is_test を含めること */
@@ -138,7 +144,7 @@ export function postRefersToTest(p: PostTestRefs): boolean {
 }
 
 export function isPostVisibleTo(
-  { postVisibility, author, refersToTest }: PostVisibilityInput,
+  { postVisibility, author, refersToTest, followersAccess }: PostVisibilityInput,
   isLoggedIn: boolean,
   /** ★見ている人が検証用アカウントか（`viewerIsTestByAuthId`）。⚠️ 必須にしてある（渡し忘れを型で止める） */
   viewerIsTest: boolean,
@@ -161,6 +167,10 @@ export function isPostVisibleTo(
   // 2. 投稿者が private なら投稿の設定に関わらず出さない。
   //    「本人を出さない」意思のほうが強い。
   if (author?.visibility === "private") return false;
+
+  /* 2-2. ★フォロワー限定（2026-11-30）。投稿者本人とフォロワーだけ。未ログインには出さない。
+        ⚠️ followersAccess を渡さない呼び出し元では出さない（fail-closed） */
+  if (postVisibility === "followers") return isLoggedIn && followersAccess === true;
 
   /* 3. 投稿を全体公開にしている場合は、投稿者が login_only でも未ログインに出す。
         本人が投稿単位で明示的に開いた範囲なので、プロフィールの設定より優先する。

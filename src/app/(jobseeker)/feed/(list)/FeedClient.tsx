@@ -21,6 +21,9 @@ import CompanyBookmarkButton, { FollowButton as CompanyFollowButton } from "@/ap
 import { DMButton } from "@/components/profile/DMButton";
 import { FollowUserButton } from "@/app/(jobseeker)/u/[id]/FollowUserButton";
 import { LikersDialog } from "@/components/feed/LikersDialog";
+import { CareerUpdateBanner } from "@/components/feed/CareerUpdateBanner";
+import type { CareerUpdateView } from "@/lib/feed/careerUpdatePost";
+import { CAREER_COMMENT_MAX } from "@/lib/feed/careerUpdate";
 import { NewCompaniesCarousel, NEW_COMPANIES_CSS, type NewCompanyItem } from "@/components/feed/NewCompaniesCarousel";
 import { CareerMovesSection, CAREER_MOVES_CSS, moveLineText } from "@/components/people/CareerMovesSection";
 import { NewJobsCarousel, ArticlesBlock, FEED_BLOCKS_CSS, type FeedJobItem, type FeedArticleItem } from "@/components/feed/FeedSectionBlocks";
@@ -145,6 +148,8 @@ type PostItem = {
   ref_company?: RefCompany;
   ref_job?: RefJob;
   ref_article?: RefArticle;
+  /** ★転職・役職変更・異動のお知らせ（career_update。2026-11-30）。それ以外は null */
+  career_update?: CareerUpdateView | null;
 };
 
 type CommentItem = {
@@ -1553,6 +1558,28 @@ function PostCard({
   const router = useRouter();
 
   const isOwner = myUserId !== null && !post.user.is_system && post.user.id === myUserId;
+  /* ★転職・役職変更・異動のお知らせ（2026-11-30）。反応は「おめでとう」、ひとことは投稿者が編集できる */
+  const career = post.career_update ?? null;
+  const reactionLabel = career ? "おめでとう" : "いいね";
+  const [careerText, setCareerText] = useState(post.content);
+  const [editingCareer, setEditingCareer] = useState(false);
+  const [careerDraft, setCareerDraft] = useState(post.content);
+  const [careerSaving, setCareerSaving] = useState(false);
+  const [careerError, setCareerError] = useState<string | null>(null);
+  const saveCareerText = async () => {
+    setCareerSaving(true); setCareerError(null);
+    try {
+      const res = await fetch(`/api/jobseeker/posts/${post.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content: careerDraft }) });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) { setCareerError(json.message ?? "保存できませんでした"); return; }
+      setCareerText(json.post?.content ?? careerDraft.trim());
+      setEditingCareer(false);
+    } catch {
+      setCareerError("保存できませんでした");
+    } finally {
+      setCareerSaving(false);
+    }
+  };
 
   // 表示上の主体。データ上の作成者（post.user）とは別（resolveActor のコメント参照）
   const actor = resolveActor(post);
@@ -1819,6 +1846,14 @@ function PostCard({
                 </button>
               </div>
             ) : (
+              <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
+              {career && !editingCareer && (
+                <button type="button" data-action="edit-career-comment"
+                  onClick={() => { setCareerDraft(careerText); setCareerError(null); setEditingCareer(true); }}
+                  style={{ background: "none", border: "none", cursor: "pointer", color: "var(--ink-soft)", fontSize: 12, fontWeight: 500, padding: "4px 8px", borderRadius: 6, fontFamily: "var(--font-inter), var(--font-noto)" }}>
+                  ひとことを編集
+                </button>
+              )}
               <button
                 onClick={() => setConfirmDelete(true)}
                 title="削除"
@@ -1835,12 +1870,33 @@ function PostCard({
               >
                 ···
               </button>
+              </div>
             )}
           </div>
         )}
       </div>
 
+      {/* ★転職・役職変更・異動のお知らせ（2026-11-30）。見出しのカード → ひとこと（あれば） */}
+      {career && <div style={{ marginBottom: 12 }}><CareerUpdateBanner view={career} /></div>}
+      {career && editingCareer && (
+        <div style={{ marginBottom: 14 }}>
+          <textarea value={careerDraft} onChange={(e) => setCareerDraft(e.target.value)} maxLength={CAREER_COMMENT_MAX} rows={3}
+            aria-label="ひとこと"
+            style={{ width: "100%", boxSizing: "border-box", border: "1px solid var(--line)", borderRadius: 8, padding: "8px 10px", fontSize: 14, lineHeight: 1.6, fontFamily: "var(--font-inter), var(--font-noto)", resize: "vertical" }} />
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6 }}>
+            <span style={{ fontSize: 12, color: "var(--ink-mute)" }}>{careerDraft.length}/{CAREER_COMMENT_MAX}</span>
+            {careerError && <span role="alert" style={{ fontSize: 12, color: "var(--error-ink)" }}>{careerError}</span>}
+            <span style={{ flex: 1 }} />
+            <button type="button" onClick={() => setEditingCareer(false)} disabled={careerSaving}
+              style={{ background: "none", border: "1px solid var(--line)", borderRadius: 6, padding: "4px 12px", fontSize: 13, cursor: "pointer", color: "var(--ink-soft)" }}>キャンセル</button>
+            <button type="button" onClick={saveCareerText} disabled={careerSaving || careerDraft.trim() === careerText.trim()}
+              style={{ background: "var(--royal)", color: "#fff", border: "none", borderRadius: 6, padding: "4px 12px", fontSize: 13, fontWeight: 600, cursor: "pointer", opacity: careerSaving || careerDraft.trim() === careerText.trim() ? 0.5 : 1 }}>保存</button>
+          </div>
+        </div>
+      )}
+
       {/* 本文 */}
+      {(career ? (!editingCareer && careerText.trim() !== "") : true) && (
       <p
         style={{
           margin: "0 0 14px",
@@ -1852,8 +1908,9 @@ function PostCard({
           wordBreak: "break-word",
         }}
       >
-        {displayContent}
+        {career ? careerText : displayContent}
       </p>
+      )}
 
       {/* システム投稿: リッチカード */}
       {/*
@@ -2086,7 +2143,7 @@ function PostCard({
         <button
           onClick={handleLike}
           disabled={liking}
-          title={myUserId ? (post.liked_by_me ? "いいねを解除" : "いいね") : "ログインしていいね"}
+          title={myUserId ? (post.liked_by_me ? `${reactionLabel}を取り消す` : reactionLabel) : `ログインして${reactionLabel}`}
           style={{
             display: "flex",
             alignItems: "center",
@@ -2109,16 +2166,20 @@ function PostCard({
             (e.currentTarget as HTMLButtonElement).style.background = "none";
           }}
         >
+          {career ? (
+            <span aria-hidden style={{ fontSize: 15, lineHeight: 1, filter: post.liked_by_me ? "none" : "grayscale(1)" }}>🎉</span>
+          ) : (
           <svg width="15" height="15" viewBox="0 0 24 24" fill={post.liked_by_me ? "currentColor" : "none"} stroke="currentColor" strokeWidth={post.liked_by_me ? 1.5 : 1.8} strokeLinecap="round" strokeLinejoin="round">
             <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
           </svg>
-          <span>いいね{post.like_count > 0 ? ` ${post.like_count}` : ""}</span>
+          )}
+          <span>{reactionLabel}{post.like_count > 0 ? ` ${post.like_count}` : ""}</span>
         </button>
 
         {/* リアクションしたユーザーのアバター (1件以上のとき)。★押すといいねした人の一覧が開く（2026-10-21） */}
         {post.like_count > 0 && post.top_likers && post.top_likers.length > 0 && (
           <button type="button" data-action="open-likers" onClick={() => setShowLikers(true)}
-            aria-label={`いいねした人を見る（${post.like_count}人）`} title="いいねした人を見る"
+            aria-label={`${reactionLabel}した人を見る（${post.like_count}人）`} title={`${reactionLabel}した人を見る`}
             style={{ display: "flex", alignItems: "center", marginLeft: 2, background: "none", border: "none", padding: "4px 6px", borderRadius: 8, cursor: "pointer", fontFamily: "inherit" }}>
             {post.top_likers.slice(0, 3).map((liker, i) => (
               <div
@@ -2148,7 +2209,7 @@ function PostCard({
             )}
           </button>
         )}
-        {showLikers && <LikersDialog postId={post.id} onClose={() => setShowLikers(false)} />}
+        {showLikers && <LikersDialog postId={post.id} label={reactionLabel} onClose={() => setShowLikers(false)} />}
 
         {/* コメントボタン */}
         <button
