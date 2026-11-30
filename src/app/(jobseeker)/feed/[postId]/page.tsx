@@ -68,7 +68,7 @@ export async function generateMetadata({ params }: { params: { postId: string } 
   if (!raw) notFound();
   /* ★フォロワー限定のお知らせ（2026-11-30）は、題名・説明・OGP に中身を出さない（ここでは閲覧者を確かめていない） */
   if ((raw as { visibility?: string }).visibility === "followers") {
-    return { title: "投稿 | OPINIO", robots: { index: false, follow: false } };
+    return { title: "投稿", robots: { index: false, follow: false } };
   }
   const p = raw as unknown as { content: string; post_type: string; user: { name: string } | null; ref_company: ActorCompany; ref_job: { status: string | null; company: ActorCompany } | null };
   const co = actorCompany(p);
