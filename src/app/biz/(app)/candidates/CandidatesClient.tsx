@@ -463,9 +463,9 @@ export default function CandidatesClient({
   /* ★連絡状態のタブ（2026-11-30 / 柴さんの指示）。判定は contactState.ts の1か所（会社単位・自動）。
         ⚠️ 件数は他の絞り込みを掛けたあとの人数 */
   const [contactTab, setContactTab] = useState<ContactTab>(initialContactTab);
-  const contactCounts = useMemo(() => countContactTabs(filtered, (c) => c.approach?.sent), [filtered]);
+  const contactCounts = useMemo(() => countContactTabs(filtered, (c) => contactStateOf(c.approach?.sent, c.contactState)), [filtered]);
   const contactFiltered = useMemo(
-    () => (contactTab === "all" ? filtered : filtered.filter((c) => contactStateOf(c.approach?.sent) === contactTab)),
+    () => (contactTab === "all" ? filtered : filtered.filter((c) => contactStateOf(c.approach?.sent, c.contactState) === contactTab)),
     [filtered, contactTab]);
   const changeContactTab = useCallback((t: ContactTab) => {
     setContactTab(t);
@@ -791,7 +791,7 @@ export default function CandidatesClient({
                 const hasUnread = (c.approach?.unreadCount ?? 0) > 0 || c.approach?.unseenReply === true;
                 /* ★2026-11-30: 判定は contactState.ts。別のメンバーが送っていれば「◯◯さんが送信済み」。
                       ⚠️ 未連絡以外のタブでは、タブと同じことを言う「送信済み」「返信あり」は出さない（未読と他のメンバーの名前は残す） */
-                const rawLabel = contactLabel(c.approach?.sent, viewerOwUserId, hasUnread);
+                const rawLabel = contactLabel(contactStateOf(c.approach?.sent, c.contactState), c.approach?.sent, viewerOwUserId, hasUnread);
                 const msgLabel = contactTab !== "all" && (rawLabel === "送信済み" || rawLabel === "返信あり") ? null : rawLabel;
                 /* ★カード（2026-10-13 ステップ4 / モックに合わせた）:
                       1行目 氏名・意向バッジ・状態ラベル（送信済み／返信あり／返信あり・未読）・右端に★

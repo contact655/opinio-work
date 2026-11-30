@@ -135,6 +135,8 @@ export type Candidate = {
     /** ★返信があって、まだ自社の誰も開いていない（`unseenRepliedConversationIds`。参加者でなくても立つ）。2026-10-13 */
     unseenReply?: boolean;
   };
+  /** ★連絡状態（全期間の記録から。2026-11-30）。undefined = 取れなかった（画面は直近の送信から推す） */
+  contactState?: "none" | "sent" | "replied";
   /** ★社内の状態。undefined = 社内メモのフラグがオフ（出さない） */
   stage?: CandidateStage | null;
   /** ★社内メモの件数（2026-10-11）。undefined = 社内メモのフラグがオフか、取れなかった（出さない） */
