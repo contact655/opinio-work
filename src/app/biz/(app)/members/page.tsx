@@ -10,6 +10,7 @@ import { MembersClient } from "./MembersClient";
 import { fetchNotificationSettings } from "@/lib/business/notificationTeam";
 import { fetchCompanyJoinRequests } from "@/lib/business/joinRequests";
 import { isAdmin as isOpsAdmin } from "@/lib/auth/isAdmin";
+import { maskJoinRequestTestFlag } from "@/lib/business/joinRequestTestFlag";
 
 export const dynamic = "force-dynamic";
 
@@ -41,8 +42,8 @@ export default async function MembersPage() {
     /* ★「検証用アカウント」の印は運営（OPINIO の管理者）にだけ見せる（2026-11-30 / 柴さんの指示） */
     isOpsAdmin(),
   ]);
-  /* ⚠️ 印はサーバーで落とす（画面で隠すだけだと、ページに埋め込まれたデータから読める） */
-  const joinRequests = opsAdmin || !rawJoinRequests ? rawJoinRequests : rawJoinRequests.map((r) => ({ ...r, isTest: false }));
+  /* ⚠️ 印はサーバーで落とす（判定は lib/business/joinRequestTestFlag.ts。テストあり） */
+  const joinRequests = maskJoinRequestTestFlag(rawJoinRequests, opsAdmin);
 
   return (
     <BusinessLayout
