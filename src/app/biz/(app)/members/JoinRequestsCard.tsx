@@ -87,6 +87,7 @@ export function JoinRequestsCard({
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                 <span style={{ fontSize: 14, fontWeight: 600, color: "var(--ink)" }}>{r.userName}</span>
+                {/* ★運営にだけ true が届く（members/page.tsx がそれ以外は false にする） */}
                 {r.isTest && (
                   <span style={{ fontSize: 11, padding: "1px 8px", borderRadius: 100, background: "var(--bg-tint)", color: "var(--ink-mute)", border: "1px solid var(--line)" }}>検証用アカウント</span>
                 )}
