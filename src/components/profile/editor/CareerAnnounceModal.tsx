@@ -71,6 +71,14 @@ export function CareerAnnounceModal({
         <textarea id="career-announce-comment" value={comment} onChange={(e) => setComment(e.target.value)}
           maxLength={CAREER_COMMENT_MAX} rows={4} placeholder={CAREER_COMMENT_PLACEHOLDERS[kind]}
           style={{ width: "100%", boxSizing: "border-box", border: "1px solid var(--line)", borderRadius: 8, padding: "8px 10px", fontSize: 14, lineHeight: 1.6, fontFamily: "var(--font-inter), var(--font-noto)", resize: "vertical" }} />
+        {/* ★入社の決め手の回答を初期値に入れたときだけ、公開されることを明示する（2026-12-01 / 柴さんの指示）。
+              決め手の画面は「会社には見えません」と案内しているので、投稿すればフォロワー（その会社の人を含みうる）に見えることを書く。
+              ⚠️ 警告色にしない。本人が欄を空にしたら消す */}
+        {initialComment.trim() !== "" && comment.trim() !== "" && (
+          <p data-state="career-announce-seed-note" style={{ margin: "4px 0 0", fontSize: 12, lineHeight: 1.6, color: "var(--ink-soft)" }}>
+            入社の決め手の回答から入力しています。お知らせすると、フォロワーに公開されます。
+          </p>
+        )}
         <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4, fontSize: 12, color: "var(--ink-mute)" }}>
           <span>公開範囲：フォロワー</span>
           <span>{comment.length}/{CAREER_COMMENT_MAX}</span>
