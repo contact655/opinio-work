@@ -132,3 +132,14 @@ export function careerUpdateHeadline(
 export function todayJstYmd(now: number = Date.now()): string {
   return new Date(now + 9 * 3600 * 1000).toISOString().slice(0, 10);
 }
+
+/**
+ * ★「入社の決め手」で選んだ理由から、お知らせのひとことの初期値を作る（2026-12-01 / 柴さんの指示）。
+ *   本人が確認画面で編集・削除できる。理由が無ければ空。
+ * ⚠️ 決め手の回答そのものは「会社には見えない」。ここで作るのは本人が投稿するかを選ぶ文で、押さなければ出ない。
+ */
+export function decisionCommentSeed(labels: string[]): string {
+  const xs = labels.map((l) => l.trim()).filter(Boolean);
+  if (xs.length === 0) return "";
+  return `この会社に決めた理由：${xs.join("、")}`.slice(0, CAREER_COMMENT_MAX);
+}

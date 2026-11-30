@@ -17,17 +17,19 @@ import {
  * ⚠️ プレビューの会社・役職・部署は画面の値。投稿に入るのはサーバーが職歴から写した値（同じになるはず）。
  */
 export function CareerAnnounceModal({
-  experienceId, kind, companyName, role, department, onClose, onPosted,
+  experienceId, kind, companyName, role, department, initialComment = "", onClose, onPosted,
 }: {
   experienceId: string;
   kind: CareerChangeKind;
   companyName: string | null;
   role: string | null;
   department: string | null;
+  /** ★ひとことの初期値（入社の決め手の回答から作る。2026-12-01）。本人が編集・削除できる */
+  initialComment?: string;
   onClose: () => void;
   onPosted: () => void;
 }) {
-  const [comment, setComment] = useState("");
+  const [comment, setComment] = useState(initialComment);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEscapeLayer(true, () => { if (!saving) onClose(); });

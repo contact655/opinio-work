@@ -34,7 +34,8 @@ import {
 import { HighlightedName } from "@/components/companies/HighlightedName";
 import { useEscapeLayer } from "@/hooks/useEscapeLayer";
 import { CareerAnnounceModal } from "@/components/profile/editor/CareerAnnounceModal";
-import { companyKeyOf, detectCareerChange, todayJstYmd, type CareerChangeKind, type CareerSnapshot } from "@/lib/feed/careerUpdate";
+import { JOIN_DECISION_LABELS } from "@/lib/joinDecision/constants";
+import { companyKeyOf, decisionCommentSeed, detectCareerChange, todayJstYmd, type CareerChangeKind, type CareerSnapshot } from "@/lib/feed/careerUpdate";
 import { careerRoleLabel } from "@/lib/feed/careerUpdatePost";
 import { EXPERIENCE_SALARY_PRIVACY_NOTE, EXPERIENCE_SALARY_MAX_MAN, parseExperienceSalary } from "@/lib/constants/experienceSalary";
 
@@ -1539,6 +1540,8 @@ export default function CareerHistoryEditor({
   const [decisionId, setDecisionId] = useState<string | null>(null);
   /* ★「フィードでお知らせしますか？」（2026-11-30）。入社の決め手の確認が閉じてから出す（2つ重ねない） */
   const [announce, setAnnounce] = useState<null | { experienceId: string; kind: CareerChangeKind; companyName: string | null; role: string | null; department: string | null }>(null);
+  /* ★入社の決め手で保存した理由（職歴 id ごと）。お知らせのひとことの初期値にする（2026-12-01）。×で閉じたときは入らない */
+  const [decisionSeed, setDecisionSeed] = useState<{ experienceId: string; text: string } | null>(null);
 
   /* ★回答の状態を会社単位で読む（2026-10-16）。⚠️ 保存も読み込みもモーダルと API が持つ。
         ここは「回答済みか」の印（行のドット・まとめて答える・件数）だけ。
@@ -2380,6 +2383,7 @@ export default function CareerHistoryEditor({
           companyName={announce.companyName}
           role={announce.role}
           department={announce.department}
+          initialComment={decisionSeed?.experienceId === announce.experienceId ? decisionSeed.text : ""}
           onClose={() => setAnnounce(null)}
           onPosted={() => { setAnnounce(null); showToast("フィードでお知らせしました"); }}
         />
@@ -2395,7 +2399,10 @@ export default function CareerHistoryEditor({
             onlyWhenPrompted
             experienceId={decisionId}
             companyName={st.displayCompanyName}
-            onSaved={() => showToast("保存しました")}
+            onSaved={(reasons) => {
+              showToast("保存しました");
+              setDecisionSeed({ experienceId: decisionId, text: decisionCommentSeed(reasons.map((r) => JOIN_DECISION_LABELS[r] ?? "")) });
+            }}
             onClose={() => setDecisionId(null)}
           />
         );

@@ -58,7 +58,8 @@ export function JoinDecisionModal({
   companyName: string;
   /** ★true なら、いま聞いてよいとき（prompt）だけ出す。聞かなくてよければ何も出さずに onClose する（職歴を保存した直後） */
   onlyWhenPrompted?: boolean;
-  onSaved?: () => void;
+  /** ★保存した理由（値）を渡す。お知らせの確認画面のひとことの初期値に使う（2026-12-01） */
+  onSaved?: (reasons: string[]) => void;
   onClose: () => void;
   /** ★`/dev/preview` 用。渡すとサーバーと通信しない */
   preview?: LoadedJoinDecisionView;
@@ -140,7 +141,7 @@ export function JoinDecisionModal({
       await put({ reasons: selected });
       finishedRef.current = true;
       setDone(true);
-      onSaved?.();
+      onSaved?.(selected);
     } catch (e) {
       setSaveError((e as Error).message);
     } finally {

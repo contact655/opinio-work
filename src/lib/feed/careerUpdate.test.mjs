@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  detectCareerChange, normalizeCareerText, withinAnnounceWindow, careerUpdateHeadline, companyKeyOf,
+  detectCareerChange, normalizeCareerText, withinAnnounceWindow, careerUpdateHeadline, companyKeyOf, decisionCommentSeed,
 } from "./careerUpdate.ts";
 
 const TODAY = "2026-11-30";
@@ -54,4 +54,9 @@ test("見出し", () => {
   assert.equal(careerUpdateHeadline("job_change", { companyName: "株式会社A", role: null, department: null }), "株式会社Aに入社しました");
   assert.equal(careerUpdateHeadline("role_change", { companyName: "A", role: "マネージャー", department: "営業部" }), "営業部 マネージャーに就任しました");
   assert.equal(careerUpdateHeadline("department_change", { companyName: "A", role: null, department: "企画部" }), "企画部に異動しました");
+});
+
+test("入社の決め手からひとことの初期値", () => {
+  assert.equal(decisionCommentSeed([]), "");
+  assert.equal(decisionCommentSeed(["仕事内容に惹かれた", " 会社が伸びている "]), "この会社に決めた理由：仕事内容に惹かれた、会社が伸びている");
 });
