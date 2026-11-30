@@ -162,7 +162,7 @@ export function BenefitsEditor({
 
       {items.length === 0 && (
         <p style={{ margin: "10px 0 0", fontSize: 13, color: "var(--ink-mute)", lineHeight: 1.7 }}>
-          まだ登録がありません。カテゴリを選び、項目名を入力して「追加」を押してください。
+          未登録
         </p>
       )}
     </div>

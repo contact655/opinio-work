@@ -313,13 +313,13 @@ export function PreviewHeaderLines({ candidate }: {
   ];
   return (
     <div data-state="preview-header-lines" style={{ marginTop: 6 }}>
-      {/* ⚠️ 列数は CSS（.cand-summary）。右欄が狭いと 2×2 にする（インラインに書くと切り替えられない）。区切り線は gap と背景で描く */}
+      {/* ★ラベル：値 の縦の項目一覧（2026-11-30。それまでの4マスをやめた） */}
       <dl data-state="preview-summary" className="cand-summary"
-        style={{ margin: 0, display: "grid", gap: 1, background: "var(--line)", border: "1px solid var(--line)", borderRadius: 10, overflow: "hidden" }}>
+        style={{ margin: 0, display: "grid", gridTemplateColumns: "max-content minmax(0, 1fr)", columnGap: 16, rowGap: 4, fontSize: 12.5 }}>
         {cells.map((c) => (
-          <div key={c.label} data-state={c.state} style={{ padding: "6px 10px", background: "#fff", minWidth: 0 }}>
-            <dt style={{ fontSize: 11, color: "var(--ink-mute)", whiteSpace: "nowrap" }}>{c.label}</dt>
-            <dd style={{ margin: 0, fontSize: 12.5, fontWeight: 600, color: "var(--ink)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={c.value}>{c.value}</dd>
+          <div key={c.label} data-state={c.state} style={{ display: "contents" }}>
+            <dt style={{ color: "var(--ink-mute)", whiteSpace: "nowrap" }}>{c.label}</dt>
+            <dd style={{ margin: 0, color: "var(--ink)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={c.value}>{c.value}</dd>
           </div>
         ))}
       </dl>

@@ -18,4 +18,4 @@ export function isCandidateStage(v: unknown): v is CandidateStage {
 export const CANDIDATE_NOTES_PURGE_DAYS = 30;
 /** ⚠️ 文言は柴さんの指示どおり。言い換えない */
 export const CANDIDATE_NOTES_NOTICE =
-  "貴社の担当者だけが見られます。ご本人から開示を求められた場合は開示の対象になることがあります。事実と評価を分けて、本人に見られても困らない書き方をしてください";
+  "自社の担当者だけが見られます。ご本人から開示を求められた場合は開示の対象になることがあります。事実と評価を分けて、本人に見られても困らない書き方をしてください";

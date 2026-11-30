@@ -77,19 +77,23 @@ export function PostsClient({ initialStories, views }: {
         .sl-card { position: relative; min-width: 0; }
         .sl-link { display: flex; flex-direction: column; height: 100%; background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; text-decoration: none; color: inherit; transition: box-shadow .15s, border-color .15s; }
         .sl-link:hover { border-color: var(--royal); box-shadow: 0 4px 16px rgba(15,23,42,0.08); }
-        .sl-new { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 260px; border: 1.5px dashed var(--line); border-radius: 12px; background: #fff; color: var(--royal); font-size: 14px; font-weight: 700; text-decoration: none; }
-        .sl-new:hover { border-color: var(--royal); background: var(--royal-50); }
         .sl-tab:hover { color: var(--ink); }
         .sl-menu-item { display: block; width: 100%; text-align: left; padding: 9px 14px; border: none; background: none; font-size: 13px; color: var(--ink); cursor: pointer; font-family: inherit; text-decoration: none; }
         .sl-menu-item:hover { background: var(--bg-tint); }
       `}</style>
 
       <div style={{ marginBottom: 16 }}>
-        <h1 style={{ margin: "0 0 6px", fontSize: 18, fontWeight: 700, color: "var(--ink)" }}>企業記事</h1>
+        {/* ★「記事を書く」は右上のボタン（2026-11-30。それまでは一覧の先頭の大きなカード） */}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 6 }}>
+          <h1 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "var(--ink)" }}>企業記事</h1>
+          <Link href="/biz/posts/new" className="btn-fixed-size" data-state="story-new" style={{
+            display: "inline-flex", alignItems: "center", height: 36, padding: "0 16px", background: "var(--royal)", color: "#fff",
+            borderRadius: 8, fontSize: 13, fontWeight: 600, textDecoration: "none", whiteSpace: "nowrap",
+          }}>記事を書く</Link>
+        </div>
+        {/* ⚠️ 閲覧数の計測開始日（2026-10-12）は分析の「閲覧数」の「?」に移した */}
         <p style={{ margin: 0, fontSize: 13, color: "var(--ink-soft)", lineHeight: 1.6 }}>
           公開した記事は、求職者向けの企業ページに表示されます。
-          {/* ⚠️ 全角スペースで区切らない。行末に来るとはみ出して、スマホで横に13pxスクロールしていた（2026-10-20）。別の行にする */}
-          {views && <span style={{ color: "var(--ink-mute)", display: "block" }}>閲覧数は2026年10月12日から数えています。</span>}
         </p>
       </div>
 
@@ -126,11 +130,6 @@ export function PostsClient({ initialStories, views }: {
       </div>
 
       <div className="sl-grid" data-state="story-grid">
-        <Link href="/biz/posts/new" className="sl-new" data-state="story-new">
-          <span style={{ fontSize: 26, lineHeight: 1 }}>＋</span>
-          新しい記事を書く
-          <span style={{ fontSize: 12, fontWeight: 500, color: "var(--ink-mute)" }}>社員インタビュー・カルチャーなど</span>
-        </Link>
         {visible.map((s) => (
           <StoryTile
             key={s.id}
@@ -144,6 +143,9 @@ export function PostsClient({ initialStories, views }: {
         ))}
       </div>
 
+      {initialStories !== null && stories.length === 0 && (
+        <p data-state="stories-empty" style={{ margin: "16px 0 0", fontSize: 13, color: "var(--ink-mute)" }}>記事はまだありません</p>
+      )}
       {stories.length > 0 && visible.length === 0 && (
         <p style={{ margin: "16px 0 0", fontSize: 13, color: "var(--ink-mute)" }}>
           {tab === "published" ? "公開中の記事はありません。" : "下書きはありません。"}
@@ -238,7 +240,7 @@ function StoryMenu({ title, publicHref, isPublished, busy, onUnpublish, onDelete
           ) : (
             <>
               {publicHref && (
-                <a role="menuitem" className="sl-menu-item" href={publicHref} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>企業ページで見る ↗</a>
+                <a role="menuitem" className="sl-menu-item" href={publicHref} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>企業ページで見る</a>
               )}
               {isPublished && (
                 <button role="menuitem" type="button" className="sl-menu-item" onClick={() => { setOpen(false); onUnpublish(); }}>下書きに戻す</button>

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import type { CompanyMatchesView, CompanyManagerRow, SelfHiringRow } from "@/lib/nextManager/server";
 import { COMPANY_RECORD_NOTE, SELF_DECLARED_NOTE, matchResultLabel } from "@/lib/nextManager/constants";
+import HelpTip from "@/components/business/HelpTip";
 
 /* 結果ごとの色（モック）。⚠️ 色だけで区別しない（文字も必ず出す） */
 const TONE: Record<string, React.CSSProperties> = {
@@ -36,10 +37,10 @@ export default function ManagerMatchesClient({ view, viewAll, canHandover, selfH
   return (
     <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 20, minWidth: 0 }}>
       <div>
-        <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800, color: "var(--ink)" }}>候補者管理</h1>
+        <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800, color: "var(--ink)" }}>マネージャー経由の候補者</h1>
         <p style={{ margin: "6px 0 0", fontSize: 13.5, color: "var(--ink-soft)", lineHeight: 1.7 }}>
-          採用中のマネージャーがマッチングした人と、面談の記録が貯まっていきます。マネージャーが退職しても、記録は会社に残ります。
-          {!viewAll && " あなたが担当の記録だけを表示しています。"}
+          現場マネージャーがマッチングした候補者と面談記録です
+          {!viewAll && "（自分の担当分のみ）"}
         </p>
       </div>
 
@@ -51,12 +52,12 @@ export default function ManagerMatchesClient({ view, viewAll, canHandover, selfH
         <div className="mm-layout" style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "flex-start" }}>
           <section aria-label="マッチングした求職者" style={{ flex: "999 1 640px", minWidth: 0, background: "#fff", border: "1px solid var(--line)", borderRadius: 12, overflow: "hidden" }}>
             <div style={{ padding: "14px 18px", borderBottom: "1px solid var(--line)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-              <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>マッチングした求職者</h2>
+              <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700, display: "flex", alignItems: "center" }}>マッチングした求職者<HelpTip text={`マネージャーが退職しても、記録は会社に残ります。${COMPANY_RECORD_NOTE}`} /></h2>
               <span data-state="manager-matches-count" style={{ fontSize: 13, color: "var(--ink-mute)" }}>全 {view.rows.length} 件</span>
             </div>
             {view.rows.length === 0 ? (
               <p data-state="manager-matches-empty" style={{ margin: 0, padding: "28px 18px", fontSize: 14, color: "var(--ink-mute)", lineHeight: 1.8 }}>
-                まだマッチングした人はいません。マネージャーが「採用中」にしたうえで、メッセージに相手が返信すると、ここに記録が1件できます。
+                まだありません
               </p>
             ) : (
               <div style={{ overflowX: "auto" }}>
@@ -115,10 +116,6 @@ export default function ManagerMatchesClient({ view, viewAll, canHandover, selfH
           <aside style={{ flex: "1 1 260px", minWidth: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 16 }}>
             <ManagersCard managers={view.managers} successors={view.successors} canHandover={canHandover} />
             {selfHiring !== undefined && <SelfHiringCard rows={selfHiring} />}
-            <section aria-label="会社に残らないもの" style={{ background: "var(--bg-tint, #F1F3F6)", borderRadius: 12, padding: 18 }}>
-              <h2 style={{ margin: "0 0 8px", fontSize: 14, fontWeight: 700 }}>会社に残らないもの</h2>
-              <p style={{ margin: 0, fontSize: 13, lineHeight: 1.8, color: "var(--ink-soft)" }}>{COMPANY_RECORD_NOTE}</p>
-            </section>
           </aside>
         </div>
       )}
@@ -131,9 +128,9 @@ function ManagersCard({ managers, successors, canHandover }: { managers: Company
   const left = managers.filter((m) => m.left);
   return (
     <section aria-label="採用中のマネージャー" style={{ background: "#fff", border: "1px solid var(--line)", borderRadius: 12, padding: 18, display: "grid", gap: 12 }}>
-      <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>採用中のマネージャー</h2>
+      <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700, display: "flex", alignItems: "center" }}>採用中のマネージャー<HelpTip text="マネージャー本人がマイページの設定で「採用中」にすると表示されます" /></h2>
       {active.length === 0 && left.length === 0 && (
-        <p style={{ margin: 0, fontSize: 13, color: "var(--ink-mute)", lineHeight: 1.7 }}>まだいません。マネージャー本人がマイページの設定で「採用中」にすると、ここに出ます。</p>
+        <p style={{ margin: 0, fontSize: 13, color: "var(--ink-mute)", lineHeight: 1.7 }}>まだいません</p>
       )}
       {active.map((m) => (
         <div key={m.userId} data-state="manager-active" style={{ display: "grid", gap: 2 }}>
@@ -229,17 +226,16 @@ function SelfHiringCard({ rows }: { rows: SelfHiringRow[] | null }) {
     }
   }
   return (
-    <section aria-label="御社で採用中を申告している人" data-state="self-hiring-card"
+    <section aria-label="採用中と申告している社員" data-state="self-hiring-card"
       style={{ background: "#fff", border: "1px solid var(--line)", borderRadius: 12, padding: "14px 16px", display: "grid", gap: 10 }}>
-      <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>御社で採用中を申告している人</h2>
-      <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.7, color: "var(--ink-soft)" }}>
-        職歴で御社に在籍中と登録し、本人の申告で「採用中」にしている人です。{SELF_DECLARED_NOTE}
-        この人たちのメッセージの記録は本人だけのもので、候補者管理には出ません。心当たりの無い人は外せます。
-      </p>
+      <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700, display: "flex", alignItems: "center" }}>
+        採用中と申告している社員
+        <HelpTip text={`職歴で自社に在籍中と登録し、本人の申告で「採用中」にしている人です。${SELF_DECLARED_NOTE}この人たちのメッセージの記録は本人だけのもので、この画面には出ません。心当たりの無い人は外せます。`} />
+      </h2>
       {rows === null ? (
         <p role="alert" style={{ margin: 0, fontSize: 13, color: "var(--error)" }}>読み込めませんでした（0人という意味ではありません）。</p>
       ) : rows.length === 0 ? (
-        <p data-state="self-hiring-empty" style={{ margin: 0, fontSize: 13, color: "var(--ink-mute)" }}>いまはいません。</p>
+        <p data-state="self-hiring-empty" style={{ margin: 0, fontSize: 13, color: "var(--ink-mute)" }}>いません</p>
       ) : (
         <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8 }}>
           {rows.map((r) => (

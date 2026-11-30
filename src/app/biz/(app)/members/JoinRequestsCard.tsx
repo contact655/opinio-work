@@ -51,7 +51,7 @@ export function JoinRequestsCard({
       setDoneIds((s) => new Set(s).add(r.id));
       setConfirmRejectId(null);
       onToast(action === "approve"
-        ? `${r.userName}さんを担当者（${ROLE_LABELS[roleById[r.id] ?? "recruiter"]}）に追加しました`
+        ? `${r.userName}さんをメンバー（${ROLE_LABELS[roleById[r.id] ?? "recruiter"]}）に追加しました`
         : "依頼を見送りました");
       router.refresh();
     } catch {
@@ -96,8 +96,8 @@ export function JoinRequestsCard({
               </div>
               <div style={{ fontSize: 11, color: "var(--ink-mute)", marginTop: 2 }}>
                 {new Date(r.sentAt).toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo" })} に依頼
-                {r.domainMatch === true && " ・ メールのドメインが貴社サイトと同じです"}
-                {r.domainMatch === false && " ・ メールのドメインが貴社サイトと異なります"}
+                {r.domainMatch === true && " ・ 自社ドメインのメールアドレス"}
+                {r.domainMatch === false && " ・ メールのドメインが自社サイトと異なります"}
               </div>
             </div>
             <div className="jr-actions">
@@ -125,7 +125,7 @@ export function JoinRequestsCard({
                   </label>
                   <button type="button" disabled={busy} onClick={() => respond(r, "approve")}
                     style={{ padding: "7px 14px", fontSize: 13, fontWeight: 600, borderRadius: 8, border: "none", background: "var(--royal)", color: "#fff", cursor: busy ? "default" : "pointer" }}>
-                    {busy ? "処理中…" : "担当者に追加"}
+                    {busy ? "処理中…" : "メンバーに追加"}
                   </button>
                   <button type="button" disabled={busy} onClick={() => setConfirmRejectId(r.id)}
                     style={{ padding: "7px 12px", fontSize: 13, borderRadius: 8, border: "1px solid var(--line)", background: "#fff", color: "var(--ink-soft)", cursor: "pointer" }}>

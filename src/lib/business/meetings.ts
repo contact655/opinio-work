@@ -156,7 +156,8 @@ export function transformMeeting(
     interestReason: row.interest_reason ?? "",
     questions: row.questions ?? "",
     /* ★表示名にする（2026-10-18。それまで「any」がそのまま出ていた）。知らない値・未記入は空（画面で行ごと出さない） */
-    preferredFormat: casualMeetingFormatLabel(row.preferred_format) ?? "",
+    /* ★企業の画面では「どちらでも構わない」を「指定なし」と出す（2026-11-30。求職者のフォームの文言は変えない） */
+    preferredFormat: row.preferred_format === "any" ? "指定なし" : casualMeetingFormatLabel(row.preferred_format) ?? "",
     submittedAt: formatRelativeTime(row.created_at),
     createdAt: row.created_at,
     status: row.status as MeetingStatus,

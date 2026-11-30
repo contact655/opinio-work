@@ -117,7 +117,7 @@ export async function getBizActionItems(params: {
       const who = nameOf(c.candidate_user_id as string | null);
       const at = (c.last_message_at as string | null) ?? (c.created_at as string);
       const kind = msg.fromProposals.has(id) ? "interest" : msg.replied.has(id) ? "reply" : "message";
-      const title = kind === "interest" ? `${who}さんが、貴社の話を聞いてみたいそうです`
+      const title = kind === "interest" ? `${who}さんが、自社の話を聞いてみたいそうです`
         : kind === "reply" ? `${who}さんから返信がありました`
         : `${who}さんから新しいメッセージがあります`;
       items.push({ kind, at, title, sub: relDays(at), action: "返信する", href: `/biz/messages?show=${id}` });
@@ -134,7 +134,7 @@ export async function getBizActionItems(params: {
 
   if (meetings.error) { console.error("[actionItems] meetings:", meetings.error.message); failed.push("面談の申込"); }
   else for (const m of meetings.data ?? []) {
-    items.push({ kind: "meetingRequest", at: m.created_at as string, title: `${nameOf(m.user_id as string | null)}さんから面談の申し込み`, sub: relDays(m.created_at as string), action: "確認する", href: `/biz/meetings?show=m:${m.id}` });
+    items.push({ kind: "meetingRequest", at: m.created_at as string, title: `${nameOf(m.user_id as string | null)}さんから面談の申込`, sub: relDays(m.created_at as string), action: "確認する", href: `/biz/meetings?show=m:${m.id}` });
   }
 
   if (applications.error) { console.error("[actionItems] applications:", applications.error.message); failed.push("応募"); }
@@ -150,7 +150,7 @@ export async function getBizActionItems(params: {
     if (!saved) failed.push("保存した条件");
     else for (const s of saved.filter((x) => (x.newCount ?? 0) > 0)) {
       items.push({ kind: "savedSearch", at: now, title: `保存した条件「${s.name}」に新着 ${s.newCount}名`,
-        sub: typeof s.newApproachableCount === "number" ? `うちメッセージを送れる方 ${s.newApproachableCount}名` : undefined,
+        sub: typeof s.newApproachableCount === "number" && s.newApproachableCount !== s.newCount ? `メッセージ送信可 ${s.newApproachableCount}名` : undefined,
         action: "確認する", href: `/biz/candidates?saved=${s.id}&new=1` });
     }
   }
@@ -162,7 +162,7 @@ export async function getBizActionItems(params: {
 
   if (materials === null) failed.push("企業資料");
   else if (materials > 0) {
-    items.push({ kind: "materials", at: now, title: `企業資料の未確定の項目 ${materials}件`, sub: "確定するまで求職者には出ません", action: "確認する", href: "/biz/materials" });
+    items.push({ kind: "materials", at: now, title: `企業資料の下書きの項目 ${materials}件`, sub: "公開範囲を設定するまで求職者には表示されません", action: "確認する", href: "/biz/materials" });
   }
 
   /* ★参加の依頼（2026-10-18）。`members.manage` の人だけ取りに行く（メンバーと権限の画面と同じ関数） */

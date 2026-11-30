@@ -78,7 +78,7 @@ export function JobInternalNote({ jobId, variant, fixed }: { jobId: string | nul
   const body = (
     <>
       {!jobId ? (
-        <p style={{ margin: 0, fontSize: 12.5, color: "var(--ink-mute)", lineHeight: 1.7 }}>タイトルを入れて下書きを作ると書けます。</p>
+        <p style={{ margin: 0, fontSize: 12.5, color: "var(--ink-mute)", lineHeight: 1.7 }}>下書き保存後に入力できます</p>
       ) : (
         <>
           <textarea value={text} onChange={(e) => onChange(e.target.value)} disabled={!loaded} rows={variant === "panel" ? 12 : 5}

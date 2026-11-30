@@ -55,7 +55,7 @@ export function fitText(fact: FitFact, audience: FitAudience): string {
     case "company_role": {
       /* ★何と何が一致したかを書く（2026-10-12）。例: 「関心のある職種『FS』が、営業部の職種『FS』と一致」 */
       if (fact.expRoleName || fact.desiredRoleName) {
-        const target = `${fact.departments.length ? `${fact.departments.join("・")}の` : "貴社の"}職種『${fact.roleName}』`;
+        const target = `${fact.departments.length ? `${fact.departments.join("・")}の` : "自社の"}職種『${fact.roleName}』`;
         const mine = [
           fact.byExperience && fact.expRoleName ? `経験した職種『${fact.expRoleName}』` : null,
           fact.byDesired && fact.desiredRoleName ? `関心のある職種『${fact.desiredRoleName}』` : null,
@@ -66,7 +66,7 @@ export function fitText(fact: FitFact, audience: FitAudience): string {
         const tail = exact ? "と一致" : "と同じ系統の職種です";
         return audience === "company"
           ? `${mine}が、${target}${tail}`
-          : `あなたの${mine}が、${target.replace("貴社の", "この会社の")}${tail}`;
+          : `あなたの${mine}が、${target.replace("自社の", "この会社の")}${tail}`;
       }
       const where = fact.departments.length ? `部門『${fact.departments.join("・")}』の職種` : `職種『${fact.roleName}』`;
       const what = fact.byExperience && fact.byDesired ? "経験職種・関心のある職種" : fact.byExperience ? "経験職種" : "関心のある職種";
@@ -74,7 +74,7 @@ export function fitText(fact: FitFact, audience: FitAudience): string {
     }
     case "target_industry":
       return audience === "company"
-        ? `貴社の顧客の業界（${fact.industryName}）での経験があります`
+        ? `自社の顧客の業界（${fact.industryName}）での経験があります`
         : `あなたが経験した業界（${fact.industryName}）は、この会社の顧客の業界です`;
     case "business_domain":
       return audience === "company"

@@ -79,7 +79,7 @@ export function privateMessageNote(senderName: string | null, recipientName: str
 /** メッセージ画面の上部に出す一行 */
 export const PRIVATE_THREAD_NOTE = "メッセージは2人だけのものです。会社には共有されません。";
 
-/** 会社に残らないもの（候補者管理の右に出す説明） */
+/** 会社に残らないもの（マネージャー経由の候補者の「?」に出す説明） */
 export const COMPANY_RECORD_NOTE =
   "マネージャーと求職者のメッセージのやり取りは、会社には保存されません。ここに残るのは、マッチングした事実と、マネージャーが入力した面談の記録だけです。";
 

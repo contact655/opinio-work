@@ -18,10 +18,12 @@ import { CAREER_STANCE_LABELS } from "@/lib/constants/careerPreferences";
       「話を聞く」に戻さないこと */
 /* ★2026-10-28: 短い表記も3つの言葉そのものにした（柴さんの指示。カード・詳細・絞り込み・設定画面で同じ言葉）。
       言葉は CAREER_STANCE_LABELS の1か所。ここに書き写さない（short は色だけを持つ） */
-export const STANCE_BADGE: Record<string, { bg: string; fg: string; border: string }> = {
-  active: { bg: "#1F2937", fg: "#FFFFFF", border: "#1F2937" },
-  open: { bg: "#93C5FD", fg: "#172554", border: "#60A5FA" },
-  researching: { bg: "#F1F5F9", fg: "#475569", border: "#CBD5E1" },
+/* ★2026-11-30: 塗りの札をやめ、小さな色の点＋文字にした（柴さんの指示。テンプレート的に見えるため）。
+      ⚠️ 色だけで区別しない（文字を必ず出す）。橙はカジュアル面談の CTA の色なので使わない */
+export const STANCE_BADGE: Record<string, { dot: string; fg: string; weight: number }> = {
+  active: { dot: "#1D4ED8", fg: "var(--ink)", weight: 700 },
+  open: { dot: "#60A5FA", fg: "var(--ink-soft)", weight: 600 },
+  researching: { dot: "#94A3B8", fg: "var(--ink-mute)", weight: 500 },
 };
 
 /**
@@ -36,12 +38,10 @@ export function StanceBadge({ stance, plain = false }: { stance: string | null |
   return (
     <span data-state="stance-badge" data-stance={stance} title={label}
       style={{
-        display: "inline-flex", alignItems: "center", flexShrink: 0, whiteSpace: "nowrap", fontWeight: 700, lineHeight: 1,
-        background: b.bg, color: b.fg,
-        ...(plain
-          ? { height: 18, padding: "0 7px", borderRadius: 4, border: "none", fontSize: 11 }
-          : { height: 20, padding: "0 8px", borderRadius: 999, border: `1px solid ${b.border}`, fontSize: 11.5 }),
+        display: "inline-flex", alignItems: "center", gap: 5, flexShrink: 0, whiteSpace: "nowrap", fontWeight: b.weight, lineHeight: 1,
+        color: b.fg, fontSize: plain ? 11.5 : 12,
       }}>
+      <span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: "50%", background: b.dot, flexShrink: 0 }} />
       {label}
     </span>
   );

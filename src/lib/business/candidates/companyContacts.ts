@@ -69,7 +69,7 @@ export async function getCompanyContacts(params: {
   }
   // ② 「話を聞いてみたい」
   for (const r of (interestR.data ?? []) as { user_id: string }[]) {
-    out.get(r.user_id)?.push({ kind: "interest", text: "「話を聞いてみたい」を御社に送っています" });
+    out.get(r.user_id)?.push({ kind: "interest", text: "「話を聞いてみたい」を自社に送っています" });
   }
 
   // ③ 人の流れ

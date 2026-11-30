@@ -395,16 +395,11 @@ export function DepartmentsWorkspace({ initialDepartments, initialRoles, standar
             <div style={{ padding: "6px 6px 8px" }}>
               {tree.length === 0 ? (
                 <p style={{ margin: 0, padding: "18px 12px", fontSize: 13, color: "var(--ink-mute)" }}>
-                  {readOnly ? "部門はまだ登録されていません。" : "部門はまだありません。「＋ 部門を追加」から登録できます（例：営業部）。"}
+                  部門はまだありません
                 </p>
               ) : tree.map((n) => renderNode(n, 0))}
             </div>
           </div>
-          {!readOnly && (
-            <p style={{ margin: "10px 2px 0", fontSize: 12, color: "var(--ink-mute)", lineHeight: 1.8 }}>
-              行を押すと右側で編集できます。左の ⠿ をドラッグ（または ↑ ↓ キー）で並べ替え。階層は「親の部門」で変えます（最大{MAX_ORG_DEPTH}階層）。
-            </p>
-          )}
         </div>
 
         {panelOpen && (

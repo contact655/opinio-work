@@ -137,8 +137,8 @@ export function ClassificationEditor({ masters, value, onChange, onAddDomain, di
 
       {/* ① 業種 */}
       <section className="clsf-q">
-        <p className="clsf-qt">① どんな業種の会社ですか？（1つ）</p>
-        <p className="clsf-hint">いちばん売上が大きい事業の業種を選んでください。</p>
+        <p className="clsf-qt">業種</p>
+        <p className="clsf-hint">売上が最も大きい事業の業種</p>
         <div className="clsf-row2">
           <select id="ce-industry" className="clsf-select" aria-label="業種（大分類）" disabled={disabled}
             value={top?.id ?? ""} onChange={(e) => set({ industryId: e.target.value })}>
@@ -155,7 +155,7 @@ export function ClassificationEditor({ masters, value, onChange, onAddDomain, di
 
       {/* ② 事業 */}
       <section className="clsf-q">
-        <p className="clsf-qt">② 具体的にどんな事業をしていますか？（最大{MAX}つ・★が主な事業）</p>
+        <p className="clsf-qt">事業内容（最大{MAX}つ）</p>
         {ordered.length > 0 && (
           <div className="clsf-sel" data-state="selected-domains">
             {ordered.map((d) => {
@@ -167,7 +167,7 @@ export function ClassificationEditor({ masters, value, onChange, onAddDomain, di
                     onClick={() => set({ primaryDomainId: d.id })}>{primary ? "★" : "☆"}</button>
                   {/* ⚠️ 業種は名前の下の行に出す（同じ行だと 375px で名前が切れる） */}
                   <span className="clsf-nm">
-                    <span className="clsf-name" title={d.name}>{d.name}</span>
+                    <span className="clsf-name" title={d.name}>{d.name}{primary && <span data-state="primary-domain-label" style={{ marginLeft: 6, fontSize: 11, fontWeight: 600, color: "var(--ink-mute)" }}>主な事業</span>}</span>
                     <span className="clsf-sub">{d.status === "pending" ? "確認待ち" : industryName(d.industry_id)}</span>
                   </span>
                   <button type="button" className="clsf-x btn-fixed-size" aria-label={`${d.name}を外す`} disabled={disabled}
@@ -226,13 +226,13 @@ export function ClassificationEditor({ masters, value, onChange, onAddDomain, di
         <p className="clsf-note" data-state="domain-count">
           {atLimit
             ? `${MAX}つまで選べます。入れ替えるときは × で外してください。`
-            : `あと${MAX - value.domainIds.length}つ選べます。★を押すと主な事業を変えられます。`}
+            : `あと${MAX - value.domainIds.length}つ選択できます。主な事業はクリックで切り替え`}
         </p>
       </section>
 
       {/* ③ 会社のタイプ */}
       <section className="clsf-q">
-        <p className="clsf-qt">③ 会社のタイプを教えてください</p>
+        <p className="clsf-qt">資本・事業ステージ</p>
         <p className="clsf-hint" style={{ marginBottom: 6 }}>資本</p>
         <div className="clsf-radio" id="ce-capital" role="radiogroup" aria-label="資本">
           {(["domestic", "foreign"] as const).map((o) => (
@@ -274,8 +274,8 @@ export function ClassificationEditor({ masters, value, onChange, onAddDomain, di
 
       {/* ④ お客さま */}
       <section className="clsf-q">
-        <p className="clsf-qt">④ 主なお客さまはどの業界ですか？（任意・いくつでも）</p>
-        <div className="clsf-chips" aria-label="お客さまの業界">
+        <p className="clsf-qt">主要顧客の業界（任意）</p>
+        <div className="clsf-chips" aria-label="主要顧客の業界">
           {tops.map((t) => (
             <button key={t.id} type="button" className="clsf-chip" aria-pressed={value.customerIndustryIds.includes(t.id)} disabled={disabled}
               onClick={() => toggleCustomer(t.id)}>{t.name}</button>
@@ -286,7 +286,7 @@ export function ClassificationEditor({ masters, value, onChange, onAddDomain, di
         </div>
         {value.customerAllIndustries && (
           <p data-state="customers-all-hint" style={{ margin: "8px 0 0", fontSize: 12.5, color: "var(--ink-mute)", lineHeight: 1.6 }}>
-            業界を問わない場合も、とくにお客さまが多い業界を選べます。選んだ業界の経験がある候補者に「合うところ」として表示されます。
+            業界を問わない場合も、特に顧客の多い業界を選べます
           </p>
         )}
       </section>

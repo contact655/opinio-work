@@ -110,7 +110,7 @@ export function CandidateFilterDrawer({
 
       {/* ⚠️「合うところあり」は 2026-10-28 に外した（柴さんの指示） */}
       <FilterDrawerSection title="気になる" state="fdr-flags">
-        <FilterOption label="気になる（★を付けた方）" count={counts.starred} checked={draft.starredOnly}
+        <FilterOption label="気になる" count={counts.starred} checked={draft.starredOnly}
           onChange={() => set("starredOnly", !draft.starredOnly)} state="opt-starred" />
       </FilterDrawerSection>
 

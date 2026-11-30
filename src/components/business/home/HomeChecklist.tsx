@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { HomeChecklistItem } from "@/lib/business/homeTypes";
-import { BizSectionTitle, BIZ_ICONS } from "@/components/business/BizSectionTitle";
+import { BizSectionTitle } from "@/components/business/BizSectionTitle";
 
 /**
  * ★ホームの「はじめにやること（済んだ数 / 全体）」（2026-10-12。旧スタートガイド・企業ページの充実度・
@@ -16,8 +16,8 @@ export function HomeChecklist({ items }: { items: HomeChecklistItem[] }) {
   const finished = items.filter((i) => i.done);
   return (
     <section data-state="home-checklist" style={{ background: "#fff", border: "1px solid var(--line)", borderRadius: 14, minWidth: 0, overflow: "hidden" }}>
-      <BizSectionTitle icon={BIZ_ICONS.todo} style={{ padding: "16px 20px 10px" }}>
-        はじめにやること（<span data-state="checklist-done">{done}</span> / {items.length}）
+      <BizSectionTitle style={{ padding: "16px 20px 10px" }}>
+        初期設定（<span data-state="checklist-done">{done}</span> / {items.length} 完了）
       </BizSectionTitle>
       <ul style={{ listStyle: "none", margin: 0, padding: finished.length > 0 ? 0 : "0 0 6px" }}>
         {todo.map((it) => (
@@ -43,7 +43,7 @@ export function HomeChecklist({ items }: { items: HomeChecklistItem[] }) {
       {finished.length > 0 && (
         <details data-state="checklist-finished" className="home-finished">
           <summary style={{ padding: "8px 20px 14px", fontSize: 13, color: "var(--ink-mute)", cursor: "pointer" }}>
-            完了した{finished.length}つ
+            完了済み（{finished.length}）
           </summary>
           <ul style={{ listStyle: "none", margin: 0, padding: "0 0 6px" }}>
             {finished.map((it) => (

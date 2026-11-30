@@ -367,7 +367,7 @@ test("★接点の根拠は文を保存しない（事実だけ）。人称は�
     assert.equal(e.label, undefined, "label を保存しない");
     assert.ok(e.fact);
     assert.doesNotMatch(evidenceText(e, "company"), /あなた/);
-    assert.doesNotMatch(evidenceText(e, "candidate"), /貴社/);
+    assert.doesNotMatch(evidenceText(e, "candidate"), /貴社|自社/);
   }
   assert.equal(fitText(JOB, "company"), "求人『AE』と同じ職種の経験があります（経験3年）");
   assert.equal(fitText(JOB, "candidate"), "あなたの経験と同じ職種の求人『AE』があります（あなたの経験：3年）");
@@ -383,7 +383,7 @@ test("★既存の種類の文は変わらない（label をそのまま出す�
 test("★経験年数を満たす求人は、何年・何を求めているかまで書く", () => {
   const f = { kind: "job_role", jobId: "j1", jobTitle: "FS", months: 62, requiredYears: 3, roleName: "フィールドセールス" };
   assert.equal(fitText(f, "company"), "フィールドセールスを5年経験（求人『FS』の求める経験：3年以上）");
-  assert.doesNotMatch(fitText(f, "candidate"), /貴社/);
+  assert.doesNotMatch(fitText(f, "candidate"), /貴社|自社/);
 });
 
 test("★部門と職種は、候補者側の職種名と会社側の職種名を並べる", () => {
@@ -393,7 +393,7 @@ test("★部門と職種は、候補者側の職種名と会社側の職種名�
   /* 親子で合ったときは「一致」と言わない */
   const parent = { ...f, desiredRoleName: "営業" };
   assert.equal(fitText(parent, "company"), "関心のある職種『営業』が、営業部の職種『フィールドセールス』と同じ系統の職種です");
-  assert.doesNotMatch(fitText(f, "candidate"), /貴社/);
+  assert.doesNotMatch(fitText(f, "candidate"), /貴社|自社/);
 });
 
 test("★名前を持たない古い事実は、従来の文のまま", () => {

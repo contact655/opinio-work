@@ -18,7 +18,7 @@ export function ApproachTab({ data, periodLabel }: { data: ApproachAnalytics | n
   const emptyNote = (
     <div data-state="approach-analytics-empty" style={{ background: "#fff", border: "1px solid var(--line)", borderRadius: 12, padding: 24, fontSize: 13, color: "var(--ink-soft)", lineHeight: 1.8 }}>
       まだ送ったメッセージがありません。
-      <Link href="/biz/candidates" style={{ color: "var(--royal)", fontWeight: 700, marginLeft: 6 }}>候補者を探す →</Link>
+      <Link href="/biz/candidates" style={{ color: "var(--royal)", fontWeight: 700, marginLeft: 6 }}>候補者を探す</Link>
     </div>
   );
   if (noResults && t.sent === 0) return <div data-state="approach-analytics">{emptyNote}</div>;
@@ -33,7 +33,7 @@ export function ApproachTab({ data, periodLabel }: { data: ApproachAnalytics | n
       {noResults ? emptyNote : (<>
       <p style={{ fontSize: 12, color: "var(--ink-mute)", lineHeight: 1.7, margin: "0 0 16px" }}>
         {/* ★先頭の2文はモックの文言（2026-10-11）。⚠️ 参考値・率を出さない条件の説明は残す（画面に出る「参考値」「—」の理由） */}
-        返信率は、送ったメッセージのうち返信があった割合です。返事待ちのものも含めて数えます。
+        返信率は、送ったメッセージのうち返信があった割合です。返信待ちのものも含めて数えます。
         送った件数が{REFERENCE_ONLY_BELOW}件未満のときは参考値、表の行ごとに{ROW_RATE_MIN}件未満のときは率を出していません。
         検証用アカウントの分は含みません。
       </p>

@@ -128,7 +128,7 @@ export function PreviewApproachArea({ candidate, jobs, profileLink, openNonce, o
       {open && (
         <div data-state="approach-inline-form" style={{ marginTop: 0, padding: "14px 14px 12px", border: "1px solid var(--line)", borderRadius: 10, background: "var(--bg-tint)" }}>
           <p style={{ margin: "0 0 10px", fontSize: 12.5, color: "var(--ink-soft)", lineHeight: 1.7 }}>
-            貴社として届きます。{candidate.name}さんが返信すると、そのままメッセージでやり取りが始まります。
+            自社名で届きます。{candidate.name}さんが返信すると、そのままメッセージでやり取りが始まります。
           </p>
           <label htmlFor="pv-reason" style={label}>
             送る理由<span style={{ fontSize: 11.5, fontWeight: 500, color: "var(--ink-mute)", marginLeft: 4 }}>（最初に表示されます）</span><span style={{ color: "var(--error)", marginLeft: 4 }}>必須</span>
@@ -154,7 +154,7 @@ export function PreviewApproachArea({ candidate, jobs, profileLink, openNonce, o
           <div style={{ fontSize: 12, color: "var(--ink-soft)", marginTop: 8 }}>理由と本文は、そのまま最初のメッセージとして会話に入ります。</div>
           {error && (
             <p role="alert" style={{ margin: "8px 0 0", fontSize: 12.5, color: "var(--error)" }}>
-              {error}{errorAction && <> <Link href={errorAction.href} style={{ color: "var(--royal)", fontWeight: 700 }}>{errorAction.label} →</Link></>}
+              {error}{errorAction && <> <Link href={errorAction.href} style={{ color: "var(--royal)", fontWeight: 700 }}>{errorAction.label}</Link></>}
             </p>
           )}
           <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>

@@ -495,7 +495,7 @@ export async function confirmItems(
 
   for (const e of entries) {
     if (byId.get(e.id)?.restricted_flag === true && e.visibility !== "internal") {
-      return { ok: false, status: 400, error: "選考に使ってはいけない内容として印のある項目は「内部のみ」でしか確定できません。" };
+      return { ok: false, status: 400, error: "選考に使ってはいけない内容として印のある項目は「非公開」でしか確定できません。" };
     }
   }
 

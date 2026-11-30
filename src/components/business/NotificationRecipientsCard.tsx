@@ -143,11 +143,11 @@ function NotificationRecipients({
       <div role="radiogroup" aria-label="通知の宛先" style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 12 }}>
         {radio("default", "管理者全員（既定）",
           fallback.length > 0
-            ? "管理者権限の担当者全員に届きます。担当者が増えると自動で宛先に入ります。"
-            : "管理者権限の担当者がいないため、いまは運営に届きます。",
+            ? "管理者全員に届きます"
+            : "管理者がいないため、いまは運営に届きます",
           chooseDefault)}
         {radio("custom", "宛先を選ぶ",
-          "ここで選んだ宛先だけに届きます（選ばなかった担当者には届きません）。",
+          "選んだメンバーにだけ届きます",
           chooseCustom)}
       </div>
 
@@ -202,7 +202,7 @@ function NotificationRecipients({
         </div>
       ) : (
         <FormHint>
-          この会社にはまだ OPINIO の担当者が登録されていません。
+          この会社にはまだメンバーが登録されていません。
           {mode === "custom" ? "下の欄にメールアドレスを直接入力してください。" : ""}
         </FormHint>
       )}
@@ -347,7 +347,7 @@ export function NotificationRecipientsCard({
         </span>
       </div>
       <p style={{ fontSize: 12, color: "var(--ink-soft)", lineHeight: 1.7, margin: "0 0 14px" }}>
-        応募・カジュアル面談の申し込み・参加のリクエストが届いたときに、お知らせのメールを送る宛先です。変えるとすぐに保存されます。
+        応募・カジュアル面談の申込・参加のリクエストが届いたときに、お知らせのメールを送る宛先です。変えるとすぐに保存されます。
       </p>
       {canEdit ? (
         <NotificationRecipients
@@ -356,7 +356,7 @@ export function NotificationRecipientsCard({
           members={members}
         />
       ) : (
-        <FormHint>通知の宛先は管理者権限の担当者が変更できます。</FormHint>
+        <FormHint>通知の宛先は管理者が変更できます。</FormHint>
       )}
       {error && <p role="alert" style={{ fontSize: 12, color: "var(--error-ink)", margin: "10px 0 0" }}>{error}</p>}
     </section>

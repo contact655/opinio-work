@@ -64,7 +64,7 @@ export default function SavedSearchesClient({ initial, initialEditId }: { initia
     <div style={{ padding: "16px clamp(16px, 3vw, 32px)", maxWidth: 1000, margin: "0 auto" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 6 }}>
         <h1 style={{ fontSize: 18, fontWeight: 700, color: "var(--ink)", margin: 0 }}>保存した条件</h1>
-        <Link href="/biz/candidates" style={{ marginLeft: "auto", fontSize: 12.5, fontWeight: 700, color: "var(--royal)", textDecoration: "none" }}>候補者を探す →</Link>
+        <Link href="/biz/candidates" style={{ marginLeft: "auto", fontSize: 12.5, fontWeight: 700, color: "var(--royal)", textDecoration: "none" }}>候補者を探す</Link>
       </div>
       <p style={{ fontSize: 12.5, color: "var(--ink-soft)", lineHeight: 1.7, margin: "0 0 14px" }}>
         新着は、前回その条件で一覧を開いたあとに登録した方と、プロフィールを更新した方です。お知らせのメールは、条件を作った方に届きます。

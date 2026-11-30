@@ -51,10 +51,10 @@ export default async function ApproachHelpPage() {
         </section>
 
         <section style={card}>
-          <h2 style={h2}>相手の返事と、企業に表示されること</h2>
+          <h2 style={h2}>相手の返信と、企業に表示されること</h2>
           <ul style={{ margin: 0, paddingLeft: 18, listStyle: "disc" }}>
             <li style={li}>相手は理由と本文を読んで、返信するかを決めます。相手はメッセージ一覧の「未返信」から開き、下の欄にそのまま返信を書いて送れます。</li>
-            <li style={li}>返信があると、メールでお知らせします。そのままメッセージでやり取りが続きます（貴社の理由と本文が1通目、相手の返信が2通目）。会話は貴社の有効な担当者なら誰でも見て返信できます。</li>
+            <li style={li}>返信があると、メールでお知らせします。そのままメッセージでやり取りが続きます（自社の理由と本文が1通目、相手の返信が2通目）。会話は自社の有効な担当者なら誰でも見て返信できます。</li>
             <li style={li}>{APPROACH_SILENCE_NOTE}</li>
             <li style={li}>メッセージに期限はありません。相手はいつでも返信できます。</li>
           </ul>
@@ -71,23 +71,23 @@ export default async function ApproachHelpPage() {
           <ul style={{ margin: 0, paddingLeft: 18, listStyle: "disc" }}>
             <li style={li}><strong>転職を考えていない方には届きません。</strong>「転職意欲」で「今は考えていない」を選んだ方は、候補者検索に表示されず、メッセージも届きません。</li>
             <li style={li}><strong>理由が必須です。</strong>経歴を見て、話を聞きたい理由を書いてから送ります。</li>
-            <li style={li}><strong>返事がない理由は表示されません。</strong>返事が来ない場合、その理由は企業には表示されません。</li>
+            <li style={li}><strong>返信がない理由は表示されません。</strong>返信が来ない場合、その理由は企業には表示されません。</li>
             <li style={li}><strong>返信が来るまで、同じ方に続けて送れません。</strong>送ったメッセージに期限はなく、相手はいつでも返信できます。</li>
           </ul>
         </section>
 
         <section style={card}>
-          <h2 style={h2}>貴社に興味を持った方</h2>
+          <h2 style={h2}>自社に興味を持った方</h2>
           {/* ⚠️ 企業向けでは「紹介」「提案」と書かない（2026-10-11 / 柴さんの指示） */}
           <p style={{ margin: 0, ...li }}>
-            OPINIO が経歴の合う方に貴社をおすすめし、「話を聞いてみたい」と答えた方も、このメッセージに届きます（一覧に「貴社に興味があります」と出ます）。貴社から送る必要はありません。
+            OPINIO が経歴の合う方に自社をおすすめし、「話を聞いてみたい」と答えた方も、このメッセージに届きます（一覧に「自社に興味があります」と出ます）。自社から送る必要はありません。
             {" "}<Link href="/biz/help/interested" style={{ color: "var(--royal)", fontWeight: 600 }}>しくみを見る</Link>
           </p>
         </section>
 
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           <Link href="/biz/candidates" className="btn-fixed-size" style={{ display: "inline-flex", alignItems: "center", minHeight: 40, padding: "0 16px", borderRadius: 8, background: "var(--royal)", color: "#fff", fontSize: 14, fontWeight: 700, textDecoration: "none" }}>候補者を探す</Link>
-          <Link href="/biz/messages?tab=pending" className="btn-fixed-size" style={{ display: "inline-flex", alignItems: "center", minHeight: 40, padding: "0 16px", borderRadius: 8, border: "1px solid var(--line)", background: "#fff", color: "var(--royal)", fontSize: 14, fontWeight: 700, textDecoration: "none" }}>返事待ちを見る</Link>
+          <Link href="/biz/messages?tab=pending" className="btn-fixed-size" style={{ display: "inline-flex", alignItems: "center", minHeight: 40, padding: "0 16px", borderRadius: 8, border: "1px solid var(--line)", background: "#fff", color: "var(--royal)", fontSize: 14, fontWeight: 700, textDecoration: "none" }}>返信待ちを見る</Link>
         </div>
       </div>
     </BusinessLayout>

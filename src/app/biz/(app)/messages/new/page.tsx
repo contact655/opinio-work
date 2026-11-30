@@ -48,7 +48,7 @@ export default async function ApproachComposePage({ searchParams }: { searchPara
           {action && (
             <Link href={action.href} data-state="approach-resend-action" className="btn-fixed-size" style={{ display: "inline-flex", alignItems: "center", minHeight: 40, padding: "0 18px", borderRadius: 8, background: "var(--royal)", color: "#fff", fontSize: 14, fontWeight: 700, textDecoration: "none" }}>{action.label}</Link>
           )}
-          <Link href="/biz/candidates" style={{ fontSize: 13, fontWeight: 700, color: "var(--royal)", textDecoration: "none" }}>候補者を探す →</Link>
+          <Link href="/biz/candidates" style={{ fontSize: 13, fontWeight: 700, color: "var(--royal)", textDecoration: "none" }}>候補者を探す</Link>
         </div>
       </div>
     </BusinessLayout>

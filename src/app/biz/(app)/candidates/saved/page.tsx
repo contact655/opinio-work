@@ -38,7 +38,7 @@ export default async function SavedSearchesPage({ searchParams }: { searchParams
   if (!canUseCandidateSearch(ctx)) {
     return (
       <BusinessLayout {...layoutProps}>
-        <p style={{ padding: 40, fontSize: 14, color: "var(--ink-soft)" }}>保存した条件は、スカウト機能を使える企業でご利用いただけます。<a href="/biz/candidates" style={{ marginLeft: 8, color: "var(--royal)", fontWeight: 700 }}>スカウト機能について →</a></p>
+        <p style={{ padding: 40, fontSize: 14, color: "var(--ink-soft)" }}>保存した条件は、スカウト機能を使える企業でご利用いただけます。<a href="/biz/candidates" style={{ marginLeft: 8, color: "var(--royal)", fontWeight: 700 }}>スカウト機能について</a></p>
       </BusinessLayout>
     );
   }

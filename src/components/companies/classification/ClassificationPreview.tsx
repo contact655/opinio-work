@@ -65,12 +65,12 @@ export function ClassificationPreview({ masters, value, companyName, onJump, sho
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }} data-state="classification-preview">
       <div>
-        <p style={{ margin: "0 0 8px", fontSize: 13, fontWeight: 700, color: "var(--ink)" }}>求職者にはこう見えます</p>
+        <p style={{ margin: "0 0 8px", fontSize: 13, fontWeight: 700, color: "var(--ink)" }}>プレビュー</p>
         <p style={{ margin: "0 0 6px", fontSize: 14, fontWeight: 700, color: "var(--ink)", overflowWrap: "anywhere" }}>{companyName || "—"}</p>
         {row("業種", industryPath(masters.industries, value.industryId))}
         {row("事業", domainNames.length > 0 ? domainNames.join("／") : null)}
         {row("タイプ", companyTypeText(value.capitalType, value.hqCountry, value.companyStage))}
-        {row("お客さま", customers)}
+        {row("主要顧客", customers)}
         {pendingCount > 0 && (
           <p style={{ margin: "8px 0 0", fontSize: 12, color: "var(--ink-mute)", lineHeight: 1.7 }} data-state="pending-domains-note">
             追加した事業は、運営が確認するまで求職者には表示されません。
