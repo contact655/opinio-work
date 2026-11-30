@@ -45,10 +45,11 @@ export function JobMobileStickyBar({ casualHref, applyHref }: Props) {
       <div ref={sentinelRef} style={{ height: 1, pointerEvents: "none" }} aria-hidden="true" />
       {hasAnyCta && (
         <div
-          className="lg:hidden"
+          className="job-mobile-sticky-bar lg:hidden"
           data-state="job-sticky-bar"
           style={{
-            position: "fixed", bottom: 64, left: 0, right: 0, zIndex: 50,
+            /* ⚠️ bottom は globals.css の .job-mobile-sticky-bar（下部ナビの高さ＋安全領域） */
+            position: "fixed", left: 0, right: 0, zIndex: 50,
             background: "rgba(255,255,255,0.96)", backdropFilter: "blur(10px)", borderTop: "1px solid var(--line)",
             transform: visible ? "translateY(0)" : "translateY(100%)",
             transition: "transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)", willChange: "transform",
