@@ -75,18 +75,34 @@ test("社名を伏せた職歴（nameIfShown が null）は、会社の基準に
   assert.deepEqual(r, []);
 });
 
-test("保存した募集の会社", () => {
-  const r = pickUserSuggestions(base([person("s", { currentCompanies: [{ companyId: "c2", nameIfShown: "保存社" }] })], { savedJobCompanyIds: ["c2"] }));
-  assert.equal(r[0].reason, "保存した募集の会社で働いています");
-  assert.equal(r[0].companyName, "保存社");
+test("保存した募集の会社の人は「おすすめのユーザー」には出さず、会社ごとのまとまりに出す", async () => {
+  const { pickSavedCompanyGroups } = await import("./suggest.ts");
+  const input = base([person("s", { currentCompanies: [{ companyId: "c2", nameIfShown: "保存社" }] })], { savedJobCompanyIds: ["c2"] });
+  assert.deepEqual(pickUserSuggestions(input), []);
+  assert.deepEqual(pickSavedCompanyGroups(input), [{ companyId: "c2", companyName: "保存社", userIds: ["s"] }]);
+});
+
+test("会社ごとのまとまり: 最近保存した順に3社まで・人のいない会社は飛ばす・伏せた職歴は使わない", async () => {
+  const { pickSavedCompanyGroups } = await import("./suggest.ts");
+  const at = (id, cid, name = cid) => person(id, { currentCompanies: [{ companyId: cid, nameIfShown: name }] });
+  const g = pickSavedCompanyGroups(base([
+    at("a", "c1"), at("b", "c3"), at("c", "c4"), at("d", "c5"),
+    person("masked", { currentCompanies: [{ companyId: "c2", nameIfShown: null }] }),
+  ], { savedJobCompanyIds: ["c1", "c2", "c3", "c4", "c5"] }));
+  assert.deepEqual(g.map((x) => x.companyId), ["c1", "c3", "c4"]);
+});
+
+test("会社ごとのまとまりに出した人は「おすすめのユーザー」に重ねて出さない", () => {
+  const p = person("x", { roleId: "is", currentCompanies: [{ companyId: "c1", nameIfShown: "A社" }] });
+  assert.deepEqual(pickUserSuggestions(base([p]), new Set(["x"])), []);
 });
 
 test("肩書きに同じ会社名が出ていれば、理由の行は出さない", async () => {
   const { suggestReasonLine } = await import("./suggest.ts");
-  const s = { reason: "保存した募集の会社で働いています", companyName: "保存社" };
+  const s = { reason: "フォロー中の会社で働いています", companyName: "保存社" };
   assert.equal(suggestReasonLine(s, "営業・保存社"), null);
-  assert.equal(suggestReasonLine(s, "営業・別の会社"), "保存した募集の会社で働いています");
-  assert.equal(suggestReasonLine(s, null), "保存した募集の会社で働いています");
+  assert.equal(suggestReasonLine(s, "営業・別の会社"), "フォロー中の会社で働いています");
+  assert.equal(suggestReasonLine(s, null), "フォロー中の会社で働いています");
   /* 会社が理由でないときは、肩書きに関係なく出す */
   assert.equal(suggestReasonLine({ reason: "あなたと同じ営業です" }, "営業・保存社"), "あなたと同じ営業です");
 });
