@@ -395,6 +395,12 @@ const FEED_POST_CSS = `
   .feed-tab { flex: 1 1 0; padding: 10px 0 9px; min-height: 0; background: none; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px;
     font-family: var(--font-inter), var(--font-noto); font-size: 14px; font-weight: 600; color: var(--ink-soft); cursor: pointer; }
   .feed-tab[aria-selected=true] { color: var(--royal); font-weight: 700; border-bottom-color: var(--royal); }
+  /* ★選択中の見た目は下線だけ（2026-12-01 / 柴さんの指示）。タップしたあとに「おすすめ」だけ四角い枠が出ていた。
+       枠はキーボードで動かしたとき（:focus-visible）だけ出し、タブの内側に描く（外に出すと下線とぶつかり、端で切れる）。
+     ⚠️ globals.css の button:focus-visible が !important なので、ここも !important で上書きする */
+  .feed-tab { -webkit-tap-highlight-color: transparent; }
+  .feed-tab:focus:not(:focus-visible) { outline: none !important; }
+  .feed-tab:focus-visible { outline-offset: -3px !important; border-radius: 6px; }
   /* ★スマホの基準（2026-12-01 / 柴さんの指示）: カードは画面幅いっぱい・角丸と枠なし・中の余白は上下12px左右16px、
        カードどうしは 8px の薄いグレーの帯で区切る（.feed-list の背景を帯の色にし、外側の余白16pxを打ち消して全幅にする）。
        脇役の差し込み（.feed-insert）も白い全幅の帯にする */
@@ -2767,7 +2773,10 @@ export default function FeedClient({
             const active = (key === "followed") === (tab === "followed");
             return (
               <button key={key} type="button" role="tab" aria-selected={active} data-state={active ? "active" : "idle"}
-                data-action={`feed-tab-${key}`} onClick={() => selectTab(key)} className="feed-tab btn-fixed-size">
+                data-action={`feed-tab-${key}`}
+                /* ★指やマウスで押したときはフォーカスを外す（端末によってはタップでも :focus-visible が付き、四角い枠が残るため。2026-12-01）。
+                     ⚠️ キーボード（Enter・Space）で押したときは e.detail が 0 なので外さない */
+                onClick={(e) => { selectTab(key); if (e.detail > 0) e.currentTarget.blur(); }} className="feed-tab btn-fixed-size">
                 {label}
               </button>
             );
