@@ -57,9 +57,13 @@ export function reactionSummary(input: {
 
 export type FeedTab = "followed" | "recommended";
 
-/** ★初めに開くタブ。フォロー中に見せる投稿が1件以上あればフォロー中、なければおすすめ */
-export function initialFeedTab(followedPostCount: number | null | undefined): FeedTab {
-  return (followedPostCount ?? 0) > 0 ? "followed" : "recommended";
+/**
+ * ★初めに開くタブ（2026-12-01 / 柴さんの指示）。だれか（人か企業）を1件以上フォローしていればフォロー中、0件ならおすすめ。
+ *   フォロー0件の人がフォロー中を開くと、最初の画面に投稿が1件も出ないため。
+ * ⚠️ 数えるのはフォローの件数（人＋企業）。フォロー中に見せる投稿の件数ではない
+ */
+export function initialFeedTab(followCount: number | null | undefined): FeedTab {
+  return (followCount ?? 0) > 0 ? "followed" : "recommended";
 }
 
 /**

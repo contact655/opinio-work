@@ -2511,11 +2511,11 @@ export default function FeedClient({
         2026-10-20 に一度なくした「すべて／フォロー中」を、中身を変えて戻した:
           フォロー中 … フォローしているユーザーの投稿と、フォローしている企業の新着の募集だけ（lib/feed/postsQuery の loadFollowedFeedPage）。差し込みは出さない
           おすすめ   … これまでのフィード
-        初めに開くタブは、フォロー中に見せる投稿が1件以上あればフォロー中（lib/feed/mobileFeed の initialFeedTab）
+        初めに開くタブは、人か企業を1件以上フォローしていればフォロー中、0件ならおすすめ（lib/feed/mobileFeed の initialFeedTab。2026-12-01）
      ⚠️ 内部の値は "all"（おすすめ）／"followed"。initialFollowed が無い（未ログイン・/search）ときはタブを出さず、おすすめだけ */
   const hasTabs = initialFollowed !== null;
   const [tab, setTab] = useState<"all" | "followed">(
-    hasTabs && initialFeedTab(initialFollowed?.posts.length) === "followed" ? "followed" : "all",
+    hasTabs && initialFeedTab(sidebarFollows.length + sidebarUserFollows.length) === "followed" ? "followed" : "all",
   );
   const selectTab = (t: FeedTab) => setTab(t === "followed" ? "followed" : "all");
   // レスポンシブ: ≥768px で右サイドバー表示、≥1024px で左カラムも表示
