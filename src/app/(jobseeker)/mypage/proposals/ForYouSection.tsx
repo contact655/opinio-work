@@ -80,8 +80,6 @@ export default function ForYouSection({
   const [confirming, setConfirming] = useState<ForYouView | null>(null);
   const [confirmErr, setConfirmErr] = useState<string | null>(null);
   const [showHidden, setShowHidden] = useState(false);
-  /* ★「…」のメニューを開いている会社（rail / scroll。2026-11-04） */
-  const [menuFor, setMenuFor] = useState<string | null>(null);
   /* ★表示の形（2026-10-23 / 柴さんの指示）。リスト（1社1行）とタイル（ロゴと社名。押すと開く）。
         ⚠️ 選んだ形はこの端末にだけ覚える（localStorage。読めなければリスト） */
   const [view, setView] = useState<"list" | "tiles">("list");
@@ -349,11 +347,8 @@ export default function ForYouSection({
         </div>
         <ol className="fy-scroll" data-state="for-you-list">
           {top.map((c) => (
-            <CompactItem key={c.id} c={c} busy={busy === c.id} menuOpen={menuFor === c.id} declining={declining === c.id}
-              onToggleMenu={() => { setMenuFor(menuFor === c.id ? null : c.id); setDeclining(null); }}
+            <CompactItem key={c.id} c={c} busy={busy === c.id}
               onInterested={() => { setConfirmErr(null); setConfirming(c); }}
-              onStartDecline={() => { setDeclining(c.id); setDeclineReason(""); }}
-              declineUi={actionsFor(c)}
               error={errFor(c)} />
           ))}
         </ol>
@@ -489,65 +484,47 @@ const FY_ROW_CSS = `
 function CompactItem(props: {
   c: ForYouView;
   busy: boolean;
-  menuOpen: boolean;
-  declining: boolean;
-  onToggleMenu: () => void;
   onInterested: () => void;
-  onStartDecline: () => void;
-  /** 「興味なし」の理由を選ぶ画面（Actions の declining 表示をそのまま使う） */
-  declineUi: React.ReactNode;
   error: React.ReactNode;
 }) {
   const { c } = props;
   const reason = c.reasons[0] ?? null;
   const text = reason ?? c.tagline;
-  const menuBtn: React.CSSProperties = { display: "block", width: "100%", textAlign: "left", padding: "8px 10px", border: "none", background: "none", fontSize: 13, color: "var(--ink)", cursor: "pointer", fontFamily: "inherit", borderRadius: 6 };
   return (
     <li data-company-id={c.id} data-rank={c.rank} className="fy-c-item">
       <div className="fy-c-head">
         <CompanyLogo name={c.name} logoUrl={c.logoUrl} size="sm" />
         <div style={{ minWidth: 0, flex: 1 }}>
-          <div className="fy-name fy-c-name" title={c.name}>
+          {/* ★社名は2行まで折り返す（2026-12-01 / 柴さんの指示。1行で切ると「株式会社◯◯…」で何の会社か分からなかった） */}
+          <div className="fy-c-name" title={c.name}>
             {c.href ? <Link href={c.href} className="fit-company-link">{c.name}</Link> : c.name}
           </div>
           {text && <div className="fy-c-text" title={text} style={reason ? { color: "#14532D" } : undefined}>{reason && <ReasonCheck size={12} />}{text}</div>}
         </div>
       </div>
-      {props.declining ? (
-        <div className="fy-c-decline">{props.declineUi}</div>
-      ) : (
-        <div className="fy-c-actions">
-          {/* ★ボタンは右の列（RailCompanyRow）と同じ［保存］［話を聞く］の順にそろえた（2026-12-01 / 柴さんの指示）。
-                 それまでは担当者の有無で「話を聞いてみたい」と「保存」が入れ替わり、横に並べると混在して見えた。
-                 「保存」はどの会社にも出し、担当者がいる会社にだけ「話を聞く」を足す（記録は従来どおり。新しい経路を作らない） */}
-          {!c.interested && (
-            <span data-state="for-you-save" className="fy-c-save">
-              <BookmarkButton targetType="company" targetId={c.id} label="保存" variant="inline" />
-            </span>
-          )}
-          {c.interested ? (
-            c.conversationId ? (
-              <Link href={`/mypage/conversations/${c.conversationId}`} data-state="for-you-interested" className="fy-c-primary fy-c-done">
-                メッセージを開く
-              </Link>
-            ) : (
-              <span data-state="for-you-interested" className="fy-c-primary fy-c-done">答えました</span>
-            )
-          ) : c.hasResponder ? (
-            <button type="button" disabled={props.busy} onClick={props.onInterested} data-action="for-you-interested" className="fy-c-primary"
-              title="話を聞いてみたい" style={{ opacity: props.busy ? 0.6 : 1 }}>
-              話を聞く
-            </button>
-          ) : null}
-          <button type="button" onClick={props.onToggleMenu} aria-expanded={props.menuOpen} aria-label={`${c.name}のその他の操作`}
-            data-action="for-you-menu" className="fy-c-more-btn btn-fixed-size">…</button>
-        </div>
-      )}
-      {props.menuOpen && !props.declining && (
-        <div role="group" aria-label="その他の操作" data-state="for-you-menu" className="fy-c-menu">
-          <button type="button" disabled={props.busy} onClick={props.onStartDecline} data-action="for-you-decline" style={menuBtn}>興味なし</button>
-        </div>
-      )}
+      <div className="fy-c-actions">
+        {/* ★ボタンは「話を聞く」1つと保存のアイコンだけ（2026-12-01 / 柴さんの指示）。「…」（興味なし）は外した。
+               「興味なし」は /mypage/proposals に残っている。担当者がいない会社は保存のアイコンだけ。記録は従来どおり（新しい経路を作らない） */}
+        {c.interested ? (
+          c.conversationId ? (
+            <Link href={`/mypage/conversations/${c.conversationId}`} data-state="for-you-interested" className="fy-c-primary fy-c-done">
+              メッセージを開く
+            </Link>
+          ) : (
+            <span data-state="for-you-interested" className="fy-c-primary fy-c-done">答えました</span>
+          )
+        ) : c.hasResponder ? (
+          <button type="button" disabled={props.busy} onClick={props.onInterested} data-action="for-you-interested" className="fy-c-primary"
+            title="話を聞いてみたい" style={{ opacity: props.busy ? 0.6 : 1 }}>
+            話を聞く
+          </button>
+        ) : <span className="fy-c-spacer" aria-hidden />}
+        {!c.interested && (
+          <span data-state="for-you-save" className="fy-c-save">
+            <BookmarkButton targetType="company" targetId={c.id} label={`${c.name}を保存`} variant="icon-only" />
+          </span>
+        )}
+      </div>
       {props.error}
     </li>
   );
@@ -639,17 +616,15 @@ const FY_COMPACT_CSS = `
   .fy-scroll::-webkit-scrollbar { display: none; }
   .fy-scroll .fy-c-item { flex: 0 0 240px; scroll-snap-align: start; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
   .fy-c-item { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-  .fy-c-head { display: flex; gap: 10px; align-items: center; min-width: 0; }
-  .fy-c-name { font-size: 13.5px; font-weight: 700; color: var(--ink); }
+  .fy-c-head { display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
+  .fy-c-name { font-size: 13.5px; font-weight: 600; color: var(--ink); line-height: 1.4; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
   .fy-c-text { font-size: 12px; color: var(--ink-soft); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .fy-c-actions { display: flex; gap: 6px; align-items: center; min-width: 0; }
-  .fy-c-primary { flex: 1 1 auto; min-width: 0; display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--royal); background: #fff; color: var(--royal); font-size: 12.5px; font-weight: 700; white-space: nowrap; cursor: pointer; font-family: inherit; text-decoration: none; }
+  .fy-c-primary { flex: 1 1 auto; min-width: 0; display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--royal); background: #fff; color: var(--royal); font-size: 12.5px; font-weight: 600; white-space: nowrap; cursor: pointer; font-family: inherit; text-decoration: none; }
   .fy-c-done { border-color: var(--line); color: var(--ink-soft); background: var(--line-soft); cursor: default; }
   a.fy-c-done { cursor: pointer; color: var(--royal); }
-  .fy-c-save { flex: 1 1 auto; min-width: 0; }
-  .fy-c-more-btn { flex: 0 0 auto; width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--ink-soft); font-size: 16px; line-height: 1; cursor: pointer; font-family: inherit; }
-  .fy-c-menu { border: 1px solid var(--line); border-radius: 8px; padding: 4px; background: #fff; }
-  .fy-c-decline { min-width: 0; }
+  .fy-c-save { flex: 0 0 auto; }
+  .fy-c-spacer { flex: 1 1 auto; }
   .fy-c-more { display: inline-block; margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--royal); text-decoration: none; }
 `;
 

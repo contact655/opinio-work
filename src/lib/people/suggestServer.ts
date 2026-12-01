@@ -20,6 +20,8 @@ export type UserSuggestionView = {
   avatarUrl: string | null;
   gradient: string;
   initial: string;
+  /** ★名前の下の肩書き「職種・会社」（2026-12-01）。会社は現職で、社名を出してよい職歴（visibility_company = real・検証用でない）のときだけ。どちらも無ければ null */
+  headline: string | null;
   reason: string;
 };
 
@@ -138,6 +140,16 @@ export async function getUserSuggestions(viewer: { owUserId: string; isTest: boo
     people,
   });
   const byId = new Map(users.map((u) => [u.id, u]));
+  const headlineOf = (userId: string): string | null => {
+    const rep = representative(expsByUser.get(userId) ?? []);
+    if (!rep) return null;
+    const role = rep.role_category_id ? roleName.get(rep.role_category_id) ?? null : null;
+    const co = rep.is_current === true && rep.visibility_company === "real" && rep.ow_companies?.is_test !== true && rep.ow_companies?.name
+      ? companyBrandName({ name: rep.ow_companies.name, name_en: rep.ow_companies.name_en, brand_name: rep.ow_companies.brand_name })
+      : null;
+    const parts = [role, co].map((s) => (s ?? "").trim()).filter(Boolean);
+    return parts.length > 0 ? parts.join("・") : null;
+  };
   return picked.map((p) => {
     const u = byId.get(p.userId)!;
     const name = (u.name ?? "").trim();
@@ -147,6 +159,7 @@ export async function getUserSuggestions(viewer: { owUserId: string; isTest: boo
       avatarUrl: u.avatar_url,
       gradient: typeof u.avatar_color === "string" && u.avatar_color.startsWith("linear-gradient") ? u.avatar_color : FALLBACK_GRADIENT,
       initial: name.charAt(0),
+      headline: headlineOf(u.id),
       reason: p.reason,
     };
   });

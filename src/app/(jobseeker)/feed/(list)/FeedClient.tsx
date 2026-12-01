@@ -402,6 +402,8 @@ const FEED_POST_CSS = `
     .feed-list { gap: 8px; margin: 0 -16px; background: var(--line); }
     .fpc { margin: 0; padding: 12px 16px 4px; border: none; border-radius: 0; }
     .feed-insert { background: #fff; padding: 12px 16px; min-width: 0; }
+    /* ★中身が空の差し込み（あなたに合う会社が0社など）は帯ごと出さない（2026-12-01。それまで空の白い帯が24px出ていた）。⚠️ この CSS に不等号と二重引用符を書かない */
+    .feed-insert:has(.feed-insert-body:empty) { display: none; }
     .feed-insert .ncc { border: none; border-radius: 0; padding: 0; background: transparent; }
     .feed-insert .ncc-head { padding: 0 0 10px; }
     .feed-insert .ncc-row { padding: 2px 0 4px; scroll-padding-inline: 0; }
@@ -2588,7 +2590,8 @@ export default function FeedClient({
     inserts.push({ after: slot(1), node: <NewJobsCarousel key="new-jobs" items={newJobs} totalCount={newJobs.length} moreHref="/jobs" /> });
   }
   if (!isDesktop && showInserts) {
-    careerMoveBlocks.forEach((b, bi) => inserts.push({ after: bi === 0 ? slot(2) : slot(4), node: (
+    /* ★同じ形の差し込みは1画面に1回（2026-12-01 / 柴さんの指示）。「◯◯から次に進んだ人」はスマホでは1つ目だけ */
+    careerMoveBlocks.slice(0, 1).forEach((b, bi) => inserts.push({ after: bi === 0 ? slot(2) : slot(4), node: (
       <CareerMovesSection key={`moves-${b.key}`} title={b.title} sub={b.sub} people={b.people} hideFrom={b.hideFrom} moreHref={b.moreHref ?? undefined}
         renderAction={(p) => <DMButton targetUserId={p.id} targetName={p.name} variant="card" label="メッセージ" aboutCompanyId={p.aboutCompanyId} />} />
     ) }));
@@ -2609,10 +2612,13 @@ export default function FeedClient({
   if (!isDesktop && showInserts && mobileInserts) {
     const seenKeys = new Set<string>();
     const uniq = mobileInserts.filter((m) => (seenKeys.has(m.key) ? false : (seenKeys.add(m.key), true)));
-    for (const m of [...uniq].reverse()) inserts.unshift({ after: m.after, node: <div key={m.key}>{m.node}</div> });
+    for (const m of [...uniq].reverse()) inserts.unshift({ after: m.after, node: <div key={m.key} className="feed-insert-body">{m.node}</div> });
   }
   /* ⚠️ 投稿が足りないときに後ろへまとめる分は、after の小さい順（＝上の並び）に出す */
   inserts.sort((a, b) => a.after - b.after);
+  /* ★差し込みは投稿5件ごとに1つまで（2026-12-01 / 柴さんの指示）。上の並び順はそのままに、5・10・15…件目の後ろへ詰め直す。
+        それまでは /home の差し込み（2〜5件目の後ろ）が続けて入り、投稿のあいだに脇役が4つ並んでいた */
+  inserts.forEach((x, k) => { x.after = slot(k); });
   /* ★差し込みは白い全幅の帯（.feed-insert）で包む（スマホの基準。2026-12-01） */
   const insertsAfter = (i: number) => inserts.filter((x) => x.after === i).map((x, k) => <div className="feed-insert" key={`ins-${i}-${k}`}>{x.node}</div>);
   /* ★同じ会社の「新着の募集」が続いたら1つにまとめる（2026-11-25 / 柴さんの指示）。
@@ -2632,7 +2638,9 @@ export default function FeedClient({
       streamGroups.push({ start: i, end: i, posts: [p] });
     }
   });
-  const leftoverInserts = inserts.filter((x) => x.after >= streamPosts.length).map((x, k) => <div className="feed-insert" key={`ins-left-${k}`}>{x.node}</div>);
+  /* ★投稿が足りずに入らなかった差し込みは、最後まで読み込んだときだけ、1つだけ末尾に出す（2026-12-01）。
+        まとめて出すと「5件ごとに1つまで」が末尾で崩れるため。続きを読み込めば、残りは本来の位置に入る */
+  const leftoverInserts = hasMore ? [] : inserts.filter((x) => x.after >= streamPosts.length).slice(0, 1).map((x, k) => <div className="feed-insert" key={`ins-left-${k}`}>{x.node}</div>);
 
   const handlePostCreated = useCallback((newPost: PostItem) => {
     setPosts((prev) => [newPost, ...prev]);
