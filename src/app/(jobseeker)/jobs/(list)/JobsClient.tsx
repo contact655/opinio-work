@@ -1,4 +1,5 @@
 "use client";
+import { JobsCompaniesSwitch } from "@/components/jobseeker/JobsCompaniesSwitch";
 import { companyBrandName } from "@/lib/companies/displayName";
 
 import { SearchAllLink } from "@/components/jobseeker/SearchAllLink";
@@ -988,6 +989,8 @@ export default function JobsClient({
   return (
     <>
       <h1 className="sr-only">IT募集を探す</h1>
+      {/* ★スマホの「募集／企業」の切り替え（2026-12-01。下のナビから「企業」を外したため） */}
+      <JobsCompaniesSwitch active="jobs" />
 
       {/* ── ★ツールバー（2026-09-17 に検索帯と並び替え帯を1つにした）──────────────
              それまで **sticky な帯が2本**あり、一覧が始まるのは 267px（本番 1440px 実測）だった。

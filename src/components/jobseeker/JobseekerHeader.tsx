@@ -950,12 +950,8 @@ export function JobseekerHeader() {
                    それまでスマホにはメッセージの入口がヘッダーに無く、マイページのタブからしか行けなかった。
                 ⚠️ ベルは `isNarrow` のときだけ描く（右の列のベルと同時に描かない。未読の取得が二重になる）。
                 ⚠️ ハンバーガーは出さない（左のアバターが引き出しを開く）。 */}
-            {mobileSignedIn && (
-              <>
-                <MessagesButton />
-                <NotificationBell compactPanel />
-              </>
-            )}
+            {/* ★2026-12-01: スマホのベルは下のナビの「通知」へ移した（柴さんの指示）。ヘッダーは アバター／検索／メッセージ の3つ */}
+            {mobileSignedIn && <MessagesButton />}
             {!mobileSignedIn && (
             <button
               type="button"
@@ -1129,7 +1125,8 @@ export function JobseekerHeader() {
               ここに並べない（2026-10-17）。同じ行き先が画面の上と下に2つずつ並んでいた。
               ⚠️ タブバーに無い「記事」だけ残す。⚠️ 未ログインは従来どおり全部出す。 */}
           {/* ⚠️ 2026-11-03: 「フィード」「行き先」はナビから外した（ホーム・ユーザーにまとめた）。未ログインには「ホーム」（/home）を出さない */}
-          {NAV_LINKS.filter(({ href }) => (mobileSignedIn ? href === "/articles" : href !== "/home" || !!user)).map(({ href, label }) => {
+          {/* ★2026-12-01: 「企業」は下のナビから外したので、ログイン中のスマホでもここに出す（募集の画面の切り替えと検索からも辿れる） */}
+          {NAV_LINKS.filter(({ href }) => (mobileSignedIn ? href === "/articles" || href === "/companies" : href !== "/home" || !!user)).map(({ href, label }) => {
             const [hrefPath, hrefQuery] = href.split("?");
             const hrefTab = hrefQuery ? new URLSearchParams(hrefQuery).get("tab") : null;
             const active = hrefTab
