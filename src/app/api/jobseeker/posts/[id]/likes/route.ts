@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { NextResponse } from "next/server";
 import { isPostVisibleTo, postRefersToTest, type PostTestRefs } from "@/lib/feed/visibility";
 import { isRegisteredUser } from "@/lib/users/registered";
+import { canSeeFollowersPost } from "@/lib/feed/followerAccess";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -29,7 +30,9 @@ async function checkPostVisibility(
     .select("user:ow_users!user_id(visibility)")
     .eq("id", postId)
     .maybeSingle();
-  const visibility = (post?.user as unknown as { visibility: string | null } | null)?.visibility;
+  /* ★読めない投稿（RLS で見えない＝フォロワー限定のお知らせなど。2026-11-30）には反応させない */
+  if (!post) return false;
+  const visibility = (post.user as unknown as { visibility: string | null } | null)?.visibility;
   return visibility !== "private";
 }
 
@@ -72,11 +75,14 @@ export async function POST(
     // 投稿の所有者を取得
     const { data: post } = await adminSupabase
       .from("ow_posts")
-      .select("user_id")
+      .select("user_id, author:ow_users!user_id(is_system)")
       .eq("id", postId)
       .maybeSingle();
 
-    const recipientUserId = post?.user_id ?? null;
+    /* ★運営のシステムユーザーが作ったお知らせ（新着の募集など）には通知を作らない（2026-12-01）。
+          全投稿にいいね・コメントを出すようにしたため。受け取る人がいない通知を溜めない */
+    const authorIsSystem = (post?.author as unknown as { is_system: boolean | null } | null)?.is_system === true;
+    const recipientUserId = authorIsSystem ? null : (post?.user_id ?? null);
 
     // 自分の投稿への自分のいいねは通知しない
     if (recipientUserId && recipientUserId !== owUserId) {
@@ -175,13 +181,15 @@ export async function GET(
 
   const { data: post, error: pErr } = await admin
     .from("ow_posts_visible")
-    .select("id, visibility, user:ow_users!user_id(visibility, is_test, is_system), ref_company:ow_companies!ref_company_id(is_test), ref_job:ow_jobs!ref_job_id(is_test, company:ow_companies!company_id(is_test)), ref_article:ow_articles!ref_article_id(company:ow_companies!company_id(is_test))")
+    .select("id, visibility, user:ow_users!user_id(id, visibility, is_test, is_system), ref_company:ow_companies!ref_company_id(is_test), ref_job:ow_jobs!ref_job_id(is_test, company:ow_companies!company_id(is_test)), ref_article:ow_articles!ref_article_id(company:ow_companies!company_id(is_test))")
     .eq("id", params.id).maybeSingle();
   if (pErr) { console.error("[GET likes] post:", pErr.message); return NextResponse.json({ error: "Internal server error" }, { status: 500 }); }
-  const author = (post?.user ?? null) as unknown as { visibility: string | null; is_test: boolean | null; is_system: boolean | null } | null;
+  const author = (post?.user ?? null) as unknown as { id: string; visibility: string | null; is_test: boolean | null; is_system: boolean | null } | null;
+  /* ★フォロワー限定のお知らせ（2026-11-30） */
+  const followersAccess = post?.visibility === "followers" ? await canSeeFollowersPost(admin, me.id, author?.id) : false;
   /* ★検証用の会社・求人を指す投稿は、実在の人には「無い」と同じに扱う（2026-10-27。lib/feed/visibility.ts） */
   const refersToTest = post ? postRefersToTest(post as unknown as PostTestRefs) : false;
-  if (!post || !isPostVisibleTo({ postVisibility: post.visibility as string | null, author, refersToTest }, true, viewerIsTest)) {
+  if (!post || !isPostVisibleTo({ postVisibility: post.visibility as string | null, author, refersToTest, followersAccess }, true, viewerIsTest)) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 

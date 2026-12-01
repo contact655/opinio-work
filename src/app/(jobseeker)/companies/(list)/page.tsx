@@ -1,4 +1,5 @@
 import { StickyListBar } from "@/components/common/StickyListBar";
+import { JobsCompaniesSwitch } from "@/components/jobseeker/JobsCompaniesSwitch";
 import type { Metadata } from "next";
 import { TestCompaniesSection } from "@/components/testView/TestCompaniesSection";
 import { Suspense } from "react";
@@ -313,6 +314,8 @@ export default async function CompaniesPage({ searchParams }: Props) {
     <>
     <div style={{ background: "#f0f4f8" }}>
       <h1 className="sr-only">企業を知る</h1>
+      {/* ★スマホの「募集／企業」の切り替え（2026-12-01。下のナビから「企業」を外したため） */}
+      <JobsCompaniesSwitch active="companies" />
 
 
       {/* ── ★ツールバー（2026-09-17 に検索帯と並び替え帯を1つにした）──────────────

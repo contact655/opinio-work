@@ -18,7 +18,8 @@ type Liker = {
   avatarUrl: string | null; avatarColor: string | null; isMe: boolean; followed: boolean; followsMe?: boolean;
 };
 
-export function LikersDialog({ postId, onClose }: { postId: string; onClose: () => void }) {
+/** ★label: 反応の呼び名（転職などのお知らせでは「おめでとう」。2026-11-30） */
+export function LikersDialog({ postId, onClose, label = "いいね" }: { postId: string; onClose: () => void; label?: string }) {
   const [state, setState] = useState<{ kind: "loading" } | { kind: "error"; text: string } | { kind: "ok"; total: number; hidden: number; likers: Liker[] }>({ kind: "loading" });
   const [mounted, setMounted] = useState(false);
   useEffect(() => { setMounted(true); }, []);
@@ -30,7 +31,7 @@ export function LikersDialog({ postId, onClose }: { postId: string; onClose: () 
         const res = await fetch(`/api/jobseeker/posts/${postId}/likes`, { cache: "no-store" });
         const d = await res.json().catch(() => null);
         if (!alive) return;
-        if (res.status === 401) { setState({ kind: "error", text: "ログインすると、いいねした人を見られます" }); return; }
+        if (res.status === 401) { setState({ kind: "error", text: `ログインすると、${label}した人を見られます` }); return; }
         if (!res.ok || !d) { setState({ kind: "error", text: "読み込めませんでした。時間をおいてもう一度お試しください" }); return; }
         setState({ kind: "ok", total: d.total ?? 0, hidden: d.hiddenCount ?? 0, likers: (d.likers ?? []) as Liker[] });
       } catch {
@@ -38,7 +39,7 @@ export function LikersDialog({ postId, onClose }: { postId: string; onClose: () 
       }
     })();
     return () => { alive = false; };
-  }, [postId]);
+  }, [postId, label]);
 
   useScrollLock(true);
   useEffect(() => {
@@ -48,10 +49,10 @@ export function LikersDialog({ postId, onClose }: { postId: string; onClose: () 
   }, [onClose]);
 
   if (!mounted) return null;
-  const title = state.kind === "ok" ? `いいね（${state.total}）` : "いいね";
+  const title = state.kind === "ok" ? `${label}（${state.total}）` : label;
 
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="いいねした人" data-state="likers-dialog"
+    <div role="dialog" aria-modal="true" aria-label={`${label}した人`} data-state="likers-dialog"
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(15,23,42,0.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
       <div style={{ width: "100%", maxWidth: 520, maxHeight: "min(640px, 100%)", display: "flex", flexDirection: "column", background: "#fff", borderRadius: 12, boxShadow: "0 20px 50px rgba(0,0,0,0.2)", overflow: "hidden" }}>
@@ -100,7 +101,7 @@ export function LikersDialog({ postId, onClose }: { postId: string; onClose: () 
                 </li>
               )}
               {state.likers.length === 0 && state.hidden === 0 && (
-                <li style={{ padding: 24, fontSize: 13, color: "var(--ink-mute)", textAlign: "center" }}>まだいいねはありません</li>
+                <li style={{ padding: 24, fontSize: 13, color: "var(--ink-mute)", textAlign: "center" }}>まだ{label}はありません</li>
               )}
             </ul>
           )}
@@ -112,16 +113,16 @@ export function LikersDialog({ postId, onClose }: { postId: string; onClose: () 
 }
 
 /** ★数だけ出している場所（投稿の個別ページ）で、押すと一覧を開くボタン（2026-10-21） */
-export function LikersCountButton({ postId, count, children }: { postId: string; count: number; children: React.ReactNode }) {
+export function LikersCountButton({ postId, count, children, label = "いいね" }: { postId: string; count: number; children: React.ReactNode; label?: string }) {
   const [open, setOpen] = useState(false);
   if (count <= 0) return <span>{children}</span>;
   return (
     <>
-      <button type="button" data-action="open-likers" onClick={() => setOpen(true)} aria-label={`いいねした人を見る（${count}人）`}
+      <button type="button" data-action="open-likers" onClick={() => setOpen(true)} aria-label={`${label}した人を見る（${count}人）`}
         style={{ background: "none", border: "none", padding: 0, cursor: "pointer", font: "inherit", color: "inherit", textDecoration: "underline", textUnderlineOffset: 3 }}>
         {children}
       </button>
-      {open && <LikersDialog postId={postId} onClose={() => setOpen(false)} />}
+      {open && <LikersDialog postId={postId} label={label} onClose={() => setOpen(false)} />}
     </>
   );
 }

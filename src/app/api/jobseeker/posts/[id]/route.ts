@@ -2,6 +2,8 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { NextResponse } from "next/server";
 import { resolveExperienceCompanyName, EXPERIENCE_COMPANY_COLS } from "@/lib/experiences/companyName";
+import { canSeeFollowersPost } from "@/lib/feed/followerAccess";
+import { CAREER_COMMENT_MAX } from "@/lib/feed/careerUpdate";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -26,7 +28,7 @@ export async function GET(
   const { data: raw, error } = await adminSupabase
     .from("ow_posts_visible")
     .select(`
-      id, content, image_url, link_url, link_title, link_image_url, link_description, link_domain, created_at,
+      id, content, image_url, link_url, link_title, link_image_url, link_description, link_domain, created_at, visibility,
       user:ow_users!user_id(id, name, avatar_color, avatar_url, visibility),
       likes:ow_post_likes(count),
       comments:ow_post_comments(count)
@@ -42,11 +44,16 @@ export async function GET(
     link_url: string | null; link_title: string | null; link_image_url: string | null;
     link_description: string | null; link_domain: string | null;
     created_at: string;
+    visibility: string;
     user: { id: string; name: string; avatar_color: string | null; avatar_url: string | null; visibility: string | null } | null;
     likes: { count: number }[]; comments: { count: number }[];
   };
 
   if (p.user?.visibility === "private") return NextResponse.json({ error: "Not found" }, { status: 404 });
+  /* ★フォロワー限定のお知らせは、本人とフォロワーだけ（2026-11-30） */
+  if (p.visibility === "followers" && !(await canSeeFollowersPost(adminSupabase, myOwUserId, p.user?.id))) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
 
   // 現職情報
   let roleTitle: string | null = null;
@@ -148,4 +155,40 @@ export async function DELETE(
   }
 
   return NextResponse.json({ success: true });
+}
+
+/**
+ * PATCH /api/jobseeker/posts/[id] — お知らせ（career_update）のひとことを編集する（2026-11-30）
+ *   body: { content: string }（空でもよい・300字まで）
+ * ⚠️ 編集できるのはお知らせのひとことだけ。普通の投稿の編集はまだ作っていない（ow_posts に UPDATE のポリシーが無い）。
+ * ⚠️ 書き込みは service role。本人の投稿かはここで確かめる。
+ */
+export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!UUID_RE.test(params.id)) return NextResponse.json({ error: "Invalid id" }, { status: 400 });
+  const owUserId = await resolveOwUserId(supabase, user.id);
+  if (!owUserId) return NextResponse.json({ error: "User not found" }, { status: 404 });
+
+  let body: Record<string, unknown>;
+  try { body = await req.json(); } catch { return NextResponse.json({ error: "Invalid JSON" }, { status: 400 }); }
+  if (typeof body.content !== "string") return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  const content = body.content.trim();
+  if (content.length > CAREER_COMMENT_MAX) {
+    return NextResponse.json({ error: "COMMENT_TOO_LONG", message: `ひとことは${CAREER_COMMENT_MAX}文字以内で入力してください` }, { status: 400 });
+  }
+
+  const admin = createAdminClient();
+  const { data: post, error: fetchErr } = await admin.from("ow_posts").select("id, user_id, post_type").eq("id", params.id).maybeSingle();
+  if (fetchErr) { console.error("[PATCH posts/[id]] fetch", fetchErr.message); return NextResponse.json({ error: "Internal server error" }, { status: 500 }); }
+  if (!post || post.user_id !== owUserId) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (post.post_type !== "career_update") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
+  const { data: updated, error } = await admin.from("ow_posts")
+    .update({ content, updated_at: new Date().toISOString() })
+    .eq("id", params.id).eq("user_id", owUserId).select("id, content");
+  if (error) { console.error("[PATCH posts/[id]]", error.message); return NextResponse.json({ error: "Internal server error" }, { status: 500 }); }
+  if (!updated || updated.length !== 1) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  return NextResponse.json({ post: updated[0] });
 }

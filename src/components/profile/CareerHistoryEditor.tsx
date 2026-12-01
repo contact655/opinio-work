@@ -33,6 +33,10 @@ import {
 } from "@/lib/experiences/createExperience";
 import { HighlightedName } from "@/components/companies/HighlightedName";
 import { useEscapeLayer } from "@/hooks/useEscapeLayer";
+import { CareerAnnounceModal } from "@/components/profile/editor/CareerAnnounceModal";
+import { JOIN_DECISION_LABELS } from "@/lib/joinDecision/constants";
+import { companyKeyOf, decisionCommentSeed, detectCareerChange, todayJstYmd, type CareerChangeKind, type CareerSnapshot } from "@/lib/feed/careerUpdate";
+import { careerRoleLabel } from "@/lib/feed/careerUpdatePost";
 import { EXPERIENCE_SALARY_PRIVACY_NOTE, EXPERIENCE_SALARY_MAX_MAN, parseExperienceSalary } from "@/lib/constants/experienceSalary";
 
 
@@ -432,6 +436,18 @@ function buildCompanyBody(
 }
 
 /** 楽観的更新用: StintDraft から Stint の会社名フィールドを組み立てる */
+/* ★フィードでお知らせするかの判定に使う形（2026-11-30。lib/feed/careerUpdate の detectCareerChange） */
+function snapOfStint(s: Stint): CareerSnapshot {
+  return {
+    companyKey: companyKeyOf(s.companyId, s.companyText ?? s.displayCompanyName),
+    role: careerRoleLabel(s.rankTitle, s.rank),
+    department: s.department ?? null,
+    startedAt: s.startedAt ?? null,
+    isCurrent: s.isCurrent,
+    endedAt: s.endedAt ?? null,
+  };
+}
+
 function optimisticCompanyFields(
   draft: Pick<StintDraft, "companyId" | "companyName">
 ): Pick<Stint, "displayCompanyName" | "companyType" | "companyId" | "companyText" | "companyAnonymized"> {
@@ -1522,6 +1538,10 @@ export default function CareerHistoryEditor({
   /* ★入社の決め手（1問・2026-11-02）。現職の会社を登録・更新したときに開く。
         ⚠️ まだ答えていない・スキップしていない会社だけ出る（モーダルが `onlyWhenPrompted` で判定する） */
   const [decisionId, setDecisionId] = useState<string | null>(null);
+  /* ★「フィードでお知らせしますか？」（2026-11-30）。入社の決め手の確認が閉じてから出す（2つ重ねない） */
+  const [announce, setAnnounce] = useState<null | { experienceId: string; kind: CareerChangeKind; companyName: string | null; role: string | null; department: string | null }>(null);
+  /* ★入社の決め手で保存した理由（職歴 id ごと）。お知らせのひとことの初期値にする（2026-12-01）。×で閉じたときは入らない */
+  const [decisionSeed, setDecisionSeed] = useState<{ experienceId: string; text: string } | null>(null);
 
   /* ★回答の状態を会社単位で読む（2026-10-16）。⚠️ 保存も読み込みもモーダルと API が持つ。
         ここは「回答済みか」の印（行のドット・まとめて答える・件数）だけ。
@@ -1810,6 +1830,20 @@ export default function CareerHistoryEditor({
             : s
         ))
       );
+      /* ★役職・部署が変わったら、お知らせの確認を出す（2026-11-30）。⚠️ 会社名の修正・会社の変更では出さない */
+      const beforeStint = stints.find((x) => x.id === editingId);
+      if (beforeStint && !opts?.correction) {
+        const after: CareerSnapshot = {
+          companyKey: companyKeyOf(editDraft.companyId, editDraft.companyName),
+          role: careerRoleLabel(editDraft.rankTitle, editDraft.rank),
+          department: editDraft.department || null,
+          startedAt: draftStartedAt(editDraft),
+          isCurrent: editDraft.isCurrent,
+          endedAt: editDraft.isCurrent ? null : draftEndedAt(editDraft) || null,
+        };
+        const ch = detectCareerChange({ mode: "edit", before: snapOfStint(beforeStint), after });
+        if (ch) setAnnounce({ experienceId: editingId, kind: ch.kind, companyName: editDraft.companyName || null, role: after.role, department: after.department });
+      }
       if (salaryErr) throw salaryErr;
       showToast("職歴を更新しました");
       setEditJustSaved(true);
@@ -1916,6 +1950,13 @@ export default function CareerHistoryEditor({
       };
 
       setStints((prev) => sortStints([...prev, newStint]));
+
+      /* ★転職・役職変更・異動なら、お知らせの確認を出す（2026-11-30）。判定は保存前の職歴（stints）と比べる */
+      {
+        const after = snapOfStint(newStint);
+        const ch = detectCareerChange({ mode: "add", after, others: stints.map(snapOfStint), todayYmd: todayJstYmd() });
+        if (ch) setAnnounce({ experienceId: id, kind: ch.kind, companyName: newStint.displayCompanyName || null, role: after.role, department: after.department });
+      }
 
       /* ★★転職（2026-11-04）。新しい会社の職歴が保存できたので、前の会社の現職の職歴を辞めた月で終わらせる。
             ⚠️ 前の職歴は保存されている値のまま（会社名・役割は変えない）。現職を外して終了月を入れるだけ。
@@ -2333,6 +2374,21 @@ export default function CareerHistoryEditor({
              `key` で作り直すのは、開くたびにステップ1から・その会社の保存済みの回答で始めるため。
              ⚠️ 読み込み・保存はモーダルと API（`/api/jobseeker/experiences/[id]/reasons`）が持つ。
                 ここは開く・閉じる・次の会社・回答済みの印の更新だけ。 */}
+      {/* ★「フィードでお知らせしますか？」（2026-11-30）。入社の決め手の確認が閉じてから出す */}
+      {announce && !decisionId && stints.some((x) => x.id === announce.experienceId) && (
+        <CareerAnnounceModal
+          key={`${announce.experienceId}-${announce.kind}`}
+          experienceId={announce.experienceId}
+          kind={announce.kind}
+          companyName={announce.companyName}
+          role={announce.role}
+          department={announce.department}
+          initialComment={decisionSeed?.experienceId === announce.experienceId ? decisionSeed.text : ""}
+          onClose={() => setAnnounce(null)}
+          onPosted={() => { setAnnounce(null); showToast("フィードでお知らせしました"); }}
+        />
+      )}
+
       {decisionId && (() => {
         const st = stints.find((x) => x.id === decisionId);
         if (!st) return null;
@@ -2343,7 +2399,10 @@ export default function CareerHistoryEditor({
             onlyWhenPrompted
             experienceId={decisionId}
             companyName={st.displayCompanyName}
-            onSaved={() => showToast("保存しました")}
+            onSaved={(reasons) => {
+              showToast("保存しました");
+              setDecisionSeed({ experienceId: decisionId, text: decisionCommentSeed(reasons.map((r) => JOIN_DECISION_LABELS[r] ?? "")) });
+            }}
             onClose={() => setDecisionId(null)}
           />
         );

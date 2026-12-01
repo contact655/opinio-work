@@ -1901,6 +1901,50 @@ export type Database = {
           },
         ]
       }
+      ow_company_awards: {
+        Row: {
+          company_id: string
+          created_at: string
+          id: string
+          issuer: string
+          name: string
+          sort_order: number
+          updated_at: string
+          url: string | null
+          year: number
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          id?: string
+          issuer: string
+          name: string
+          sort_order?: number
+          updated_at?: string
+          url?: string | null
+          year: number
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          id?: string
+          issuer?: string
+          name?: string
+          sort_order?: number
+          updated_at?: string
+          url?: string | null
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ow_company_awards_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "ow_companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ow_company_business_domains: {
         Row: {
           company_id: string
@@ -6628,6 +6672,11 @@ export type Database = {
       }
       ow_posts: {
         Row: {
+          career_change_kind: string | null
+          career_company_id: string | null
+          career_company_name: string | null
+          career_department: string | null
+          career_role: string | null
           content: string
           created_at: string
           event_location: string | null
@@ -6643,6 +6692,7 @@ export type Database = {
           post_type: string
           ref_article_id: string | null
           ref_company_id: string | null
+          ref_experience_id: string | null
           ref_job_id: string | null
           ref_user_id: string | null
           updated_at: string
@@ -6650,6 +6700,11 @@ export type Database = {
           visibility: string
         }
         Insert: {
+          career_change_kind?: string | null
+          career_company_id?: string | null
+          career_company_name?: string | null
+          career_department?: string | null
+          career_role?: string | null
           content: string
           created_at?: string
           event_location?: string | null
@@ -6665,6 +6720,7 @@ export type Database = {
           post_type?: string
           ref_article_id?: string | null
           ref_company_id?: string | null
+          ref_experience_id?: string | null
           ref_job_id?: string | null
           ref_user_id?: string | null
           updated_at?: string
@@ -6672,6 +6728,11 @@ export type Database = {
           visibility?: string
         }
         Update: {
+          career_change_kind?: string | null
+          career_company_id?: string | null
+          career_company_name?: string | null
+          career_department?: string | null
+          career_role?: string | null
           content?: string
           created_at?: string
           event_location?: string | null
@@ -6687,6 +6748,7 @@ export type Database = {
           post_type?: string
           ref_article_id?: string | null
           ref_company_id?: string | null
+          ref_experience_id?: string | null
           ref_job_id?: string | null
           ref_user_id?: string | null
           updated_at?: string
@@ -6694,6 +6756,13 @@ export type Database = {
           visibility?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "ow_posts_career_company_id_fkey"
+            columns: ["career_company_id"]
+            isOneToOne: false
+            referencedRelation: "ow_companies"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "ow_posts_ref_article_id_fkey"
             columns: ["ref_article_id"]
@@ -6706,6 +6775,13 @@ export type Database = {
             columns: ["ref_company_id"]
             isOneToOne: false
             referencedRelation: "ow_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ow_posts_ref_experience_id_fkey"
+            columns: ["ref_experience_id"]
+            isOneToOne: false
+            referencedRelation: "ow_experiences"
             referencedColumns: ["id"]
           },
           {
@@ -8977,6 +9053,11 @@ export type Database = {
       }
       ow_posts_visible: {
         Row: {
+          career_change_kind: string | null
+          career_company_id: string | null
+          career_company_name: string | null
+          career_department: string | null
+          career_role: string | null
           content: string | null
           created_at: string | null
           event_location: string | null
@@ -8992,6 +9073,7 @@ export type Database = {
           post_type: string | null
           ref_article_id: string | null
           ref_company_id: string | null
+          ref_experience_id: string | null
           ref_job_id: string | null
           ref_user_id: string | null
           updated_at: string | null
@@ -8999,6 +9081,11 @@ export type Database = {
           visibility: string | null
         }
         Insert: {
+          career_change_kind?: string | null
+          career_company_id?: string | null
+          career_company_name?: string | null
+          career_department?: string | null
+          career_role?: string | null
           content?: string | null
           created_at?: string | null
           event_location?: string | null
@@ -9014,6 +9101,7 @@ export type Database = {
           post_type?: string | null
           ref_article_id?: string | null
           ref_company_id?: string | null
+          ref_experience_id?: string | null
           ref_job_id?: string | null
           ref_user_id?: string | null
           updated_at?: string | null
@@ -9021,6 +9109,11 @@ export type Database = {
           visibility?: string | null
         }
         Update: {
+          career_change_kind?: string | null
+          career_company_id?: string | null
+          career_company_name?: string | null
+          career_department?: string | null
+          career_role?: string | null
           content?: string | null
           created_at?: string | null
           event_location?: string | null
@@ -9036,6 +9129,7 @@ export type Database = {
           post_type?: string | null
           ref_article_id?: string | null
           ref_company_id?: string | null
+          ref_experience_id?: string | null
           ref_job_id?: string | null
           ref_user_id?: string | null
           updated_at?: string | null
@@ -9043,6 +9137,13 @@ export type Database = {
           visibility?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "ow_posts_career_company_id_fkey"
+            columns: ["career_company_id"]
+            isOneToOne: false
+            referencedRelation: "ow_companies"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "ow_posts_ref_article_id_fkey"
             columns: ["ref_article_id"]
@@ -9055,6 +9156,13 @@ export type Database = {
             columns: ["ref_company_id"]
             isOneToOne: false
             referencedRelation: "ow_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ow_posts_ref_experience_id_fkey"
+            columns: ["ref_experience_id"]
+            isOneToOne: false
+            referencedRelation: "ow_experiences"
             referencedColumns: ["id"]
           },
           {

@@ -61,9 +61,10 @@ export function SuggestedUsers({ users, layout }: { users: UserSuggestionView[];
       .sgu-x { width: 18px; height: 22px; min-height: 0; padding: 0; border: none; background: none; color: var(--ink-mute); font-size: 16px; line-height: 1; cursor: pointer; border-radius: 6px; flex-shrink: 0; font-family: inherit; }
       .sgu-x-rail { width: 28px; height: 28px; font-size: 17px; }
       .sgu-x:hover { background: var(--bg-tint); color: var(--ink); }
+      .sgu-wrap { margin: 4px 0 20px; }
       .sgu-scroll { list-style: none; margin: 0; padding: 2px 2px 8px; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
       .sgu-scroll::-webkit-scrollbar { display: none; }
-      .sgu-card { position: relative; flex: 0 0 200px; scroll-snap-align: start; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 12px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+      .sgu-card { position: relative; flex: 0 0 168px; scroll-snap-align: start; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 10px 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
       .sgu-card .sgu-x { position: absolute; top: 6px; right: 6px; }
       .sgu-name { font-size: 13.5px; font-weight: 700; color: var(--ink); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .sgu-reason { font-size: 12px; color: var(--ink-mute); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -73,7 +74,8 @@ export function SuggestedUsers({ users, layout }: { users: UserSuggestionView[];
 
   if (layout === "scroll") {
     return (
-      <section data-state="home-user-suggest-scroll" style={{ margin: "4px 0 20px", minWidth: 0 }}>
+      /* ⚠️ 外側の余白は CSS（.sgu-wrap）。ホームのスマホでは白い帯の中に入るので 0 にする（FeedClient の .feed-insert） */
+      <section data-state="home-user-suggest-scroll" className="sgu-wrap" style={{ minWidth: 0 }}>
         {css}
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8, marginBottom: 10 }}>
           <h2 style={{ fontSize: 14, fontWeight: 800, color: "var(--ink)", margin: 0 }}>おすすめのユーザー</h2>
@@ -84,7 +86,8 @@ export function SuggestedUsers({ users, layout }: { users: UserSuggestionView[];
             <li key={u.userId} className="sgu-card" data-user-id={u.userId}>
               <DismissButton name={u.name} onClick={() => dismiss(u.userId)} />
               <Link href={`/u/${u.userId}`} className="sgu-link" title={`${u.name}：${u.reason}`}>
-                <Avatar u={u} size={56} />
+                {/* ★高さを抑えた横スクロールの帯にする（2026-12-01 / デザインの基準）。56 → 44px */}
+                <Avatar u={u} size={44} />
                 <span className="sgu-name">{u.name}</span>
                 <span className="sgu-reason">{u.reason}</span>
               </Link>

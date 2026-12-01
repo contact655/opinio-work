@@ -12,12 +12,12 @@ import { Variant, PreviewHeader } from "../Variant";
  */
 const LOGO = (id: string, ext = "png") => `https://xtutnecqeamftygufxco.supabase.co/storage/v1/object/public/ow-uploads/companies/logos/${id}/logo.${ext}`;
 const COMPANIES: NewCompanyItem[] = [
-  { id: "1", href: "/companies/openai", name: "OpenAI Japan", logoUrl: LOGO("daa558e5-054f-4475-ab00-3817170759ce"), logoLetter: "O", domain: "AI・データ", tagline: null },
-  { id: "2", href: "/companies/databricks", name: "Databricks Japan", logoUrl: LOGO("ae15610d-477a-410d-b74a-54ab3e351add"), logoLetter: "D", domain: "AI・データ", tagline: null },
-  { id: "3", href: "/companies/datadog", name: "Datadog Japan", logoUrl: LOGO("a5ffac90-70aa-4242-b867-6d9334317851"), logoLetter: "D", domain: "クラウド・インフラ", tagline: null },
-  { id: "4", href: "/companies/hubspot", name: "HubSpot Japan", logoUrl: LOGO("aaaaaaaa-0001-0001-0001-000000000007"), logoLetter: "H", domain: "CRM・営業支援", tagline: null },
-  { id: "5", href: "/companies/okta", name: "Okta Japan", logoUrl: LOGO("f8ebbe74-b647-46ea-869f-b126d1c4f316", "jpg"), logoLetter: "O", domain: "セキュリティ", tagline: null },
-  { id: "6", href: "/companies/sansan", name: "Sansan", logoUrl: LOGO("8b9f84b0-b4be-4191-8322-07c6a2e5e91a"), logoLetter: "S", domain: "CRM・営業支援", tagline: null },
+  { id: "1", href: "/companies/openai", name: "OpenAI Japan", logoUrl: LOGO("daa558e5-054f-4475-ab00-3817170759ce"), logoLetter: "O", domain: "AI・データ", tagline: null, postedAt: "2026-11-30T00:00:00Z" },
+  { id: "2", href: "/companies/databricks", name: "Databricks Japan", logoUrl: LOGO("ae15610d-477a-410d-b74a-54ab3e351add"), logoLetter: "D", domain: "AI・データ", tagline: null, postedAt: "2026-11-30T00:00:00Z" },
+  { id: "3", href: "/companies/datadog", name: "Datadog Japan", logoUrl: LOGO("a5ffac90-70aa-4242-b867-6d9334317851"), logoLetter: "D", domain: "クラウド・インフラ", tagline: null, postedAt: "2026-11-30T00:00:00Z" },
+  { id: "4", href: "/companies/hubspot", name: "HubSpot Japan", logoUrl: LOGO("aaaaaaaa-0001-0001-0001-000000000007"), logoLetter: "H", domain: "CRM・営業支援", tagline: null, postedAt: "2026-11-30T00:00:00Z" },
+  { id: "5", href: "/companies/okta", name: "Okta Japan", logoUrl: LOGO("f8ebbe74-b647-46ea-869f-b126d1c4f316", "jpg"), logoLetter: "O", domain: "セキュリティ", tagline: null, postedAt: "2026-11-30T00:00:00Z" },
+  { id: "6", href: "/companies/sansan", name: "Sansan", logoUrl: LOGO("8b9f84b0-b4be-4191-8322-07c6a2e5e91a"), logoLetter: "S", domain: "CRM・営業支援", tagline: null, postedAt: "2026-11-30T00:00:00Z" },
 ];
 const SF = { name: "Salesforce", logoUrl: null };
 const co = (i: number) => ({ name: COMPANIES[i].name, logoUrl: COMPANIES[i].logoUrl });

@@ -3,11 +3,12 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { NextRequest, NextResponse } from "next/server";
 import { checkRateLimit } from "@/lib/rateLimit";
-import { resolveExperienceCompanyName, EXPERIENCE_COMPANY_COLS } from "@/lib/experiences/companyName";
-import { isPostVisibleTo, isJobPostAlive, isCompanyPostAlive, isArticlePostAlive, jobPostCompanyIds, postRefersToTest } from "@/lib/feed/visibility";
+import { jobPostCompanyIds } from "@/lib/feed/visibility";
 import { respondingCompanyIds } from "@/lib/jobs/respondingJobs";
 import { viewerIsTestByAuthId } from "@/lib/feed/viewerIsTest";
 import { canUserPost } from "@/lib/feed/canPost";
+import { followersAccessSet } from "@/lib/feed/followerAccess";
+import { POST_SELECT, getLikedIds, getExpByUser, getTopLikers, formatPosts, loadFollowedFeedPage, type RawPost } from "@/lib/feed/postsQuery";
 
 export const dynamic = "force-dynamic";
 
@@ -22,156 +23,6 @@ async function resolveOwUserId(
     .maybeSingle();
   return data?.id ?? null;
 }
-
-type RefCompany = { id: string; slug?: string | null; name: string; brand_name: string | null; logo_letter: string | null; logo_gradient: string | null; logo_url: string | null; industry: string | null; employee_count: string | null; location: string | null; founded_year: number | null; /* ⚠️ 取り下げた企業の告知を出さないための判定に使う（isCompanyPostAlive・2026-08-13） */ is_published: boolean | null; is_test: boolean | null } | null;
-type RefJob = { id: string; slug?: string | null; title: string; status?: string | null; is_test?: boolean | null; salary_min: number | null; salary_max: number | null; work_style: string | null; company: RefCompany } | null;
-type RefArticle = { id: string; slug: string; title: string; is_published: boolean | null; /* ★検証用の判定（postRefersToTest）に使う */ company?: { is_test?: boolean | null } | null } | null;
-
-type RawPost = {
-  id: string;
-  content: string;
-  post_type: string;
-  ref_company_id: string | null;
-  ref_job_id: string | null;
-  ref_article_id: string | null;
-  image_url: string | null;
-  link_url: string | null;
-  link_title: string | null;
-  link_image_url: string | null;
-  link_description: string | null;
-  link_domain: string | null;
-  event_title: string | null;
-  event_starts_at: string | null;
-  event_location: string | null;
-  created_at: string;
-  visibility: string;
-  user: { id: string; name: string; avatar_color: string | null; avatar_url: string | null; visibility: string | null; is_system: boolean | null; is_test: boolean | null } | null;
-  ref_company: RefCompany;
-  ref_job: RefJob;
-  ref_article: RefArticle;
-  likes: { count: number }[];
-  comments: { count: number }[];
-};
-
-type AdminClient = ReturnType<typeof createAdminClient>;
-
-async function getLikedIds(admin: AdminClient, myOwUserId: string | null, posts: RawPost[]): Promise<Set<string>> {
-  if (!myOwUserId || posts.length === 0) return new Set();
-  const { data } = await admin
-    .from("ow_post_likes")
-    .select("post_id")
-    .eq("user_id", myOwUserId)
-    .in("post_id", posts.map((p) => p.id));
-  return new Set((data ?? []).map((r: { post_id: string }) => r.post_id));
-}
-
-async function getExpByUser(admin: AdminClient, posts: RawPost[]): Promise<Map<string, { roleTitle: string | null; company: string | null }>> {
-  const userIds = Array.from(new Set(posts.map((p) => p.user?.id).filter(Boolean) as string[]));
-  const map = new Map<string, { roleTitle: string | null; company: string | null }>();
-  if (userIds.length === 0) return map;
-  const { data: exps, error: expsErr } = await admin
-    .from("ow_experiences")
-    .select(`user_id, role_title, ${EXPERIENCE_COMPANY_COLS}`)
-    .in("user_id", userIds)
-    .eq("is_current", true);
-  // ⚠️ error を捨てない（2026-09-12）。捨てると埋め込みの失敗が「会社名なし」に化ける
-  if (expsErr) console.error("[api/jobseeker/posts] ow_experiences:", expsErr.message);
-  for (const exp of exps ?? []) {
-    if (!map.has(exp.user_id)) {
-      map.set(exp.user_id, {
-        roleTitle: exp.role_title ?? null,
-        company: resolveExperienceCompanyName(exp),
-      });
-    }
-  }
-  return map;
-}
-
-// ⚠️ 判定は lib/feed/visibility に集約している。ここに if を増やさない
-function filterVisible(posts: RawPost[], myOwUserId: string | null, viewerIsTest: boolean, respondingCompanies: ReadonlySet<string>): RawPost[] {
-  return posts.filter(
-    (p) =>
-      isPostVisibleTo({ postVisibility: p.visibility, author: p.user, refersToTest: postRefersToTest(p) }, !!myOwUserId, viewerIsTest) &&
-      // 掲載を下ろした求人の「公開しました」投稿は出さない（押すと 404 になる）。担当者がいない会社の求人も（2026-10-27）
-      isJobPostAlive(p, respondingCompanies) &&
-      // 取り下げた企業の「参加しました」投稿も同じく出さない（2026-08-13）
-      isCompanyPostAlive(p) &&
-      // 非公開にした記事の「公開しました」投稿も出さない（2026-10-20）
-      isArticlePostAlive(p),
-  );
-}
-
-async function getTopLikers(
-  admin: AdminClient,
-  posts: RawPost[]
-): Promise<Map<string, { id: string; name: string; avatar_color: string | null; avatar_url: string | null }[]>> {
-  const map = new Map<string, { id: string; name: string; avatar_color: string | null; avatar_url: string | null }[]>();
-  if (posts.length === 0) return map;
-  const { data } = await admin
-    .from("ow_post_likes")
-    .select("post_id, user:ow_users!user_id(id, name, avatar_color, avatar_url)")
-    .in("post_id", posts.map((p) => p.id))
-    .order("created_at", { ascending: false });
-  for (const row of data ?? []) {
-    const r = row as unknown as { post_id: string; user: { id: string; name: string; avatar_color: string | null; avatar_url: string | null } };
-    if (!map.has(r.post_id)) map.set(r.post_id, []);
-    const arr = map.get(r.post_id)!;
-    if (arr.length < 3) arr.push(r.user);
-  }
-  return map;
-}
-
-function formatPosts(
-  posts: RawPost[],
-  myOwUserId: string | null,
-  viewerIsTest: boolean,
-  likedIds: Set<string>,
-  expByUser: Map<string, { roleTitle: string | null; company: string | null }>,
-  topLikersMap: Map<string, { id: string; name: string; avatar_color: string | null; avatar_url: string | null }[]> = new Map(),
-  /** ★担当者がいる会社（求人の「公開しました」投稿の判定用。2026-10-27） */
-  respondingCompanies: ReadonlySet<string> = new Set(),
-) {
-  return filterVisible(posts, myOwUserId, viewerIsTest, respondingCompanies).map((p) => {
-    const exp = p.user ? expByUser.get(p.user.id) : undefined;
-    return {
-      id: p.id,
-      content: p.content,
-      post_type: p.post_type ?? "user_post",
-      image_url: p.image_url,
-      link_url: p.link_url,
-      link_title: p.link_title,
-      link_image_url: p.link_image_url,
-      link_description: p.link_description,
-      link_domain: p.link_domain,
-      event_title: (p as unknown as { event_title?: string | null }).event_title ?? null,
-      event_starts_at: (p as unknown as { event_starts_at?: string | null }).event_starts_at ?? null,
-      event_location: (p as unknown as { event_location?: string | null }).event_location ?? null,
-      created_at: p.created_at,
-      user: p.user
-        ? { id: p.user.id, name: p.user.name, avatar_color: p.user.avatar_color, avatar_url: p.user.avatar_url, is_system: p.user.is_system ?? false, roleTitle: exp?.roleTitle ?? null, company: exp?.company ?? null }
-        : { id: "", name: "不明", avatar_color: null, avatar_url: null, is_system: false, roleTitle: null, company: null },
-      ref_company: p.ref_company ?? null,
-      ref_job: p.ref_job ?? null,
-      ref_article: p.ref_article ?? null,
-      like_count: p.likes?.[0]?.count ?? 0,
-      comment_count: p.comments?.[0]?.count ?? 0,
-      liked_by_me: likedIds.has(p.id),
-      top_likers: topLikersMap.get(p.id) ?? [],
-    };
-  });
-}
-
-const POST_SELECT = `
-  id, content, post_type, ref_company_id, ref_job_id, ref_article_id,
-  image_url, link_url, link_title, link_image_url, link_description, link_domain,
-  event_title, event_starts_at, event_location, created_at, visibility,
-  user:ow_users!user_id(id, name, avatar_color, avatar_url, visibility, is_system, is_test),
-  ref_company:ow_companies!ref_company_id(id, slug, name, name_en, brand_name, logo_letter, logo_gradient, logo_url, industry, employee_count, employee_count_band, location, founded_year, is_published, is_test, listing_status),
-  ref_job:ow_jobs!ref_job_id(id, slug, title, status, is_test, salary_min, salary_max, work_style, company:ow_companies!company_id(id, slug, name, name_en, brand_name, logo_letter, logo_gradient, logo_url, is_test)),
-  ref_article:ow_articles!ref_article_id(id, slug, title, is_published, company:ow_companies!company_id(is_test)),
-  likes:ow_post_likes(count),
-  comments:ow_post_comments(count)
-`;
 
 // GET /api/jobseeker/posts — フィード取得
 // クエリパラメータ:
@@ -201,90 +52,15 @@ export async function GET(req: Request) {
   const viewerIsTest = await viewerIsTestByAuthId(user?.id);
 
   // ── フォロー中タブ ────────────────────────────────────────────────────────
+  /* ★中身は lib/feed/postsQuery.ts の loadFollowedFeedPage（ホームの初期表示と同じ関数。2026-12-01） */
   if (tab === "followed") {
     if (!myOwUserId) {
       // 未ログインは空リストを返す
       return NextResponse.json({ posts: [], nextCursor: null, hasMore: false });
     }
-
-    // フォロー中企業 ID 一覧
-    // ⚠️ 企業とユーザーの両方を ow_follows_v から引く。
-    //    テーブルは統合していないので、読むときだけこのビューでまとめる。
-    const { data: followRows, error: followErr } = await adminSupabase
-      .from("ow_follows_v")
-      .select("target_type, target_id")
-      .eq("follower_user_id", myOwUserId);
-    if (followErr) {
-      console.error("[GET /api/jobseeker/posts?tab=followed] follows", followErr.message);
-      return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-    }
-
-    const rows = (followRows ?? []) as { target_type: string; target_id: string }[];
-    const followedCompanyIds = rows.filter((r) => r.target_type === "company").map((r) => r.target_id);
-    const followedUserIds = rows.filter((r) => r.target_type === "user").map((r) => r.target_id);
-
-    if (followedCompanyIds.length === 0 && followedUserIds.length === 0) {
-      return NextResponse.json({ posts: [], nextCursor: null, hasMore: false });
-    }
-
-    // ⚠️ 「フォロー中企業の公開メンバーの個人投稿も流す」条件は 2026-08-05 に外した。
-    //    フォローの意味が1対1に対応しないとボタンの意味を本人に説明できないため
-    //    （企業をフォロー → 企業の更新 / 人をフォロー → その人の投稿）。
-    //    書き手から見ても、企業フォロワー全員に個人投稿が配られるのは
-    //    押した覚えのない拡散になる。
-    //    ow_follows_v が0件のうちに外している。フォローする人が出てからでは
-    //    「見えていたものが消える」変更になり、外せなくなる。
-    //    ここに ow_company_members を戻さないこと。
-
-    // ⚠️ job_posted は ow_posts_visible が ref_job_id しか保証しない（ref_company_id は条件外）。
-    //    2026-08-05 時点でビュー内18件はすべて ref_company_id を持つが、構造的な保証ではないので
-    //    フォロー中企業の求人 ID も引いて ref_job_id 側でも拾う。
-    //    ⚠️ 求人が増えたら in() が長くなる。件数が問題になったら
-    //       ビュー側に company_id を持たせるか、RPC に寄せること。
-    let followedJobIds: string[] = [];
-    if (followedCompanyIds.length > 0) {
-      const { data: jobRows } = await adminSupabase
-        .from("ow_jobs")
-        .select("id")
-        .in("company_id", followedCompanyIds);
-      followedJobIds = (jobRows ?? []).map((r: { id: string }) => r.id);
-    }
-
-    // (a) ref_company_id が followed企業 OR (b) その企業の求人 OR (c) user_id が followedユーザー
-    let followedQuery = adminSupabase
-      .from("ow_posts_visible")
-      .select(POST_SELECT)
-      .order("created_at", { ascending: false })
-      .order("id", { ascending: false })
-      .limit(limit);
-
-
-    const orParts: string[] = [];
-    if (followedCompanyIds.length > 0) orParts.push(`ref_company_id.in.(${followedCompanyIds.join(",")})`);
-    if (followedJobIds.length > 0) orParts.push(`ref_job_id.in.(${followedJobIds.join(",")})`);
-    if (followedUserIds.length > 0) orParts.push(`user_id.in.(${followedUserIds.join(",")})`);
-    /* ★カーソルの条件とフォローの条件は1つの .or() に入れ子でまとめる（.or() を2回呼ぶと or= が2つ並ぶ形になり、効き方を当てにできない） */
-    followedQuery = cursor
-      ? followedQuery.or(`and(or(${orParts.join(",")}),or(${feedCursorOrFilter(cursor)}))`)
-      : followedQuery.or(orParts.join(","));
-
-    const { data: followedData, error: followedError } = await followedQuery;
-    if (followedError) {
-      console.error("[GET /api/jobseeker/posts?tab=followed]", followedError.message);
-      return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-    }
-
-    const fposts = (followedData ?? []) as unknown as RawPost[];
-    const [fLiked, fExp, fTopLikers] = await Promise.all([
-      getLikedIds(adminSupabase, myOwUserId, fposts),
-      getExpByUser(adminSupabase, fposts),
-      getTopLikers(adminSupabase, fposts),
-    ]);
-    return NextResponse.json({
-      posts: formatPosts(fposts, myOwUserId, viewerIsTest, fLiked, fExp, fTopLikers, await respondingCompanyIds(jobPostCompanyIds(fposts), "posts API")),
-      /* ★続きは読んだ行で決める（見せない投稿を落としたあとの件数では決めない） */
-      ...nextFeedPage(fposts, limit),
-    });
+    const page = await loadFollowedFeedPage(adminSupabase, myOwUserId, viewerIsTest, cursor, limit);
+    if (!page.ok) return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return NextResponse.json({ posts: page.posts, nextCursor: page.nextCursor, hasMore: page.hasMore });
   }
   // ─────────────────────────────────────────────────────────────────────────
 
@@ -297,6 +73,9 @@ export async function GET(req: Request) {
 
   if (cursor) query = query.or(feedCursorOrFilter(cursor));
   if (userId) query = query.eq("user_id", userId);
+  /* ★ホームの続きの読み込みは企業の掲載案内を除く（2026-12-01）。掲載案内は流れに出さなくなったので、
+        含めると読み込んでも1件も増えないページが続き、終わりまで何度も読み込むことになっていた */
+  if (searchParams.get("exclude") === "company_joined") query = query.neq("post_type", "company_joined");
 
   const { data, error } = await query;
 
@@ -306,14 +85,15 @@ export async function GET(req: Request) {
   }
 
   const posts = (data ?? []) as unknown as RawPost[];
-  const [likedIds, expByUser, topLikersMap] = await Promise.all([
+  const [likedIds, expByUser, topLikersMap, access] = await Promise.all([
     getLikedIds(adminSupabase, myOwUserId, posts),
     getExpByUser(adminSupabase, posts),
     getTopLikers(adminSupabase, posts),
+    followersAccessSet(adminSupabase, myOwUserId, posts.filter((p) => p.visibility === "followers").map((p) => p.user?.id)),
   ]);
 
   return NextResponse.json({
-    posts: formatPosts(posts, myOwUserId, viewerIsTest, likedIds, expByUser, topLikersMap, await respondingCompanyIds(jobPostCompanyIds(posts), "posts API")),
+    posts: formatPosts(posts, myOwUserId, viewerIsTest, likedIds, expByUser, topLikersMap, await respondingCompanyIds(jobPostCompanyIds(posts), "posts API"), access),
     /* ★続きは読んだ行で決める（見せない投稿を落としたあとの件数では決めない） */
     ...nextFeedPage(posts, limit),
   });

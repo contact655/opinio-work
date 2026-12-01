@@ -14,6 +14,8 @@ export type NewCompanyItem = {
   /** 主の事業領域 */
   domain: string | null;
   tagline: string | null;
+  /** ★掲載の投稿（company_joined）の日時。「今週OPINIOに掲載された会社」（14日以内）の判定に使う（2026-12-01） */
+  postedAt: string;
 };
 
 export const NEW_COMPANIES_CSS = `
@@ -38,8 +40,10 @@ export const NEW_COMPANIES_CSS = `
 
 const LOGO_BG = ["#2563eb", "#7c3aed", "#0891b2", "#059669", "#db2777", "#ea580c"];
 
-export function NewCompaniesCarousel({ items, totalCount, moreHref, renderFollow }: {
+export function NewCompaniesCarousel({ items, totalCount, moreHref, renderFollow, title = "新しく掲載された企業" }: {
   items: NewCompanyItem[]; totalCount: number; moreHref: string;
+  /** ★見出し（スマホのホームは「今週OPINIOに掲載された会社」。2026-12-01） */
+  title?: string;
   /** ★本物のフォローボタン（ホームでは企業のフォロー）。無ければ見本の飾りのボタン */
   renderFollow?: (c: NewCompanyItem) => React.ReactNode;
 }) {
@@ -47,7 +51,7 @@ export function NewCompaniesCarousel({ items, totalCount, moreHref, renderFollow
   return (
     <section className="ncc" data-state="new-companies">
       <div className="ncc-head">
-        <h3 className="ncc-title">新しく掲載された企業</h3>
+        <h3 className="ncc-title">{title}</h3>
         <a className="ncc-more" href={moreHref}>{totalCount}社すべて見る</a>
       </div>
       <div className="ncc-row">

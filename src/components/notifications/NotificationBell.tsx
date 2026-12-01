@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback, type MouseEvent as ReactMouseEvent } from "react";
+import { useState, useEffect, useRef, useCallback, type MouseEvent as ReactMouseEvent, type CSSProperties } from "react";
 import { Bell } from "lucide-react";
 import Link from "next/link";
 
@@ -12,6 +12,8 @@ type NotificationItem = {
   /** ⚠️ スカウト・メッセージの通知には投稿が無いので null になる */
   postId: string | null;
   postPreview: string | null;
+  /** ★転職・役職変更・異動のお知らせへの反応か（2026-11-30） */
+  careerUpdate?: boolean;
   /** スカウトのときだけ入る */
   /** メッセージ・紹介のときだけ入る（2026-09-16 / 2026-09-21） */
   conversationId: string | null;
@@ -122,6 +124,12 @@ function notifText(notif: NotificationItem): { who: string; what: string } {
   if (notif.type === "comment_like") {
     return { who: notif.actor?.name ?? "誰か", what: " があなたのコメントにいいねしました" };
   }
+  if (notif.careerUpdate) {
+    return {
+      who: notif.actor?.name ?? "誰か",
+      what: notif.type === "like" ? " がおめでとうと言っています" : " があなたのお知らせにコメントしました",
+    };
+  }
   return {
     who: notif.actor?.name ?? "誰か",
     what: notif.type === "like" ? " があなたの投稿にいいねしました" : " があなたの投稿にコメントしました",
@@ -226,7 +234,11 @@ function FollowBackButton({ userId, initialFollowing, onFollowed }: { userId: st
   );
 }
 
-export function NotificationBell({ compactPanel = false }: { compactPanel?: boolean } = {}) {
+/**
+ * @param variant "tab" … スマホの下のナビ（MobileBottomNav）に置くとき（2026-12-01 / 柴さんの指示。ヘッダーのベルをここへ移した）。
+ *   ボタンはタブの形（アイコン＋「通知」）、一覧はナビの上に出す。⚠️ 未読の取得と既読の付け方は "icon" と同じ（経路を増やさない）
+ */
+export function NotificationBell({ compactPanel = false, variant = "icon", tabStyle }: { compactPanel?: boolean; variant?: "icon" | "tab"; tabStyle?: CSSProperties } = {}) {
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -285,8 +297,22 @@ export function NotificationBell({ compactPanel = false }: { compactPanel?: bool
   };
 
   return (
-    <div style={{ position: "relative" }} ref={dropdownRef}>
-      {/* ベルボタン */}
+    <div style={variant === "tab" ? { flex: "1 1 0", minWidth: 0, display: "flex" } : { position: "relative" }} ref={dropdownRef}>
+      {variant === "tab" ? (
+        <button type="button" onClick={handleOpen} aria-label={unreadCount > 0 ? `通知（未読${unreadCount}件）` : "通知"} aria-expanded={open}
+          data-state="bottom-nav-notifications" style={{ ...tabStyle, color: open ? "var(--royal)" : tabStyle?.color, background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", width: "100%" }}>
+          {open && <span aria-hidden data-state="bottom-nav-active" style={{ position: "absolute", top: 0, left: "50%", transform: "translateX(-50%)", width: 36, height: 3, borderRadius: "0 0 3px 3px", background: "var(--royal)" }} />}
+          <span aria-hidden data-state="bottom-nav-icon" style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", width: 24, height: 24, flexShrink: 0 }}>
+            <Bell size={22} strokeWidth={open ? 2.2 : 1.8} />
+            {unreadCount > 0 && (
+              <span data-state="bottom-nav-badge" style={{ position: "absolute", top: -4, right: -8, minWidth: 16, height: 16, borderRadius: 100, background: "#DC2626", color: "#fff", fontSize: 11, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", padding: "0 3px", lineHeight: 1, border: "1.5px solid #fff" }}>
+                {unreadCount > 9 ? "9+" : unreadCount}
+              </span>
+            )}
+          </span>
+          <span>通知</span>
+        </button>
+      ) : (
       <button
         type="button"
         onClick={handleOpen}
@@ -336,12 +362,16 @@ export function NotificationBell({ compactPanel = false }: { compactPanel?: bool
           </span>
         )}
       </button>
+      )}
 
       {/* ドロップダウン */}
       {open && (
         <div
           style={{
-            ...(compactPanel
+            ...(variant === "tab"
+              /* ★下のナビの上に出す（ナビは 64px ＋ 安全領域） */
+              ? { position: "fixed" as const, left: 12, right: 12, bottom: "calc(72px + env(safe-area-inset-bottom))", textAlign: "left" as const }
+              : compactPanel
               ? { position: "fixed" as const, left: 12, right: 12, top: 64 }
               : { position: "absolute" as const, right: 0, top: 44, width: 320 }),
             background: "#fff",

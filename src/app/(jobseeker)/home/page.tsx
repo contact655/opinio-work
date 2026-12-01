@@ -23,6 +23,7 @@ import FeedClient from "../feed/(list)/FeedClient";
 import { StanceReconfirmDialog } from "@/components/profile/StanceReconfirmDialog";
 import { shouldAskStanceReconfirm } from "@/lib/profile/stanceReconfirm";
 import { loadFeedProps } from "../feed/(list)/loadFeedProps";
+import { loadFollowedFeedPage } from "@/lib/feed/postsQuery";
 
 /**
  * ★ホーム（2026-11-03 に /feed をまとめた / 柴さんの指示）。ログイン後の着地。
@@ -65,7 +66,7 @@ export default async function HomePage() {
   const isTest = me.is_test === true;
 
   /* ★タイムライン（loadFeedProps）と上のブロックは互いに依存しないので並列に引く */
-  const [expRes, forYou, proposedRes, decisionPrompt, paths, feed, suggestions, eduRes, profRes, hiringManagers, checkinPrompt] = await Promise.all([
+  const [expRes, forYou, proposedRes, decisionPrompt, paths, feed, suggestions, eduRes, profRes, hiringManagers, checkinPrompt, followedPage] = await Promise.all([
     db.from("ow_experiences").select(`id, ${EXPERIENCE_COMPANY_COLS}`).eq("user_id", owId),
     buildForYou(owId),
     db.from("ow_proposals").select("company_id").eq("candidate_user_id", owId),
@@ -85,6 +86,9 @@ export default async function HomePage() {
     getHomeHiringManagers({ owUserId: owId, isTest }),
     /* ★入社後のふり返り（入社3か月・1年。2026-11-20）。⚠️ 失敗しても null（ホームを落とさない） */
     currentCheckinPrompt(owId).catch((e) => { console.error("[home] checkin:", (e as Error).message); return null; }),
+    /* ★「フォロー中」タブの1ページ目（2026-12-01。続きは GET /api/jobseeker/posts?tab=followed と同じ関数）。
+          ⚠️ 失敗したときはタブを出さない（おすすめだけ。ホームを落とさない） */
+    loadFollowedFeedPage(db, owId, isTest, null, 20).catch((e) => { console.error("[home] followed:", (e as Error).message); return { ok: false as const }; }),
   ]);
   if (eduRes.error) console.error("[home] educations:", eduRes.error.message);
   if (profRes.error) console.error("[home] profile:", profRes.error.message);
@@ -160,12 +164,16 @@ export default async function HomePage() {
   const pathsHasRows = !!paths?.start && !!paths.summary && paths.summary.company.length + paths.summary.role.length + paths.summary.industry.length > 0;
   const railAfterUsers = paths && pathsHasRows ? <PrevCareerSummary view={paths} variant="rail" /> : null;
   const railSuggestions = suggestions.length > 0 ? <SuggestedUsers users={suggestions} layout="rail" /> : null;
+  /* ⚠️ スマホの差し込みは FeedClient が白い全幅の帯（.feed-insert）で包む。ここで外側の余白を足さない（2026-12-01） */
   const mobileInserts = [
     { key: "home-for-you", after: HOME_MOBILE_FOR_YOU_AFTER, node: <ForYouSection {...forYouProps} compact={{ limit: HOME_FOR_YOU_LIMIT, moreHref: "/mypage/proposals", title: "あなたに合う会社", layout: "scroll" }} /> },
-    ...(hiringManagers.length > 0 ? [{ key: "home-hiring-managers", after: HOME_MOBILE_HIRING_AFTER, node: <div style={{ marginBottom: 16 }}><HiringManagersRail items={hiringManagers} /></div> }] : []),
+    ...(hiringManagers.length > 0 ? [{ key: "home-hiring-managers", after: HOME_MOBILE_HIRING_AFTER, node: <HiringManagersRail items={hiringManagers} /> }] : []),
     ...(suggestions.length > 0 ? [{ key: "home-user-suggest", after: HOME_MOBILE_SUGGEST_AFTER, node: <SuggestedUsers users={suggestions} layout="scroll" /> }] : []),
-    ...(paths && pathsHasRows ? [{ key: "home-paths", after: HOME_MOBILE_PATHS_AFTER, node: <div style={{ marginBottom: 16 }}><PrevCareerSummary view={paths} variant="home" /></div> }] : []),
+    ...(paths && pathsHasRows ? [{ key: "home-paths", after: HOME_MOBILE_PATHS_AFTER, node: <PrevCareerSummary view={paths} variant="home" /> }] : []),
   ];
 
-  return <FeedClient {...feed} top={top} railTop={railTop} railAfterUsers={railAfterUsers} railSuggestions={railSuggestions} mobileInserts={mobileInserts} careerPrompt={noExperience} careerNudge={careerNudge} />;
+  const initialFollowed = followedPage.ok ? { posts: followedPage.posts, nextCursor: followedPage.nextCursor, hasMore: followedPage.hasMore } : null;
+  const followedEmptyExtra = suggestions.length > 0 ? <SuggestedUsers users={suggestions} layout="scroll" /> : null;
+
+  return <FeedClient {...feed} initialFollowed={initialFollowed} followedEmptyExtra={followedEmptyExtra} top={top} railTop={railTop} railAfterUsers={railAfterUsers} railSuggestions={railSuggestions} mobileInserts={mobileInserts} careerPrompt={noExperience} careerNudge={careerNudge} />;
 }

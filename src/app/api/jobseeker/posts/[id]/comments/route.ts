@@ -42,7 +42,9 @@ export async function GET(
     .select("user:ow_users!user_id(visibility)")
     .eq("id", postId)
     .maybeSingle();
-  if (post) {
+  /* ★読めない投稿（フォロワー限定のお知らせなど。2026-11-30）のコメントは返さない */
+  if (!post) return NextResponse.json({ comments: [] });
+  {
     const visibility = (post.user as unknown as { visibility: string | null } | null)?.visibility;
     if (visibility === "private") {
       return NextResponse.json({ comments: [] });
@@ -110,7 +112,9 @@ export async function POST(
     .select("user:ow_users!user_id(visibility)")
     .eq("id", postId)
     .maybeSingle();
-  if (postForCheck) {
+  /* ★読めない投稿（フォロワー限定のお知らせなど。2026-11-30）にはコメントさせない */
+  if (!postForCheck) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  {
     const vis = (postForCheck.user as unknown as { visibility: string | null } | null)?.visibility;
     if (vis === "private") {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -172,11 +176,14 @@ export async function POST(
     // 投稿の所有者を取得
     const { data: post } = await adminSupabase
       .from("ow_posts")
-      .select("user_id")
+      .select("user_id, author:ow_users!user_id(is_system)")
       .eq("id", postId)
       .maybeSingle();
 
-    const recipientUserId = post?.user_id ?? null;
+    /* ★運営のシステムユーザーが作ったお知らせ（新着の募集など）には通知を作らない（2026-12-01）。
+          全投稿にいいね・コメントを出すようにしたため。受け取る人がいない通知を溜めない */
+    const authorIsSystem = (post?.author as unknown as { is_system: boolean | null } | null)?.is_system === true;
+    const recipientUserId = authorIsSystem ? null : (post?.user_id ?? null);
 
     /* ★返信なら、返信先のコメントを書いた人に「返信」を送る（自分への返信は送らない） */
     if (replyToUserId && replyToUserId !== owUserId) {

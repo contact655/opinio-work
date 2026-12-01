@@ -57,3 +57,12 @@ test("検証用を指す判定は、システム投稿の素通しより先に�
   assert.equal(isPostVisibleTo({ postVisibility: "public", author: SYSTEM, refersToTest: true }, true, false), false);
   assert.equal(isPostVisibleTo({ postVisibility: "public", author: SYSTEM, refersToTest: true }, false, false), false);
 });
+
+test("フォロワー限定は、本人・フォロワーだけ（渡さなければ見せない）", () => {
+  const p = { postVisibility: "followers", author: PERSON, refersToTest: false };
+  assert.equal(isPostVisibleTo({ ...p, followersAccess: true }, true, false), true);
+  assert.equal(isPostVisibleTo({ ...p, followersAccess: false }, true, false), false);
+  assert.equal(isPostVisibleTo(p, true, false), false);
+  assert.equal(isPostVisibleTo({ ...p, followersAccess: true }, false, false), false);
+  assert.equal(isPostVisibleTo({ ...p, author: { ...PERSON, is_test: true }, followersAccess: true }, true, false), false);
+});
