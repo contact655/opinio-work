@@ -62,7 +62,10 @@ export async function getExpByUser(admin: AdminClient, posts: RawPost[]): Promis
     .from("ow_experiences")
     .select(`user_id, role_title, ${EXPERIENCE_COMPANY_COLS}`)
     .in("user_id", userIds)
-    .eq("is_current", true);
+    /* ★在籍中の職歴が無い人は、いちばん新しい職歴の「会社名・役職」を出す（2026-12-01 / 柴さんの指示）。
+          在籍中を先、そのあとは入社の新しい順に並べ、人ごとに最初の1件を使う。職歴が無ければ行ごと出さない */
+    .order("is_current", { ascending: false })
+    .order("started_at", { ascending: false, nullsFirst: false });
   // ⚠️ error を捨てない（2026-09-12）。捨てると埋め込みの失敗が「会社名なし」に化ける
   if (expsErr) console.error("[feed/postsQuery] ow_experiences:", expsErr.message);
   for (const exp of exps ?? []) {

@@ -10,7 +10,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { HomeProfileCard, type HomeProfileCardData } from "@/components/feed/HomeProfileCard";
 import { LinkPreviewCard } from "@/components/feed/LinkPreviewCard";
 import CompanyLogoImg from "@/components/profile/CompanyLogoImg";
-import { CareerNudgeBox, CareerNudgeBar, CareerPromptBar, CareerPromptBox, useCareerNudge, useCareerPrompt } from "@/components/feed/CareerPromptBox";
+import { CareerNudgeBox, CareerPromptBox, useCareerNudge, useCareerPrompt } from "@/components/feed/CareerPromptBox";
 import type { CareerNudge } from "@/lib/home/homeState";
 import { RailBox, RailRow, RAIL_BOX_STYLE, RAIL_TITLE_STYLE, RAIL_LIST_STYLE, RAIL_SUB_STYLE, RAIL_THUMB } from "@/components/feed/railKit";
 import { stripActorPrefix } from "@/lib/feed/postContent";
@@ -30,6 +30,7 @@ import { CareerMovesSection, CAREER_MOVES_CSS, moveLineText } from "@/components
 import { NewJobsCarousel, ArticlesBlock, FEED_BLOCKS_CSS, type FeedJobItem, type FeedArticleItem } from "@/components/feed/FeedSectionBlocks";
 import type { CareerMoveBlock } from "@/lib/feed/careerMoves";
 import { openComposeInPlace } from "@/components/jobseeker/MobileBottomNav";
+import { useFeedChromeHide } from "@/lib/hooks/useFeedChromeHide";
 import { authorByline, reactionSummary, isRecentJobPost, initialFeedTab, POST_BODY_CLAMP_LINES, POST_STARTERS, type FeedTab } from "@/lib/feed/mobileFeed";
 
 // ─── 型定義 ──────────────────────────────────────────────────────────────────
@@ -379,6 +380,7 @@ const POST_AVATAR_SIZE = 48;
 const FEED_POST_CSS = `
   .feed-list { gap: 10px; }
   .fpc { padding: 18px 20px 6px; border: 1px solid var(--line); border-radius: 12px; }
+  .fpc-img { display: block; width: 100%; max-height: 400px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
   .fpc-clamp { max-height: calc(1.5em * ${POST_BODY_CLAMP_LINES}); overflow: hidden; }
   .fpc-actions { display: flex; align-items: center; flex-wrap: nowrap; gap: 2px; border-top: 1px solid var(--line-soft, #f1f5f9); padding: 2px 0; margin: 0 -8px; }
   .fpc-act { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 4px; background: none; border: none;
@@ -395,6 +397,12 @@ const FEED_POST_CSS = `
   .feed-tab { flex: 1 1 0; padding: 10px 0 9px; min-height: 0; background: none; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px;
     font-family: var(--font-inter), var(--font-noto); font-size: 14px; font-weight: 600; color: var(--ink-soft); cursor: pointer; }
   .feed-tab[aria-selected=true] { color: var(--royal); font-weight: 700; border-bottom-color: var(--royal); }
+  /* ★選択中の見た目は下線だけ（2026-12-01 / 柴さんの指示）。タップしたあとに「おすすめ」だけ四角い枠が出ていた。
+       枠はキーボードで動かしたとき（:focus-visible）だけ出し、タブの内側に描く（外に出すと下線とぶつかり、端で切れる）。
+     ⚠️ globals.css の button:focus-visible が !important なので、ここも !important で上書きする */
+  .feed-tab { -webkit-tap-highlight-color: transparent; }
+  .feed-tab:focus:not(:focus-visible) { outline: none !important; }
+  .feed-tab:focus-visible { outline-offset: -3px !important; border-radius: 6px; }
   /* ★スマホの基準（2026-12-01 / 柴さんの指示）: カードは画面幅いっぱい・角丸と枠なし・中の余白は上下12px左右16px、
        カードどうしは 8px の薄いグレーの帯で区切る（.feed-list の背景を帯の色にし、外側の余白16pxを打ち消して全幅にする）。
        脇役の差し込み（.feed-insert）も白い全幅の帯にする */
@@ -412,7 +420,21 @@ const FEED_POST_CSS = `
     .feed-insert .cms { border: none; border-radius: 0; padding: 0; background: transparent; }
     .feed-insert .cms-title, .feed-insert .cms-sub { margin-left: 0; margin-right: 0; }
     .fpc-dm { display: none; }
+    /* ★投稿の画像だけ画面の端から端まで（2026-12-01 / 柴さんの指示）。カードの左右の余白（16px）を打ち消す。本文の余白はそのまま。
+         縦長の画像は 4:5（高さ＝横幅の1.25倍）まで見せ、それより長い分は切る。横幅は画面幅なので 125vw */
+    .fpc-img-wrap { margin-left: -16px; margin-right: -16px; }
+    .fpc-img { max-height: 125vw; border: none; border-radius: 0; }
     .feed-tabs { margin: -12px -16px 8px; background: #fff; }
+    /* ★下へスクロールしたらヘッダーとタブを上へ隠し、少しでも上へ戻したら出す（2026-12-01 / 柴さんの指示。lib/hooks/useFeedChromeHide）。
+         タブはヘッダーの下（60px）に貼り付く。隠すときはヘッダーの分も上へ動かす */
+    .jsh-bar { transition: transform 0.2s ease; }
+    html.feed-chrome-hidden .jsh-bar { transform: translateY(-100%); }
+    .feed-tabs { position: sticky; top: 60px; z-index: 40; transition: transform 0.2s ease; }
+    .feed-tabs.feed-tabs--hidden { transform: translateY(calc(-100% - 60px)); }
+    /* ★職歴の案内は投稿の3件目の後ろに差し込むカード（2026-12-01）。右の列の箱（RailBox）の枠を外して帯に合わせる */
+    .feed-insert [data-rail-box] { border: none !important; border-radius: 0 !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; background: transparent !important; }
+    .feed-insert [data-rail-box] h2 { padding: 0 32px 0 0 !important; border-bottom: none !important; margin: 0 0 10px !important; font-size: 14px !important; color: var(--ink) !important; }
+    .feed-insert [data-state=home-career-box] button, .feed-insert [data-state=home-career-nudge-box] button { top: -6px !important; right: -8px !important; }
   }
 `;
 
@@ -2273,18 +2295,9 @@ function PostCard({
 
       {/* 画像 */}
       {post.image_url && (
-        <div style={{ marginBottom: 14 }}>
-          <img
-            src={post.image_url}
-            alt=""
-            style={{
-              width: "100%",
-              maxHeight: 400,
-              objectFit: "cover",
-              borderRadius: 8,
-              border: "1px solid var(--line)",
-            }}
-          />
+        /* ⚠️ 大きさ・角丸・枠は CSS（FEED_POST_CSS の .fpc-img）。スマホでは横幅いっぱいにするので、インラインに戻さないこと */
+        <div className="fpc-img-wrap" style={{ marginBottom: 14 }}>
+          <img src={post.image_url} alt="" className="fpc-img" />
         </div>
       )}
 
@@ -2505,11 +2518,11 @@ export default function FeedClient({
         2026-10-20 に一度なくした「すべて／フォロー中」を、中身を変えて戻した:
           フォロー中 … フォローしているユーザーの投稿と、フォローしている企業の新着の募集だけ（lib/feed/postsQuery の loadFollowedFeedPage）。差し込みは出さない
           おすすめ   … これまでのフィード
-        初めに開くタブは、フォロー中に見せる投稿が1件以上あればフォロー中（lib/feed/mobileFeed の initialFeedTab）
+        初めに開くタブは、人か企業を1件以上フォローしていればフォロー中、0件ならおすすめ（lib/feed/mobileFeed の initialFeedTab。2026-12-01）
      ⚠️ 内部の値は "all"（おすすめ）／"followed"。initialFollowed が無い（未ログイン・/search）ときはタブを出さず、おすすめだけ */
   const hasTabs = initialFollowed !== null;
   const [tab, setTab] = useState<"all" | "followed">(
-    hasTabs && initialFeedTab(initialFollowed?.posts.length) === "followed" ? "followed" : "all",
+    hasTabs && initialFeedTab(sidebarFollows.length + sidebarUserFollows.length) === "followed" ? "followed" : "all",
   );
   const selectTab = (t: FeedTab) => setTab(t === "followed" ? "followed" : "all");
   // レスポンシブ: ≥768px で右サイドバー表示、≥1024px で左カラムも表示
@@ -2538,10 +2551,18 @@ export default function FeedClient({
   const followedLoading = false;
   const [followedHasMore, setFollowedHasMore] = useState(!!initialFollowed?.hasMore && !!initialFollowed?.nextCursor);
   const [followedCursor, setFollowedCursor] = useState<string | null>(initialFollowed?.nextCursor ?? null);
-  /* ★職歴の案内。スマホは1行の小さな案内（CareerPromptBar）、PC は右の列の箱（2026-12-01） */
-  const careerBox = careerVisible ? (isDesktop ? <CareerPromptBox onClose={closeCareer} /> : <CareerPromptBar onClose={closeCareer} />)
-    : nudgeVisible && careerNudge ? (isDesktop ? <CareerNudgeBox nudge={careerNudge} onClose={closeNudge} /> : <CareerNudgeBar nudge={careerNudge} onClose={closeNudge} />) : null;
+  /* ★職歴の案内。PC は右の列の一番上の箱 */
+  /* ★スマホでは上に置かず、投稿の3件目の後ろに差し込むカードにする（2026-12-01 / 柴さんの指示。上の固定の領域を減らすため）。
+        見た目は PC と同じ箱（白い帯の中で枠を外す。FEED_POST_CSS の .feed-insert [data-rail-box]）。×で閉じたときの扱いは今までどおり */
+  const careerBox = careerVisible ? <CareerPromptBox onClose={closeCareer} />
+    : nudgeVisible && careerNudge ? <CareerNudgeBox nudge={careerNudge} onClose={closeNudge} /> : null;
+  /** スマホで差し込む位置（何件目の投稿の後ろか。0 始まり）。投稿が3件未満なら最後の投稿の後ろ */
+  const CAREER_CARD_AFTER = 2;
   /* ★投稿の画面（2026-12-01）。下のナビの「投稿」は /home?compose=1 を開く。スマホでは上の投稿欄を出さず、ここから開く */
+  /* ★スマホでスクロールしたらヘッダーとタブを隠す（2026-12-01） */
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const tabsMarkerRef = useRef<HTMLDivElement>(null);
+  useFeedChromeHide(!isDesktop && hasTabs, tabsRef, tabsMarkerRef);
   const searchParams = useSearchParams();
   const composeRequested = searchParams?.get("compose") === "1";
   /* ★閉じるのはこの画面の中だけで済ませ、アドレスだけ書き換える（router.replace だとホームをサーバーから作り直して遅い。2026-12-01）。
@@ -2730,7 +2751,8 @@ export default function FeedClient({
       {/* ★2026-11-04: 「タイムライン」の見出しは外した（最初の画面でタイムラインを見せるため）。上に置くものは職歴の帯と決め手の設問だけ */}
       {/* ★スマホ（768px 未満）は右の列が無いので、職歴の案内はページの一番上に同じ箱で出す（2026-11-04） */}
       <style>{FEED_POST_CSS}</style>
-      {!isDesktop && careerBox}
+      {/* ⚠️ スマホの職歴の案内は投稿のあいだ（3件目の後ろ）。投稿が0件のときだけ、ここ（一覧の上）に出す */}
+      {!isDesktop && careerBox && streamPosts.length === 0 && <div className="feed-insert" style={{ marginBottom: 12 }}>{careerBox}</div>}
       {top && (
         <div data-state="home-top" style={{ display: "grid", gap: 12, gridTemplateColumns: "minmax(0, 1fr)", marginBottom: 12 }}>{top}</div>
       )}
@@ -2762,17 +2784,24 @@ export default function FeedClient({
 
       {/* ★フォロー中／おすすめ（2026-12-01） */}
       {hasTabs && (
-        <div role="tablist" aria-label="フィードの表示" className="feed-tabs" data-state="feed-tabs">
+        <>
+        {/* ⚠️ タブが上に貼り付いたかを見る目印（高さ0）。消さないこと（useFeedChromeHide） */}
+        <div ref={tabsMarkerRef} aria-hidden style={{ height: 0 }} />
+        <div ref={tabsRef} role="tablist" aria-label="フィードの表示" className="feed-tabs" data-state="feed-tabs">
           {([["followed", "フォロー中"], ["recommended", "おすすめ"]] as const).map(([key, label]) => {
             const active = (key === "followed") === (tab === "followed");
             return (
               <button key={key} type="button" role="tab" aria-selected={active} data-state={active ? "active" : "idle"}
-                data-action={`feed-tab-${key}`} onClick={() => selectTab(key)} className="feed-tab btn-fixed-size">
+                data-action={`feed-tab-${key}`}
+                /* ★指やマウスで押したときはフォーカスを外す（端末によってはタップでも :focus-visible が付き、四角い枠が残るため。2026-12-01）。
+                     ⚠️ キーボード（Enter・Space）で押したときは e.detail が 0 なので外さない */
+                onClick={(e) => { selectTab(key); if (e.detail > 0) e.currentTarget.blur(); }} className="feed-tab btn-fixed-size">
                 {label}
               </button>
             );
           })}
         </div>
+        </>
       )}
 
       {/* 未ログイン時の誘導 */}
@@ -2824,11 +2853,10 @@ export default function FeedClient({
           <p data-state="followed-empty" style={{ fontSize: 15, fontWeight: 700, margin: 0, color: "var(--ink)" }}>
             フォローすると、ここに近況が届きます
           </p>
-          <p style={{ fontSize: 13, margin: "8px 0 0", color: "var(--ink-soft)", lineHeight: 1.8 }}>
-            フォローした人の投稿と、フォローした企業の新着の募集だけが並びます。
-          </p>
           {/* ★「おすすめのユーザーを見る」「おすすめを見る」の2つのボタンは外した（2026-12-01 / 柴さんの指示）。
-                 案内文と、下のおすすめのユーザー（followedEmptyExtra）だけにする。おすすめのタブは上のタブから選べる */}
+                 見出しと、下のおすすめのユーザー（followedEmptyExtra）だけにする。おすすめのタブは上のタブから選べる
+              ★見出しの下の説明文（フォローした人の投稿と〜だけが並びます）も外した（同日 / 柴さんの指示）。
+                 見出しとおすすめのユーザーの間は 24px（下の marginTop） */}
           {followedEmptyExtra && <div style={{ marginTop: 24, textAlign: "left" }}>{followedEmptyExtra}</div>}
           {/* ★未ログインには登録パネルも出す（2026-09-17）。
                  この空状態は**投稿リストごと入れ替わる**ので、
@@ -2894,6 +2922,10 @@ export default function FeedClient({
                   ⚠️ 投稿が `GUEST_PANEL_AFTER_POSTS` より少ないときは最後の投稿の後ろに出る。
                   ⚠️ `marginBottom` を 0 に潰す。パネル自身が 12 を持っており、
                      このリストは `gap: 10` なので、そのままだとここだけ行間が広くなる。 */}
+              {/* ★職歴の案内（スマホ。3件目の後ろ） */}
+              {!isDesktop && careerBox && range.includes(Math.min(CAREER_CARD_AFTER, streamPosts.length - 1)) && (
+                <div className="feed-insert" data-state="feed-career-card">{careerBox}</div>
+              )}
               {range.includes(guestPanelAt) && (
                 <GuestSignupPanel style={{ marginBottom: 0 }} />
               )}

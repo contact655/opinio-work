@@ -214,7 +214,10 @@ export async function loadFeedProps() {
     userIds.length > 0
       ? adminSupabase.from("ow_experiences")
           .select(`user_id, role_title, ${EXPERIENCE_COMPANY_COLS}`)
-          .in("user_id", userIds).eq("is_current", true)
+          .in("user_id", userIds)
+          /* ★在籍中の職歴が無い人は、いちばん新しい職歴の「会社名・役職」を出す（2026-12-01 / 柴さんの指示）。
+          在籍中を先、そのあとは入社の新しい順に並べ、人ごとに最初の1件を使う。職歴が無ければ行ごと出さない */
+          .order("is_current", { ascending: false }).order("started_at", { ascending: false, nullsFirst: false })
       : Promise.resolve({ data: null, error: null }),
     visibleIds.length > 0
       /* ★1,000 行ずつ最後まで（2026-10-19。人気の投稿が増えると「いいね」が黙って欠けた） */

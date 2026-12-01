@@ -36,9 +36,9 @@ test("基準の優先: 同じ職種・同じ経歴 → フォロー中・保存�
   assert.equal(r.length, 3);
   assert.deepEqual(r.slice(2).map((x) => x.userId), ["co"]);
   assert.deepEqual(new Set(r.slice(0, 2).map((x) => x.userId)), new Set(["role", "path"]));
-  assert.equal(r.find((x) => x.userId === "role").reason, "同じ職種・インサイドセールス");
-  assert.equal(r.find((x) => x.userId === "path").reason, "同じ経歴から転職・営業×IT・ソフトウェア");
-  assert.equal(r.find((x) => x.userId === "co").reason, "フォロー中の会社・サンプル社");
+  assert.equal(r.find((x) => x.userId === "role").reason, "あなたと同じインサイドセールスです");
+  assert.equal(r.find((x) => x.userId === "path").reason, "あなたと同じ経歴（営業×IT・ソフトウェア）から転職しました");
+  assert.equal(r.find((x) => x.userId === "co").reason, "フォロー中の会社で働いています");
 });
 
 test("3人まで。同じ基準の中は更新が新しい順", () => {
@@ -77,7 +77,18 @@ test("社名を伏せた職歴（nameIfShown が null）は、会社の基準に
 
 test("保存した募集の会社", () => {
   const r = pickUserSuggestions(base([person("s", { currentCompanies: [{ companyId: "c2", nameIfShown: "保存社" }] })], { savedJobCompanyIds: ["c2"] }));
-  assert.equal(r[0].reason, "保存した募集の会社・保存社");
+  assert.equal(r[0].reason, "保存した募集の会社で働いています");
+  assert.equal(r[0].companyName, "保存社");
+});
+
+test("肩書きに同じ会社名が出ていれば、理由の行は出さない", async () => {
+  const { suggestReasonLine } = await import("./suggest.ts");
+  const s = { reason: "保存した募集の会社で働いています", companyName: "保存社" };
+  assert.equal(suggestReasonLine(s, "営業・保存社"), null);
+  assert.equal(suggestReasonLine(s, "営業・別の会社"), "保存した募集の会社で働いています");
+  assert.equal(suggestReasonLine(s, null), "保存した募集の会社で働いています");
+  /* 会社が理由でないときは、肩書きに関係なく出す */
+  assert.equal(suggestReasonLine({ reason: "あなたと同じ営業です" }, "営業・保存社"), "あなたと同じ営業です");
 });
 
 test("同じ経歴は、職種の大分類と業界の大分類の両方が合うときだけ", () => {

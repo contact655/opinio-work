@@ -34,6 +34,8 @@ test("反応のまとめ", () => {
 
 test("初めに開くタブ", () => {
   assert.equal(initialFeedTab(1), "followed");
+  assert.equal(initialFeedTab(12), "followed");
+  assert.equal(initialFeedTab(undefined), "recommended");
   assert.equal(initialFeedTab(0), "recommended");
   assert.equal(initialFeedTab(null), "recommended");
 });

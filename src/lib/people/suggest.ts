@@ -51,8 +51,11 @@ export type SuggestInput = {
   limit?: number;
 };
 
-/** ★理由の文は「何が同じか」を先に置く（右の列は文字の幅が約80pxしかなく、後ろが省略されるため。2026-11-04 に実測） */
-export type UserSuggestion = { userId: string; kind: SuggestReasonKind; reason: string };
+/**
+ * ★理由は短い一文（2026-12-01 / 柴さんの指示。それまでの「保存した募集の会社・〇〇」の形はやめた）。画面では1行に収め、はみ出したら省略する。
+ *   companyName は会社が理由のとき（フォロー中の会社・保存した募集の会社）だけ入る。肩書きに同じ会社名が出ていれば理由の行を出さないために使う（suggestReasonLine）
+ */
+export type UserSuggestion = { userId: string; kind: SuggestReasonKind; reason: string; companyName?: string };
 
 const TIER: Record<SuggestReasonKind, number> = {
   same_role: 1, same_path: 1, followed_company: 2, saved_job_company: 2,
@@ -77,16 +80,16 @@ export function sameRole(a: string | null, b: string | null, parent: Record<stri
 
 function reasonOf(p: SuggestPerson, input: SuggestInput, followedCompanies: Set<string>, savedCompanies: Set<string>): UserSuggestion | null {
   if (input.myRole && sameRole(p.roleId, input.myRole.roleId, input.roleParent)) {
-    return { userId: p.id, kind: "same_role", reason: `同じ職種・${input.myRole.label}` };
+    return { userId: p.id, kind: "same_role", reason: `あなたと同じ${input.myRole.label}です` };
   }
   const start = input.myStart;
   if (start && p.pastSteps.some((s) => s.roleId && s.industryTopId === start.industryTopId && roleTop(s.roleId, input.roleParent) === start.roleTopId)) {
-    return { userId: p.id, kind: "same_path", reason: `同じ経歴から転職・${start.label}` };
+    return { userId: p.id, kind: "same_path", reason: `あなたと同じ経歴（${start.label}）から転職しました` };
   }
   const followed = p.currentCompanies.find((c) => c.nameIfShown && followedCompanies.has(c.companyId));
-  if (followed) return { userId: p.id, kind: "followed_company", reason: `フォロー中の会社・${followed.nameIfShown}` };
+  if (followed) return { userId: p.id, kind: "followed_company", reason: "フォロー中の会社で働いています", companyName: followed.nameIfShown! };
   const saved = p.currentCompanies.find((c) => c.nameIfShown && savedCompanies.has(c.companyId));
-  if (saved) return { userId: p.id, kind: "saved_job_company", reason: `保存した募集の会社・${saved.nameIfShown}` };
+  if (saved) return { userId: p.id, kind: "saved_job_company", reason: "保存した募集の会社で働いています", companyName: saved.nameIfShown! };
   return null;
 }
 
@@ -109,6 +112,14 @@ export function pickUserSuggestions(input: SuggestInput): UserSuggestion[] {
     || (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0)
     || (a.s.userId < b.s.userId ? -1 : 1));
   return scored.slice(0, limit).map((x) => x.s);
+}
+
+/**
+ * ★画面に出す理由の行（2026-12-01）。会社が理由で、肩書き（headline）にすでにその会社名が出ていれば null（行を出さない）
+ */
+export function suggestReasonLine(s: Pick<UserSuggestion, "reason" | "companyName">, headline: string | null | undefined): string | null {
+  if (s.companyName && headline && headline.includes(s.companyName)) return null;
+  return s.reason;
 }
 
 /** ×で外した日時が、いまも出さない期間の中か */
