@@ -373,6 +373,9 @@ function CharCountRing({ remaining, max }: { remaining: number; max: number }) {
    ⚠️ 外側の余白（16px）を打ち消すため、スマホでは margin で左右に広げている。外側の padding を変えたらここも合わせる */
 /* ⚠️ 本文の省略（.fpc-clamp）は line-clamp ではなく高さで切る。line-clamp はブラウザが自分で「…」を付け、
       「…続きを読む」と「…」が2つ並ぶため（2026-12-01）。1.5em は本文の行の高さ（PostCard の lineHeight）と同じにすること */
+/** ★投稿カードのアバター（人の写真・企業のロゴ・頭文字）の大きさ（2026-12-01 / 柴さんの指示で 40 → 48px） */
+const POST_AVATAR_SIZE = 48;
+
 const FEED_POST_CSS = `
   .feed-list { gap: 10px; }
   .fpc { padding: 18px 20px 6px; border: 1px solid var(--line); border-radius: 12px; }
@@ -1874,13 +1877,13 @@ function PostCard({
             <Link href={actorHref!} style={{ flexShrink: 0 }} aria-label={actor.name}>
               <CompanyLogoImg
                 logoUrl={actor.logoUrl} logoLetter={actor.logoLetter} logoGradient={actor.logoGradient}
-                name={actor.name} size={40} borderRadius={8}
+                name={actor.name} size={POST_AVATAR_SIZE} borderRadius={8}
               />
             </Link>
           ) : actor.kind === "system" ? (
             <div
               style={{
-                width: 40, height: 40, borderRadius: 8, flexShrink: 0,
+                width: POST_AVATAR_SIZE, height: POST_AVATAR_SIZE, borderRadius: 8, flexShrink: 0,
                 background: post.user.avatar_color ?? "linear-gradient(135deg, var(--royal), var(--accent))",
                 display: "flex", alignItems: "center", justifyContent: "center",
                 color: "#fff", fontFamily: "var(--font-inter), var(--font-noto)", fontWeight: 700, fontSize: 15,
@@ -1894,7 +1897,7 @@ function PostCard({
             </div>
           ) : (
             <Link href={`/u/${post.user.id}`} style={{ flexShrink: 0 }}>
-              <Avatar user={post.user} size={40} />
+              <Avatar user={post.user} size={POST_AVATAR_SIZE} />
             </Link>
           )}
           <div style={{ minWidth: 0, flex: 1 }}>
