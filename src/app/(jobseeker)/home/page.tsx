@@ -164,11 +164,12 @@ export default async function HomePage() {
   const pathsHasRows = !!paths?.start && !!paths.summary && paths.summary.company.length + paths.summary.role.length + paths.summary.industry.length > 0;
   const railAfterUsers = paths && pathsHasRows ? <PrevCareerSummary view={paths} variant="rail" /> : null;
   const railSuggestions = suggestions.length > 0 ? <SuggestedUsers users={suggestions} layout="rail" /> : null;
+  /* ⚠️ スマホの差し込みは FeedClient が白い全幅の帯（.feed-insert）で包む。ここで外側の余白を足さない（2026-12-01） */
   const mobileInserts = [
     { key: "home-for-you", after: HOME_MOBILE_FOR_YOU_AFTER, node: <ForYouSection {...forYouProps} compact={{ limit: HOME_FOR_YOU_LIMIT, moreHref: "/mypage/proposals", title: "あなたに合う会社", layout: "scroll" }} /> },
-    ...(hiringManagers.length > 0 ? [{ key: "home-hiring-managers", after: HOME_MOBILE_HIRING_AFTER, node: <div style={{ marginBottom: 16 }}><HiringManagersRail items={hiringManagers} /></div> }] : []),
+    ...(hiringManagers.length > 0 ? [{ key: "home-hiring-managers", after: HOME_MOBILE_HIRING_AFTER, node: <HiringManagersRail items={hiringManagers} /> }] : []),
     ...(suggestions.length > 0 ? [{ key: "home-user-suggest", after: HOME_MOBILE_SUGGEST_AFTER, node: <SuggestedUsers users={suggestions} layout="scroll" /> }] : []),
-    ...(paths && pathsHasRows ? [{ key: "home-paths", after: HOME_MOBILE_PATHS_AFTER, node: <div style={{ marginBottom: 16 }}><PrevCareerSummary view={paths} variant="home" /></div> }] : []),
+    ...(paths && pathsHasRows ? [{ key: "home-paths", after: HOME_MOBILE_PATHS_AFTER, node: <PrevCareerSummary view={paths} variant="home" /> }] : []),
   ];
 
   const initialFollowed = followedPage.ok ? { posts: followedPage.posts, nextCursor: followedPage.nextCursor, hasMore: followedPage.hasMore } : null;

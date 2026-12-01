@@ -7,7 +7,9 @@ import { Check } from "lucide-react";
 
 /** 理由の頭の印。★「✓」の文字をやめて線のチェックアイコン（2026-11-27 / 柴さんの指示） */
 export function ReasonCheck({ size = 13 }: { size?: number }) {
-  return <Check size={size} strokeWidth={2.5} aria-hidden style={{ flexShrink: 0, verticalAlign: "-2px", marginRight: 4 }} />;
+  /* ⚠️ display: inline-block を外さないこと。Tailwind の基本の CSS が svg を block にするので、1行の文の中で印だけ改行される
+        （2026-12-01 にホームの「あなたに合う会社」の横スクロールで、印が理由の上の行に1つだけ出ていた） */
+  return <Check size={size} strokeWidth={2.5} aria-hidden style={{ display: "inline-block", flexShrink: 0, verticalAlign: "-2px", marginRight: 4 }} />;
 }
 
 /** 理由（合っている点）の枠。緑は「プラスの一致」（ui-conventions の色の役割） */

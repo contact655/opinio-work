@@ -380,7 +380,9 @@ const FEED_POST_CSS = `
   .fpc-actions { display: flex; align-items: center; flex-wrap: nowrap; gap: 2px; border-top: 1px solid var(--line-soft, #f1f5f9); padding: 2px 0; margin: 0 -8px; }
   .fpc-act { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 4px; background: none; border: none;
     border-radius: 8px; cursor: pointer; font-family: var(--font-inter), var(--font-noto); font-size: 13px; font-weight: 600; white-space: nowrap; transition: background 0.15s;
-    color: var(--royal); }
+    color: var(--ink-soft); }
+  /* ★アクション欄はグレー。紺にするのは、いいね済みの状態だけ（2026-12-01 / 柴さんの判断）。紺は ほかに文中のリンク（…続きを読む・閉じる・募集を見る）だけに使う */
+  .fpc-act[aria-pressed=true] { color: var(--royal); font-weight: 800; }
   .fpc-act span { overflow: hidden; text-overflow: ellipsis; }
   .fpc-act:hover { background: var(--bg-tint); }
   .fpc-dm { flex: 1 1 0; min-width: 0; display: inline-flex; justify-content: center; }
@@ -400,6 +402,8 @@ const FEED_POST_CSS = `
     .feed-insert .ncc-row { padding: 2px 0 4px; scroll-padding-inline: 0; }
     .feed-insert .fy-scroll-wrap { margin: 0; }
     .feed-insert .sgu-wrap { margin: 0; }
+    .feed-insert .cms { border: none; border-radius: 0; padding: 0; background: transparent; }
+    .feed-insert .cms-title, .feed-insert .cms-sub { margin-left: 0; margin-right: 0; }
     .fpc-dm { display: none; }
     .feed-tabs { margin: -12px -16px 8px; background: #fff; }
   }
@@ -2342,7 +2346,6 @@ function PostCard({
           title={myUserId ? (post.liked_by_me ? `${reactionLabel}を取り消す` : reactionLabel) : `ログインして${reactionLabel}`}
           aria-pressed={post.liked_by_me}
           className="fpc-act"
-          style={{ fontWeight: post.liked_by_me ? 800 : 600 }}
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill={post.liked_by_me ? "currentColor" : "none"} stroke="currentColor" strokeWidth={post.liked_by_me ? 1.5 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
@@ -2355,7 +2358,6 @@ function PostCard({
           onClick={() => setShowComments((v) => !v)}
           aria-expanded={showComments}
           className="fpc-act"
-          style={{ fontWeight: showComments ? 800 : 600 }}
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
