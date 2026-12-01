@@ -368,10 +368,12 @@ function CharCountRing({ remaining, max }: { remaining: number; max: number }) {
    ⚠️ この style の中に不等号・山かっこ・アンパサンド・二重引用符を書かないこと（サーバーが置き換えて、ハイドレーションが食い違う。
       2026-12-01 に属性セレクタの二重引用符で実際に踏んだ）
    ⚠️ 外側の余白（16px）を打ち消すため、スマホでは margin で左右に広げている。外側の padding を変えたらここも合わせる */
+/* ⚠️ 本文の省略（.fpc-clamp）は line-clamp ではなく高さで切る。line-clamp はブラウザが自分で「…」を付け、
+      「…続きを読む」と「…」が2つ並ぶため（2026-12-01）。1.65em は本文の行の高さ（PostCard の lineHeight）と同じにすること */
 const FEED_POST_CSS = `
   .feed-list { gap: 10px; }
   .fpc { padding: 18px 20px 6px; border: 1px solid var(--line); border-radius: 12px; }
-  .fpc-clamp { display: -webkit-box; -webkit-line-clamp: ${POST_BODY_CLAMP_LINES}; -webkit-box-orient: vertical; overflow: hidden; }
+  .fpc-clamp { max-height: calc(1.65em * ${POST_BODY_CLAMP_LINES}); overflow: hidden; }
   .fpc-actions { display: flex; align-items: center; flex-wrap: nowrap; gap: 2px; border-top: 1px solid var(--line-soft, #f1f5f9); padding: 2px 0; margin: 0 -8px; }
   .fpc-act { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 4px; background: none; border: none;
     border-radius: 8px; cursor: pointer; font-family: var(--font-inter), var(--font-noto); font-size: 13px; font-weight: 600; white-space: nowrap; transition: background 0.15s; }
@@ -1724,6 +1726,18 @@ function PostCard({
     ro.observe(el);
     return () => ro.disconnect();
   }, [bodyText, bodyOpen]);
+  /* ★開く／閉じる。閉じたときに投稿の頭が画面の上に隠れていたら、頭まで戻す（長い本文を読み終えて閉じると、続きの投稿へ飛んで見えるため） */
+  const toggleBody = () => {
+    if (!bodyOpen) { setBodyOpen(true); return; }
+    setBodyOpen(false);
+    const card = bodyRef.current?.closest("[data-state=feed-post-card]") as HTMLElement | null;
+    if (card) {
+      requestAnimationFrame(() => {
+        const top = card.getBoundingClientRect().top;
+        if (top < 64) window.scrollBy({ top: top - 72, behavior: "auto" });
+      });
+    }
+  };
 
   /* ★アクション欄の上の反応のまとめ（2026-12-01）。いいねした人のアイコンを並べるのをやめ、1行の文にした */
   const summary = reactionSummary({ likeCount: post.like_count, firstLikerName: post.top_likers?.[0]?.name ?? null, commentCount, reactionLabel });
@@ -1966,27 +1980,46 @@ function PostCard({
 
       {/* 本文 */}
       {(career ? (!editingCareer && careerText.trim() !== "") : true) && (<>
+      {/* ★長い本文は5行で省略し、行の終わりに「…続きを読む」（LinkedIn の「…その他」と同じ置き方）。
+             開いたあとは「閉じる」か本文をもう一度押すと短い表示に戻る（2026-12-01 / 柴さんの指示）。
+          ⚠️ 本文を押して開閉するのは省略が要る長さのときだけ。文字を選んでいる最中（ドラッグ）は開閉しない */}
+      {/* ⚠️ display: flow-root で本文の下の余白を箱の中に収める（収めないと余白が外へ抜け、「…続きを読む」が1行上にずれる） */}
+      <div style={{ position: "relative", background: "inherit", display: "flow-root" }}>
       <p
         ref={bodyRef}
         className={bodyOpen ? undefined : "fpc-clamp"}
+        data-state={bodyOverflow ? (bodyOpen ? "post-body-open" : "post-body-clamped") : "post-body"}
+        onClick={bodyOverflow ? () => {
+          if (typeof window !== "undefined" && (window.getSelection()?.toString() ?? "") !== "") return;
+          toggleBody();
+        } : undefined}
         style={{
-          margin: bodyOverflow && !bodyOpen ? "0 0 2px" : "0 0 14px",
+          margin: bodyOverflow && bodyOpen ? "0 0 2px" : "0 0 14px",
           fontFamily: "var(--font-inter), var(--font-noto)",
           fontSize: 15,
           color: "var(--ink)",
           lineHeight: 1.65,
           whiteSpace: "pre-wrap",
           wordBreak: "break-word",
+          cursor: bodyOverflow ? "pointer" : undefined,
         }}
       >
         {career ? careerText : displayContent}
       </p>
       {bodyOverflow && !bodyOpen && (
-        <button type="button" data-action="post-read-more" onClick={() => setBodyOpen(true)} className="btn-fixed-size"
-          style={{ display: "block", marginLeft: "auto", marginBottom: 12, background: "none", border: "none", padding: "2px 0", minHeight: 0, cursor: "pointer", color: "var(--ink-soft)", fontSize: 14, fontWeight: 600, fontFamily: "var(--font-inter), var(--font-noto)" }}>
+        /* ⚠️ 最後の行の右端に重ねる。背景は親（カード）の色をそのまま受け取る（ホバーで色が変わっても合う） */
+        <button type="button" data-action="post-read-more" aria-expanded={false} onClick={toggleBody} className="btn-fixed-size"
+          style={{ position: "absolute", right: 0, bottom: 14, lineHeight: 1.65, fontSize: 15, background: "inherit", border: "none", padding: "0 0 0 6px", minHeight: 0, cursor: "pointer", color: "var(--ink-mute)", fontWeight: 600, fontFamily: "var(--font-inter), var(--font-noto)" }}>
           …続きを読む
         </button>
       )}
+      {bodyOverflow && bodyOpen && (
+        <button type="button" data-action="post-read-less" aria-expanded={true} onClick={toggleBody} className="btn-fixed-size"
+          style={{ display: "block", marginLeft: "auto", marginBottom: 12, background: "none", border: "none", padding: "2px 0", minHeight: 0, cursor: "pointer", color: "var(--ink-mute)", fontSize: 14, fontWeight: 600, fontFamily: "var(--font-inter), var(--font-noto)" }}>
+          閉じる
+        </button>
+      )}
+      </div>
       </>)}
 
       {/* システム投稿: リッチカード */}

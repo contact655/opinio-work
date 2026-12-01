@@ -1364,7 +1364,7 @@ select c.name, c.source,
 | 企業の一覧 | ナビから外した。`/jobs`・`/companies` の一番上の「募集／企業」の切り替え（スマホだけ）・引き出し・検索から行く。`/companies` ではナビの「募集」を選んだ状態にする | `JobsCompaniesSwitch` |
 | タブ | 「フォロー中／おすすめ」。フォロー中＝フォローしている人の投稿＋フォローしている企業の新着の募集（job_posted）だけ。差し込みは出さない。フォロー中に見せる投稿が1件以上あれば初めからフォロー中 | `lib/feed/postsQuery.ts` の `loadFollowedFeedPage`（/home と `GET /api/jobseeker/posts?tab=followed` が同じ関数） |
 | 企業の新規掲載 | **流れに個別に出さない**（人の投稿が少ないあいだも）。スマホは掲載から14日以内の会社だけ「今週OPINIOに掲載された会社」1枚、PC は右の列の箱 | `lib/feed/mobileFeed.ts`（`isRecentListing`） |
-| 投稿カード | 肩書きは「会社名・役職」1行（`authorByline`）／本文は5行で「…続きを読む」／反応は1行のまとめ（`reactionSummary`）／アクションは いいね・コメント・シェア の1行。スマホでは「メッセージ」を出さない（`.fpc-dm`）。スマホは画面幅いっぱい・枠なし | `FeedClient`（`FEED_POST_CSS`） |
+| 投稿カード | 肩書きは「会社名・役職」1行（`authorByline`）／本文は5行で切り、最後の行の右端に「…続きを読む」（LinkedIn の「…その他」と同じ）。開いたら「閉じる」か本文を押すと戻る。⚠️ 省略は高さで切る（line-clamp だと「…」が2つ並ぶ）／反応は1行のまとめ（`reactionSummary`）／アクションは いいね・コメント・シェア の1行。スマホでは「メッセージ」を出さない（`.fpc-dm`）。スマホは画面幅いっぱい・枠なし | `FeedClient`（`FEED_POST_CSS`） |
 | 職歴の案内 | スマホは1行（`CareerPromptBar`）。×の扱い（7日）は箱と同じ | `CareerPromptBox.tsx` |
 | あなたに合う会社 | スマホの横スクロールも右の列と同じ［保存］［話を聞く］（担当者がいない会社は［保存］だけ） | `ForYouSection` の `CompactItem` |
 
