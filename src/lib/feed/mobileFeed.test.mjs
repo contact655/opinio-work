@@ -1,0 +1,37 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { isRecentListing, authorByline, reactionSummary, initialFeedTab, RECENT_LISTING_DAYS } from "./mobileFeed.ts";
+
+const NOW = Date.parse("2026-12-01T00:00:00Z");
+
+test("掲載から14日以内だけ", () => {
+  assert.equal(RECENT_LISTING_DAYS, 14);
+  assert.equal(isRecentListing("2026-11-20T00:00:00Z", NOW), true);
+  assert.equal(isRecentListing("2026-11-17T00:00:00Z", NOW), true);
+  assert.equal(isRecentListing("2026-11-16T23:59:00Z", NOW), false);
+  assert.equal(isRecentListing("2026-06-04T00:00:00Z", NOW), false);
+  assert.equal(isRecentListing("壊れた値", NOW), false);
+});
+
+test("肩書きは 会社名・役職 の1行", () => {
+  assert.equal(authorByline("Salesforce", "法人営業"), "Salesforce・法人営業");
+  assert.equal(authorByline("Salesforce", null), "Salesforce");
+  assert.equal(authorByline(null, "法人営業"), "法人営業");
+  assert.equal(authorByline("  ", ""), null);
+  assert.equal(authorByline("Salesforce", "Salesforce 営業部"), "Salesforce 営業部");
+});
+
+test("反応のまとめ", () => {
+  assert.equal(reactionSummary({ likeCount: 0, firstLikerName: null, commentCount: 0 }), null);
+  assert.deepEqual(reactionSummary({ likeCount: 1, firstLikerName: "柴 久人", commentCount: 1 }), { likes: "柴 久人さんがいいね", comments: "コメント1件" });
+  assert.deepEqual(reactionSummary({ likeCount: 3, firstLikerName: "柴 久人", commentCount: 3 }), { likes: "柴 久人さんほか2人がいいね", comments: "コメント3件" });
+  assert.deepEqual(reactionSummary({ likeCount: 0, firstLikerName: null, commentCount: 2 }), { likes: null, comments: "コメント2件" });
+  assert.deepEqual(reactionSummary({ likeCount: 2, firstLikerName: "", commentCount: 0 }), { likes: "いいね 2件", comments: null });
+  assert.deepEqual(reactionSummary({ likeCount: 1, firstLikerName: "木村", commentCount: 0, reactionLabel: "おめでとう" }), { likes: "木村さんがおめでとう", comments: null });
+});
+
+test("初めに開くタブ", () => {
+  assert.equal(initialFeedTab(1), "followed");
+  assert.equal(initialFeedTab(0), "recommended");
+  assert.equal(initialFeedTab(null), "recommended");
+});

@@ -514,6 +514,14 @@ function CompactItem(props: {
         <div className="fy-c-decline">{props.declineUi}</div>
       ) : (
         <div className="fy-c-actions">
+          {/* ★ボタンは右の列（RailCompanyRow）と同じ［保存］［話を聞く］の順にそろえた（2026-12-01 / 柴さんの指示）。
+                 それまでは担当者の有無で「話を聞いてみたい」と「保存」が入れ替わり、横に並べると混在して見えた。
+                 「保存」はどの会社にも出し、担当者がいる会社にだけ「話を聞く」を足す（記録は従来どおり。新しい経路を作らない） */}
+          {!c.interested && (
+            <span data-state="for-you-save" className="fy-c-save">
+              <BookmarkButton targetType="company" targetId={c.id} label="保存" variant="inline" />
+            </span>
+          )}
           {c.interested ? (
             c.conversationId ? (
               <Link href={`/mypage/conversations/${c.conversationId}`} data-state="for-you-interested" className="fy-c-primary fy-c-done">
@@ -524,25 +532,16 @@ function CompactItem(props: {
             )
           ) : c.hasResponder ? (
             <button type="button" disabled={props.busy} onClick={props.onInterested} data-action="for-you-interested" className="fy-c-primary"
-              style={{ opacity: props.busy ? 0.6 : 1 }}>
-              話を聞いてみたい
+              title="話を聞いてみたい" style={{ opacity: props.busy ? 0.6 : 1 }}>
+              話を聞く
             </button>
-          ) : (
-            <span data-state="for-you-save" className="fy-c-save">
-              <BookmarkButton targetType="company" targetId={c.id} label="保存" variant="inline" />
-            </span>
-          )}
+          ) : null}
           <button type="button" onClick={props.onToggleMenu} aria-expanded={props.menuOpen} aria-label={`${c.name}のその他の操作`}
             data-action="for-you-menu" className="fy-c-more-btn btn-fixed-size">…</button>
         </div>
       )}
       {props.menuOpen && !props.declining && (
         <div role="group" aria-label="その他の操作" data-state="for-you-menu" className="fy-c-menu">
-          {c.hasResponder && !c.interested && (
-            <span data-state="for-you-menu-save" style={{ display: "block", padding: "4px 10px" }}>
-              <BookmarkButton targetType="company" targetId={c.id} label="保存" variant="inline" />
-            </span>
-          )}
           <button type="button" disabled={props.busy} onClick={props.onStartDecline} data-action="for-you-decline" style={menuBtn}>興味なし</button>
         </div>
       )}

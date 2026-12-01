@@ -91,3 +91,38 @@ export function CareerPromptBox({ onClose }: { onClose: () => void }) {
     </div>
   );
 }
+
+/* ★スマホの1行の案内（2026-12-01 / 柴さんの指示）。箱（RailBox）だと最初の画面の3分の1を使っていた。
+     文言・行き先・×で閉じたときの扱い（7日間出さない。useCareerPrompt）は箱と同じ */
+const BAR_STYLE: React.CSSProperties = {
+  position: "relative", display: "flex", alignItems: "center", gap: 8, minWidth: 0,
+  background: "#fff", border: "1px solid var(--line)", borderRadius: 10, padding: "8px 6px 8px 12px", marginBottom: 10,
+};
+const BAR_TEXT: React.CSSProperties = { flex: 1, minWidth: 0, fontSize: 13, fontWeight: 600, color: "var(--ink)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
+const BAR_LINK: React.CSSProperties = { flexShrink: 0, fontSize: 12.5, fontWeight: 700, color: "#fff", background: "var(--royal)", borderRadius: 999, padding: "6px 12px", textDecoration: "none", whiteSpace: "nowrap" };
+const BAR_CLOSE: React.CSSProperties = { flexShrink: 0, width: 28, height: 28, minHeight: 0, border: "none", background: "none", color: "var(--ink-soft)", fontSize: 18, lineHeight: 1, cursor: "pointer", borderRadius: 6 };
+
+export function CareerPromptBar({ onClose }: { onClose: () => void }) {
+  return (
+    <div style={BAR_STYLE} data-state="home-career-box">
+      <span style={BAR_TEXT}>{CAREER_BOX_TITLE}</span>
+      <Link href="/mypage?add=career" data-action="home-add-experience" style={BAR_LINK}>職歴を入れる</Link>
+      <button type="button" onClick={onClose} aria-label="閉じる（7日間表示しません）" data-action="home-career-banner-close" className="btn-fixed-size" style={BAR_CLOSE}>×</button>
+    </div>
+  );
+}
+
+export function CareerNudgeBar({ nudge, onClose }: { nudge: CareerNudge; onClose: () => void }) {
+  const title = careerNudgeTitle(nudge);
+  if (!title) return null;
+  /* ⚠️ 2つとも足りないときは、先に職歴（学歴は /mypage の同じ画面から足せる） */
+  const href = nudge.pastJob ? CAREER_NUDGE_PAST_HREF : CAREER_NUDGE_EDU_HREF;
+  const label = nudge.pastJob ? CAREER_NUDGE_PAST_LABEL : CAREER_NUDGE_EDU_LABEL;
+  return (
+    <div style={BAR_STYLE} data-state="home-career-nudge-box">
+      <span style={BAR_TEXT}>{title}</span>
+      <Link href={href} data-action={nudge.pastJob ? "home-add-past-experience" : "home-add-education"} style={BAR_LINK}>{label}</Link>
+      <button type="button" onClick={onClose} aria-label="閉じる（7日間表示しません）" data-action="home-career-nudge-close" className="btn-fixed-size" style={BAR_CLOSE}>×</button>
+    </div>
+  );
+}
