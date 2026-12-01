@@ -151,6 +151,11 @@ const TAB_STYLE: React.CSSProperties = {
  * ★タブバーを出さないページ。⚠️ 引き出し（JobseekerHeader）も同じ関数で「タブバーが出ているか」を判定する。
  *    条件を書き写さないこと（割れると、タブバーが無いのに引き出しの下が空く／あるのに隠れる）
  */
+/** ★ホームの上で投稿の画面を開く（読み直さない）。FeedClient の ComposeSheet が ?compose=1 を見て開く */
+export function openComposeInPlace(): void {
+  try { window.history.pushState(null, "", "/home?compose=1"); } catch { window.location.href = "/home?compose=1"; }
+}
+
 export function isBottomNavHiddenOn(pathname: string): boolean {
   return ["/biz", "/admin", "/auth", "/onboarding", "/profile"].some((p) => pathname.startsWith(p));
 }
@@ -238,6 +243,9 @@ export function MobileBottomNav() {
               key={tab.href}
               href={tab.href}
               data-state={tab === POST_TAB ? "bottom-nav-post" : undefined}
+              /* ★ホームにいるときは、ページを読み直さずに投稿の画面を開く（アドレスだけ ?compose=1 にする。
+                    Next 14.2 は pushState を useSearchParams に反映する）。ほかの画面からは普通に /home?compose=1 へ移る */
+              onClick={tab === POST_TAB ? (e) => { if (pathname === "/home") { e.preventDefault(); openComposeInPlace(); } } : undefined}
               style={{
                 flex: "1 1 0",
                 minWidth: 0,

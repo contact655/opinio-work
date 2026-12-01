@@ -62,3 +62,14 @@ export type FeedTab = "followed" | "recommended";
 export function initialFeedTab(followedPostCount: number | null | undefined): FeedTab {
   return (followedPostCount ?? 0) > 0 ? "followed" : "recommended";
 }
+
+/**
+ * ★投稿欄の書き出しの例（2026-12-01 / 柴さんの指示）。空の投稿欄だけだと何を書けばよいか分からないため。
+ *   押すと本文の先頭に入る（続きは本人が書く。そのまま送れる文にはしない）。
+ * ⚠️ 本文が空のときだけ出す。増やすときは2〜3個まで（並べすぎると選ぶのが手間になる）
+ */
+export const POST_STARTERS: readonly { label: string; text: string }[] = [
+  { label: "最近の仕事で学んだこと", text: "最近の仕事で学んだこと：\n" },
+  { label: "転職・異動して感じたこと", text: "転職（異動）して1か月たって感じたこと：\n" },
+  { label: "いま考えているキャリアのこと", text: "いま考えているキャリアのこと：\n" },
+];

@@ -28,7 +28,8 @@ import { NewCompaniesCarousel, NEW_COMPANIES_CSS, type NewCompanyItem } from "@/
 import { CareerMovesSection, CAREER_MOVES_CSS, moveLineText } from "@/components/people/CareerMovesSection";
 import { NewJobsCarousel, ArticlesBlock, FEED_BLOCKS_CSS, type FeedJobItem, type FeedArticleItem } from "@/components/feed/FeedSectionBlocks";
 import type { CareerMoveBlock } from "@/lib/feed/careerMoves";
-import { authorByline, reactionSummary, isRecentListing, initialFeedTab, POST_BODY_CLAMP_LINES, type FeedTab } from "@/lib/feed/mobileFeed";
+import { openComposeInPlace } from "@/components/jobseeker/MobileBottomNav";
+import { authorByline, reactionSummary, isRecentListing, initialFeedTab, POST_BODY_CLAMP_LINES, POST_STARTERS, type FeedTab } from "@/lib/feed/mobileFeed";
 
 // ─── 型定義 ──────────────────────────────────────────────────────────────────
 
@@ -393,6 +394,50 @@ const FEED_POST_CSS = `
 `;
 
 /**
+ * ★フィードの終わりの「次にできること」（2026-12-01 / 柴さんの指示）。
+ *   人の投稿がまだ少なく数件で読み終わるので、「すべての投稿を読み込みました」で行き止まりにしない。
+ *   出すもの: 近況を書く（投稿できる人だけ）／「◯◯から次に進んだ人」を見る（あるときだけ）／ユーザーを探してフォローする
+ *   フォロー中タブでは「おすすめの投稿を見る」も出す。
+ * ⚠️ 新しい記録や経路は作らない（どれも既にある画面へのリンク）
+ */
+function FeedEndCard({ canPost, careerMove, onShowRecommended }: {
+  canPost: boolean;
+  careerMove: CareerMoveBlock | null;
+  onShowRecommended: (() => void) | null;
+}) {
+  /* ⚠️ border を先に消してから borderTop を書く（逆にすると区切り線が消える） */
+  const row: React.CSSProperties = { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "11px 2px", border: "none", borderTop: "1px solid var(--line-soft, #f1f5f9)", textDecoration: "none", color: "var(--ink)", fontSize: 14, fontWeight: 600, background: "none", width: "100%", textAlign: "left", cursor: "pointer", fontFamily: "inherit", minHeight: 0 };
+  const arrow = <span aria-hidden style={{ color: "var(--ink-mute)", flexShrink: 0 }}>→</span>;
+  return (
+    <section data-state="feed-end" className="fpc" style={{ background: "#fff", marginTop: 10, paddingBottom: 8 }}>
+      <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "var(--ink)" }}>新しい投稿は以上です</h2>
+      <p style={{ margin: "4px 0 8px", fontSize: 12.5, color: "var(--ink-mute)" }}>次はこんなことができます</p>
+      <div style={{ display: "flex", flexDirection: "column" }}>
+        {canPost && (
+          <Link href="/home?compose=1" scroll={false} data-action="feed-end-compose" style={row}
+            onClick={(e) => { e.preventDefault(); openComposeInPlace(); }}>
+            <span>近況を書く</span>{arrow}
+          </Link>
+        )}
+        {careerMove && (
+          <Link href={careerMove.moreHref ?? "/people"} data-action="feed-end-career-moves" style={row}>
+            <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{careerMove.title}を見る</span>{arrow}
+          </Link>
+        )}
+        <Link href="/people" data-action="feed-end-people" style={row}>
+          <span>ユーザーを探してフォローする</span>{arrow}
+        </Link>
+        {onShowRecommended && (
+          <button type="button" onClick={onShowRecommended} data-action="feed-end-recommended" className="btn-fixed-size" style={row}>
+            <span>おすすめの投稿を見る</span>{arrow}
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/**
  * ★投稿の画面（2026-12-01）。下のナビの「投稿」（/home?compose=1）で開く。スマホでは下から全面に出す。
  * ⚠️ 中身はいつもの PostComposer（投稿の経路を増やさない）
  */
@@ -446,7 +491,20 @@ function PostComposer({
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [focused, setFocused] = useState(false);
+  /* ★書き出しの例を押したら、本文の先頭に入れて続きから書けるようにする（lib/feed/mobileFeed の POST_STARTERS） */
+  /* ⚠️ 書き出しだけ（続きを書いていない）では送れないようにする */
+  const onlyStarter = POST_STARTERS.some((st) => content.trim() === st.text.trim());
+  const applyStarter = (text: string) => {
+    setContent(text);
+    requestAnimationFrame(() => {
+      const el = textareaRef.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(text.length, text.length);
+    });
+  };
 
   // リンクプレビュー
   type OgpPreview = { linkUrl: string; linkTitle: string | null; linkImageUrl: string | null; linkDescription: string | null; linkDomain: string | null };
@@ -508,7 +566,7 @@ function PostComposer({
   };
 
   const handleSubmit = async () => {
-    if (!content.trim() || posting) return;
+    if (!content.trim() || onlyStarter || posting) return;
     setPosting(true);
     setError(null);
 
@@ -691,6 +749,7 @@ function PostComposer({
         />
         <div style={{ flex: 1 }}>
           <textarea
+            ref={textareaRef}
             value={content}
             onChange={handleContentChange}
             onFocus={() => setFocused(true)}
@@ -712,6 +771,18 @@ function PostComposer({
               minHeight: 80,
             }}
           />
+
+          {/* ★書き出しの例（2026-12-01 / 柴さんの指示）。本文が空のときだけ。押すと先頭に入り、続きは本人が書く */}
+          {content.trim() === "" && (
+            <div data-state="post-starters" style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 4 }}>
+              {POST_STARTERS.map((st) => (
+                <button key={st.label} type="button" data-action="post-starter" onClick={() => applyStarter(st.text)} className="btn-fixed-size"
+                  style={{ minHeight: 0, height: 30, padding: "0 12px", borderRadius: 999, border: "1px solid var(--line)", background: "#fff", color: "var(--ink-soft)", fontSize: 12.5, fontWeight: 600, cursor: "pointer", fontFamily: "var(--font-inter), var(--font-noto)", whiteSpace: "nowrap" }}>
+                  {st.label}
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* リンクプレビュー（OGP先読み） */}
           {ogpFetching && (
@@ -865,7 +936,7 @@ function PostComposer({
               {/* 投稿ボタン */}
               <button
                 onClick={handleSubmit}
-                disabled={!content.trim() || posting || uploading}
+                disabled={!content.trim() || onlyStarter || posting || uploading}
                 style={{
                   background: "var(--royal)",
                   color: "#fff",
@@ -876,11 +947,11 @@ function PostComposer({
                   fontWeight: 500,
                   fontSize: 14,
                   cursor:
-                    content.trim() && !posting && !uploading
+                    content.trim() && !onlyStarter && !posting && !uploading
                       ? "pointer"
                       : "not-allowed",
                   opacity:
-                    content.trim() && !posting && !uploading ? 1 : 0.4,
+                    content.trim() && !onlyStarter && !posting && !uploading ? 1 : 0.4,
                   transition: "opacity 0.2s",
                 }}
               >
@@ -2479,9 +2550,15 @@ export default function FeedClient({
     : nudgeVisible && careerNudge ? (isDesktop ? <CareerNudgeBox nudge={careerNudge} onClose={closeNudge} /> : <CareerNudgeBar nudge={careerNudge} onClose={closeNudge} />) : null;
   /* ★投稿の画面（2026-12-01）。下のナビの「投稿」は /home?compose=1 を開く。スマホでは上の投稿欄を出さず、ここから開く */
   const searchParams = useSearchParams();
-  const router = useRouter();
   const composeRequested = searchParams?.get("compose") === "1";
-  const closeCompose = useCallback(() => { router.replace("/home", { scroll: false }); }, [router]);
+  /* ★閉じるのはこの画面の中だけで済ませ、アドレスだけ書き換える（router.replace だとホームをサーバーから作り直して遅い。2026-12-01）。
+        Next 14.2 は history.replaceState を useSearchParams に反映するので、もう一度「投稿」を押せばまた開く */
+  const [composeOpen, setComposeOpen] = useState(composeRequested);
+  useEffect(() => { if (composeRequested) setComposeOpen(true); }, [composeRequested]);
+  const closeCompose = useCallback(() => {
+    setComposeOpen(false);
+    try { window.history.replaceState(null, "", "/home"); } catch { /* 書き換えられなくても画面は閉じる */ }
+  }, []);
 
   const activePosts = tab === "all" ? posts : (followedPosts ?? []);
   /* ★企業の新規掲載・募集の開始・記事の公開は、見出し付きの枠にまとめる（企業は 2026-10-19、募集と記事は 2026-10-20 / 柴さんの指示）。
@@ -2611,7 +2688,8 @@ export default function FeedClient({
     if (loadingMore || !hasMore || !cursor) return;
     setLoadingMore(true);
     try {
-      const res = await fetch(`/api/jobseeker/posts?limit=20&cursor=${encodeURIComponent(cursor)}`);
+      /* ★掲載案内は流れに出さないので続きからは除く（右の列・スマホの「今週OPINIOに掲載された会社」は1ページ目の分で作る） */
+      const res = await fetch(`/api/jobseeker/posts?limit=20&exclude=company_joined&cursor=${encodeURIComponent(cursor)}`);
       if (!res.ok) return;
       const { posts: more, nextCursor, hasMore: more_ } = await res.json() as { posts?: PostItem[]; nextCursor?: string | null; hasMore?: boolean };
       /* ⚠️ 見せる投稿が0件でも、読んだ行が上限まであれば続きはある（見せない投稿だけのページ） */
@@ -2678,7 +2756,7 @@ export default function FeedClient({
           onPostCreated={handlePostCreated}
         />
       )}
-      {myUserId && canPost && composeRequested && (
+      {myUserId && canPost && composeOpen && (
         <ComposeSheet onClose={closeCompose}>
           <PostComposer
             myUserId={myUserId}
@@ -2867,7 +2945,16 @@ export default function FeedClient({
         </div>
       )}
       {/* ★真ん中に1件以上出したときだけ（2026-10-28）。真ん中が空なのに「すべて読み込みました」と出すと「何も無い」と読まれる */}
-      {!showLoadMore && (streamPosts.length > 0) && (
+      {/* ★ログイン中は、読み終えたところに「次にできること」を出す（2026-12-01 / 柴さんの指示）。
+             人の投稿がまだ少なく、数件で終わってしまうため。行き止まりにしない */}
+      {!showLoadMore && (streamPosts.length > 0) && myUserId && (
+        <FeedEndCard
+          canPost={canPost}
+          careerMove={careerMoveBlocks[0] ?? null}
+          onShowRecommended={tab === "followed" ? () => { selectTab("recommended"); window.scrollTo({ top: 0, behavior: "auto" }); } : null}
+        />
+      )}
+      {!showLoadMore && (streamPosts.length > 0) && !myUserId && (
         <div style={{ textAlign: "center", padding: "16px 0 8px", color: "var(--ink-mute)", fontFamily: "var(--font-inter), var(--font-noto)", fontSize: 12, fontWeight: 500 }}>
           すべての投稿を読み込みました
         </div>

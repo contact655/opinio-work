@@ -1366,6 +1366,10 @@ select c.name, c.source,
 | 企業の新規掲載 | **流れに個別に出さない**（人の投稿が少ないあいだも）。スマホは掲載から14日以内の会社だけ「今週OPINIOに掲載された会社」1枚、PC は右の列の箱 | `lib/feed/mobileFeed.ts`（`isRecentListing`） |
 | 投稿カード | 肩書きは「会社名・役職」1行（`authorByline`）／本文は5行で切り、最後の行の右端に「…続きを読む」（LinkedIn の「…その他」と同じ）。開いたら「閉じる」か本文を押すと戻る。⚠️ 省略は高さで切る（line-clamp だと「…」が2つ並ぶ）／反応は1行のまとめ（`reactionSummary`）／アクションは いいね・コメント・シェア の1行。スマホでは「メッセージ」を出さない（`.fpc-dm`）。スマホは画面幅いっぱい・枠なし | `FeedClient`（`FEED_POST_CSS`） |
 | 職歴の案内 | スマホは1行（`CareerPromptBar`）。×の扱い（7日）は箱と同じ | `CareerPromptBox.tsx` |
+| フィードの終わり | ログイン中は「すべての投稿を読み込みました」の代わりに「次にできること」（近況を書く・「◯◯から次に進んだ人」・ユーザーを探す・フォロー中では「おすすめの投稿を見る」） | `FeedClient` の `FeedEndCard` |
+| 書き出しの例 | 投稿欄が空のとき3つ。押すと先頭に入る。書き出しだけでは送れない | `lib/feed/mobileFeed` の `POST_STARTERS` |
+| 続きの読み込み | 企業の掲載案内を除く（`GET /api/jobseeker/posts?exclude=company_joined`）。流れに出さないので、含めると空のページを何度も読む | `FeedClient` / API |
+| 投稿の画面の開閉 | ホームの上では読み直さない（`openComposeInPlace` の pushState・閉じるのは replaceState）。ほかの画面からは /home?compose=1 へ移る | `MobileBottomNav` |
 | あなたに合う会社 | スマホの横スクロールも右の列と同じ［保存］［話を聞く］（担当者がいない会社は［保存］だけ） | `ForYouSection` の `CompactItem` |
 
 ⚠️★**`FEED_POST_CSS` の中に二重引用符を書かないこと**（属性セレクタの `"true"` がサーバーで置き換わり、ハイドレーションが食い違った）。

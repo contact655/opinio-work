@@ -35,3 +35,12 @@ test("初めに開くタブ", () => {
   assert.equal(initialFeedTab(0), "recommended");
   assert.equal(initialFeedTab(null), "recommended");
 });
+
+test("書き出しの例は2〜3個で、空でない", async () => {
+  const { POST_STARTERS } = await import("./mobileFeed.ts");
+  assert.ok(POST_STARTERS.length >= 2 && POST_STARTERS.length <= 3);
+  for (const s of POST_STARTERS) {
+    assert.ok(s.label.trim().length > 0);
+    assert.ok(s.text.trim().length > 0);
+  }
+});

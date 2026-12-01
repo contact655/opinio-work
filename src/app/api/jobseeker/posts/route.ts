@@ -73,6 +73,9 @@ export async function GET(req: Request) {
 
   if (cursor) query = query.or(feedCursorOrFilter(cursor));
   if (userId) query = query.eq("user_id", userId);
+  /* ★ホームの続きの読み込みは企業の掲載案内を除く（2026-12-01）。掲載案内は流れに出さなくなったので、
+        含めると読み込んでも1件も増えないページが続き、終わりまで何度も読み込むことになっていた */
+  if (searchParams.get("exclude") === "company_joined") query = query.neq("post_type", "company_joined");
 
   const { data, error } = await query;
 
