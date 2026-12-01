@@ -59,8 +59,9 @@ export const metadata: Metadata = {
 };
 
 export default function JobseekerLayout({ children }: { children: React.ReactNode }) {
+  /* ★100dvh（2026-12-01）。100vh は iPhone の Safari でツールバーを含んだ高さになり、下のナビの位置とずれる */
   return (
-    <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+    <div style={{ display: "flex", flexDirection: "column", minHeight: "100dvh" }}>
       <Suspense fallback={null}><JobseekerHeader /></Suspense>
       <main id="main-content" style={{ flex: 1 }}>
         {children}

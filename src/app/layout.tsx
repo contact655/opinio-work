@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { interFontFamily, notoSerifJpFontFamily } from "@/fonts";
 import ServiceWorkerRegistration from "@/components/pwa/ServiceWorkerRegistration";
 import NextTopLoader from "nextjs-toploader";
@@ -35,6 +35,17 @@ const FONT_VARIABLES = {
  *    サブセット1個・33KB しか落ちず、ブランドの印象を担っている割に安い。
  *    数字・欧文の Inter も同じ理由で残す（1ファイル・48KB）。
  */
+
+/**
+ * ★viewport-fit=cover（2026-12-01 / 柴さんの指示）。指定しないと iPhone の Safari で env(safe-area-inset-*) が常に 0 になり、
+ *   下のナビ（MobileBottomNav）が安全領域ぶんの余白を持てない（ツールバーが引っ込んだとき、ナビの下に本文が見えていた）。
+ * ⚠️ width と initialScale は Next の既定と同じ値。ここで書いた値が既定を置き換えるので消さないこと
+ */
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://opinio.jp"),

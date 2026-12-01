@@ -476,7 +476,7 @@ function ComposeSheet({ onClose, children }: { onClose: () => void; children: Re
     <div role="dialog" aria-modal="true" aria-label="投稿する" data-state="compose-sheet"
       style={{ position: "fixed", inset: 0, zIndex: 300, background: "rgba(15,23,42,0.45)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div style={{ width: "100%", maxWidth: 640, maxHeight: "92vh", overflowY: "auto", background: "#fff", borderRadius: "16px 16px 0 0", padding: "12px 12px calc(12px + env(safe-area-inset-bottom))" }}>
+      <div style={{ width: "100%", maxWidth: 640, maxHeight: "92dvh", overflowY: "auto", background: "#fff", borderRadius: "16px 16px 0 0", padding: "12px 12px calc(12px + env(safe-area-inset-bottom))" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 4px 8px" }}>
           <span style={{ fontSize: 15, fontWeight: 700, color: "var(--ink)" }}>投稿する</span>
           <button type="button" onClick={onClose} aria-label="閉じる" className="btn-fixed-size"

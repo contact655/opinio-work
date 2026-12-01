@@ -572,7 +572,7 @@ export function JobseekerHeader() {
                 width: 460, maxWidth: "calc(100vw - 48px)",
                 background: "#fff", border: "1px solid var(--line)", borderRadius: 12,
                 boxShadow: "0 12px 32px rgba(0,0,0,0.12)",
-                maxHeight: "calc(100vh - 100px)", overflowY: "auto",
+                maxHeight: "calc(100dvh - 100px)", overflowY: "auto",
                 padding: "4px 16px 8px",
               }}>
                 <SearchSuggestPanel
