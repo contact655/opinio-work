@@ -238,7 +238,12 @@ function FollowBackButton({ userId, initialFollowing, onFollowed }: { userId: st
  * @param variant "tab" … スマホの下のナビ（MobileBottomNav）に置くとき（2026-12-01 / 柴さんの指示。ヘッダーのベルをここへ移した）。
  *   ボタンはタブの形（アイコン＋「通知」）、一覧はナビの上に出す。⚠️ 未読の取得と既読の付け方は "icon" と同じ（経路を増やさない）
  */
-export function NotificationBell({ compactPanel = false, variant = "icon", tabStyle }: { compactPanel?: boolean; variant?: "icon" | "tab"; tabStyle?: CSSProperties } = {}) {
+export function NotificationBell({ compactPanel = false, variant = "icon", tabStyle, size = 36 }: {
+  compactPanel?: boolean; variant?: "icon" | "tab"; tabStyle?: CSSProperties;
+  /** ボタンの大きさ（既定 36px）。★スマホのヘッダーでは 44（押せる範囲を 44px 四方にする。2026-12-01）。バッジはメッセージと同じ位置の計算 */
+  size?: number;
+} = {}) {
+  const badgeInset = Math.round((size - 36) / 2) + 4;
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -316,14 +321,16 @@ export function NotificationBell({ compactPanel = false, variant = "icon", tabSt
       <button
         type="button"
         onClick={handleOpen}
-        aria-label="通知"
+        aria-label={unreadCount > 0 ? `通知（未読${unreadCount}件）` : "通知"}
+        aria-expanded={open}
         style={{
           position: "relative",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          width: 36,
-          height: 36,
+          width: size,
+          height: size,
+          flexShrink: 0,
           borderRadius: "50%",
           border: "none",
           background: "transparent",
@@ -340,8 +347,8 @@ export function NotificationBell({ compactPanel = false, variant = "icon", tabSt
           <span
             style={{
               position: "absolute",
-              top: 4,
-              right: 4,
+              top: badgeInset,
+              right: badgeInset,
               minWidth: 16,
               height: 16,
               borderRadius: 100,

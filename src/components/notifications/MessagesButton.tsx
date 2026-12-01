@@ -30,7 +30,12 @@ import Link from "next/link";
  *    ⚠️ 0件のうちは押すと「まだ対話がありません」に着く。承知のうえで出している。
  *    ⚠️★**`unread > 0` を表示条件にしないこと。** 読み終えた会話へ戻れなくなる。
  */
-export function MessagesButton() {
+/**
+ * @param size ボタンの大きさ（既定 36px）。★スマホのヘッダーでは 44（押せる範囲を 44px 四方にする。2026-12-01）。
+ *   バッジの位置は大きさに合わせてずらし、アイコンの右上に来るようにする（ベルと同じ計算）
+ */
+export function MessagesButton({ size = 36 }: { size?: number } = {}) {
+  const badgeInset = Math.round((size - 36) / 2) + 4;
   const [unread, setUnread] = useState(0);
 
   const fetchUnread = useCallback(async () => {
@@ -64,8 +69,9 @@ export function MessagesButton() {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        width: 36,
-        height: 36,
+        width: size,
+        height: size,
+        flexShrink: 0,
         borderRadius: "50%",
         background: "transparent",
         color: "var(--ink-soft)",
@@ -81,8 +87,8 @@ export function MessagesButton() {
         <span
           style={{
             position: "absolute",
-            top: 4,
-            right: 4,
+            top: badgeInset,
+            right: badgeInset,
             minWidth: 16,
             height: 16,
             borderRadius: 100,

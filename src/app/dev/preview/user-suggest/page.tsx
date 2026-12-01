@@ -1,5 +1,5 @@
 import { SuggestedUsers } from "@/components/feed/SuggestedUsers";
-import type { UserSuggestionView } from "@/lib/people/suggestServer";
+import type { SavedCompanyGroupView, UserSuggestionView } from "@/lib/people/suggestServer";
 import { suggestReasonLine } from "@/lib/people/suggest";
 import { devOnly } from "../guard";
 import { Variant, PreviewHeader } from "../Variant";
@@ -22,6 +22,14 @@ const USERS: UserSuggestionView[] = [
   u(3, "鈴木 一郎", "エンジニア", { reason: "フォロー中の会社で働いています", companyName: "Ubie" }),
   u(4, "高橋 美咲", null, { reason: "あなたと同じ経歴（インサイドセールス×IT・ソフトウェア）から転職しました" }),
 ];
+/* ★保存した募集の会社ごとの「〇〇で働く人」（2026-12-01）。カードに理由の行は出さない（reason は null） */
+const g = (i: number, name: string, headline: string | null): UserSuggestionView => ({ ...u(i, name, headline, { reason: "" }), reason: null });
+const GROUPS: SavedCompanyGroupView[] = [
+  { companyId: "c1", companyName: "Salesforce", moreHref: "/companies/salesforce/people", users: [
+    g(11, "伊藤 健", "アカウントエグゼクティブ・Salesforce"), g(12, "中村 さくら", "カスタマーサクセス・Salesforce"), g(13, "小林 大輔", "ソリューションエンジニア・Salesforce"),
+  ] },
+  { companyId: "c2", companyName: "とても長い会社名のエンタープライズソリューションズジャパン", moreHref: null, users: [g(14, "加藤 翔", "営業")] },
+];
 
 export default function UserSuggestPreview() {
   devOnly();
@@ -30,14 +38,14 @@ export default function UserSuggestPreview() {
       <PreviewHeader title="おすすめのユーザー（ホーム）">
         理由は短い一文で1行に収め、はみ出したら「…」。会社が理由で、肩書きにその会社名が出ているときは理由の行を出しません。
       </PreviewHeader>
-      <Variant label="スマホ（横スクロールのカード）" note="2人目は肩書きに SmartHR があるので理由なし。4人目は長い理由が省略される">
+      <Variant label="スマホ（横スクロールのカード）" note="上から「Salesforceで働く人」（理由の行なし）・長い社名の会社（企業ページを開けないので「すべて見る」なし）・おすすめのユーザー。2人目は肩書きに SmartHR があるので理由なし。4人目は長い理由が省略される">
         <div style={{ maxWidth: 390, background: "#fff", padding: "12px 16px" }}>
-          <SuggestedUsers users={USERS} layout="scroll" />
+          <SuggestedUsers users={USERS} companyGroups={GROUPS} layout="scroll" />
         </div>
       </Variant>
       <Variant label="PC（右の列）">
         <div style={{ maxWidth: 320 }}>
-          <SuggestedUsers users={USERS} layout="rail" />
+          <SuggestedUsers users={USERS} companyGroups={GROUPS} layout="rail" />
         </div>
       </Variant>
     </div>

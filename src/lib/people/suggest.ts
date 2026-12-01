@@ -4,7 +4,8 @@
  *
  * 基準（上から優先）:
  *   1. 自分の現職（無ければ直近の職歴）と同じ職種の人 ／ 自分と同じ経歴（職種×業界の大分類）から次に進んだ人
- *   2. 自分がフォローしている会社・保存した募集の会社で、いま働いている人（社名を出してよい職歴だけ）
+ *   2. 自分がフォローしている会社で、いま働いている人（社名を出してよい職歴だけ）
+ *   ★保存した募集の会社で働く人は、会社ごとの「〇〇で働く人」に分けた（pickSavedCompanyGroups。2026-12-01）
  *   3. 「話を聞く」を受け付けている人（話せる量が「今は話せない」以外）
  * 除くもの: 自分・フォロー中の人・テストかどうかが自分と違う人・株式会社エージェントに在籍中の人・×で外した人（30日）
  *   （公開範囲が private の人・本人が登録していない人・システムの行は、材料を集める側で外してある）
@@ -15,10 +16,14 @@
  */
 
 export const USER_SUGGEST_LIMIT = 3;
+/** ★「〇〇で働く人」のまとまりの数（最近保存した順。2026-12-01 / 柴さんの指示） */
+export const SAVED_COMPANY_GROUP_LIMIT = 3;
+/** ★1つのまとまりに並べる人数（横スクロール） */
+export const SAVED_COMPANY_GROUP_USERS = 10;
 /** ×で外した人を出さない日数 */
 export const USER_SUGGEST_DISMISS_DAYS = 30;
 
-export type SuggestReasonKind = "same_role" | "same_path" | "followed_company" | "saved_job_company";
+export type SuggestReasonKind = "same_role" | "same_path" | "followed_company";
 
 export type SuggestPerson = {
   id: string;
@@ -45,6 +50,7 @@ export type SuggestInput = {
   roleParent: Record<string, string | null>;
   followedUserIds: readonly string[];
   followedCompanyIds: readonly string[];
+  /** ★最近保存した順（新しいものが先）。同じ会社は1回だけ */
   savedJobCompanyIds: readonly string[];
   dismissedUserIds: readonly string[];
   people: readonly SuggestPerson[];
@@ -58,7 +64,7 @@ export type SuggestInput = {
 export type UserSuggestion = { userId: string; kind: SuggestReasonKind; reason: string; companyName?: string };
 
 const TIER: Record<SuggestReasonKind, number> = {
-  same_role: 1, same_path: 1, followed_company: 2, saved_job_company: 2,
+  same_role: 1, same_path: 1, followed_company: 2,
 };
 
 export function roleTop(roleId: string, parent: Record<string, string | null>): string {
@@ -78,7 +84,7 @@ export function sameRole(a: string | null, b: string | null, parent: Record<stri
   return parent[a] === b || parent[b] === a;
 }
 
-function reasonOf(p: SuggestPerson, input: SuggestInput, followedCompanies: Set<string>, savedCompanies: Set<string>): UserSuggestion | null {
+function reasonOf(p: SuggestPerson, input: SuggestInput, followedCompanies: Set<string>): UserSuggestion | null {
   if (input.myRole && sameRole(p.roleId, input.myRole.roleId, input.roleParent)) {
     return { userId: p.id, kind: "same_role", reason: `あなたと同じ${input.myRole.label}です` };
   }
@@ -88,23 +94,61 @@ function reasonOf(p: SuggestPerson, input: SuggestInput, followedCompanies: Set<
   }
   const followed = p.currentCompanies.find((c) => c.nameIfShown && followedCompanies.has(c.companyId));
   if (followed) return { userId: p.id, kind: "followed_company", reason: "フォロー中の会社で働いています", companyName: followed.nameIfShown! };
-  const saved = p.currentCompanies.find((c) => c.nameIfShown && savedCompanies.has(c.companyId));
-  if (saved) return { userId: p.id, kind: "saved_job_company", reason: "保存した募集の会社で働いています", companyName: saved.nameIfShown! };
+  /* ★保存した募集の会社は「〇〇で働く人」として会社ごとにまとめる（pickSavedCompanyGroups）。ここでは理由にしない（2026-12-01） */
   return null;
 }
 
-export function pickUserSuggestions(input: SuggestInput): UserSuggestion[] {
+/** 選べる人か（自分・フォロー中・×で外した人・テストかどうかが違う人・個人カードに出さない会社の人を除く） */
+function eligible(p: SuggestPerson, input: SuggestInput, followedUsers: Set<string>, dismissed: Set<string>): boolean {
+  return p.id !== input.viewerId && !followedUsers.has(p.id) && !dismissed.has(p.id)
+    && p.isTest === input.viewerIsTest && !p.atExcludedCompany;
+}
+
+export type SavedCompanyGroup = { companyId: string; companyName: string; userIds: string[] };
+
+/**
+ * ★保存した募集の会社ごとの「〇〇で働く人」（2026-12-01 / 柴さんの指示）。最近保存した順に最大 SAVED_COMPANY_GROUP_LIMIT 社。
+ *   いまその会社で働いていて、社名を出してよい職歴の人だけ。人のいない会社は飛ばして次の会社を見る。
+ *   並びは更新の新しい順。⚠️ 見出しの社名は、その人たちの職歴に出している社名（nameIfShown）
+ */
+export function pickSavedCompanyGroups(input: SuggestInput): SavedCompanyGroup[] {
+  const followedUsers = new Set(input.followedUserIds);
+  const dismissed = new Set(input.dismissedUserIds);
+  const groups: SavedCompanyGroup[] = [];
+  const seenCompanies = new Set<string>();
+  for (const companyId of input.savedJobCompanyIds) {
+    if (groups.length >= SAVED_COMPANY_GROUP_LIMIT) break;
+    if (seenCompanies.has(companyId)) continue;
+    seenCompanies.add(companyId);
+    let companyName: string | null = null;
+    const members = input.people
+      .filter((p) => eligible(p, input, followedUsers, dismissed))
+      .flatMap((p) => {
+        const c = p.currentCompanies.find((x) => x.companyId === companyId && x.nameIfShown);
+        if (!c) return [];
+        companyName ??= c.nameIfShown;
+        return [{ id: p.id, updatedAt: p.updatedAt ?? "" }];
+      })
+      .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : a.id < b.id ? -1 : 1))
+      .slice(0, SAVED_COMPANY_GROUP_USERS);
+    if (members.length === 0 || !companyName) continue;
+    groups.push({ companyId, companyName, userIds: members.map((m) => m.id) });
+  }
+  return groups;
+}
+
+/**
+ * @param excludeUserIds ★「〇〇で働く人」に出した人。同じ人を2か所に出さない
+ */
+export function pickUserSuggestions(input: SuggestInput, excludeUserIds: ReadonlySet<string> = new Set()): UserSuggestion[] {
   const limit = input.limit ?? USER_SUGGEST_LIMIT;
   const followedUsers = new Set(input.followedUserIds);
   const dismissed = new Set(input.dismissedUserIds);
   const followedCompanies = new Set(input.followedCompanyIds);
-  const savedCompanies = new Set(input.savedJobCompanyIds);
   const scored: { s: UserSuggestion; updatedAt: string }[] = [];
   for (const p of input.people) {
-    if (p.id === input.viewerId || followedUsers.has(p.id) || dismissed.has(p.id)) continue;
-    if (p.isTest !== input.viewerIsTest) continue;
-    if (p.atExcludedCompany) continue;
-    const s = reasonOf(p, input, followedCompanies, savedCompanies);
+    if (!eligible(p, input, followedUsers, dismissed) || excludeUserIds.has(p.id)) continue;
+    const s = reasonOf(p, input, followedCompanies);
     if (s) scored.push({ s, updatedAt: p.updatedAt ?? "" });
   }
   scored.sort((a, b) =>
