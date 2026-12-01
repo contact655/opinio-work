@@ -83,7 +83,7 @@ export function PrevCareerSummary({ view, variant = "people" }: {
       style={variant === "home" ? undefined
         : variant === "rail" ? { marginBottom: 16, padding: 16, border: "1px solid var(--line)", borderRadius: 14, background: "#fff", minWidth: 0 }
         : { marginBottom: 20, padding: 20, border: "1px solid var(--line)", borderRadius: 12, background: "#fff", minWidth: 0 }}>
-      <h2 style={{ fontSize: variant === "home" ? 17 : variant === "rail" ? 14 : 16, fontWeight: 800, margin: "0 0 4px", color: "var(--ink)", lineHeight: 1.5 }}>
+      <h2 style={{ fontSize: variant === "home" ? 15 : variant === "rail" ? 14 : 16, fontWeight: variant === "home" ? 700 : 800, margin: "0 0 4px", color: "var(--ink)", lineHeight: 1.5 }}>
         {homeLike ? "あなたと同じ経歴の人の行き先" : `「${prevCareerText(start)}」から次に進んだ人`}
       </h2>
       {homeLike && (

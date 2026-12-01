@@ -372,17 +372,22 @@ function CharCountRing({ remaining, max }: { remaining: number; max: number }) {
       2026-12-01 に属性セレクタの二重引用符で実際に踏んだ）
    ⚠️ 外側の余白（16px）を打ち消すため、スマホでは margin で左右に広げている。外側の padding を変えたらここも合わせる */
 /* ⚠️ 本文の省略（.fpc-clamp）は line-clamp ではなく高さで切る。line-clamp はブラウザが自分で「…」を付け、
-      「…続きを読む」と「…」が2つ並ぶため（2026-12-01）。1.6em は本文の行の高さ（PostCard の lineHeight）と同じにすること */
+      「…続きを読む」と「…」が2つ並ぶため（2026-12-01）。1.5em は本文の行の高さ（PostCard の lineHeight）と同じにすること */
+/** ★投稿カードのアバター（人の写真・企業のロゴ・頭文字）の大きさ（2026-12-01 / 柴さんの指示で 40 → 48px） */
+const POST_AVATAR_SIZE = 48;
+
 const FEED_POST_CSS = `
   .feed-list { gap: 10px; }
   .fpc { padding: 18px 20px 6px; border: 1px solid var(--line); border-radius: 12px; }
-  .fpc-clamp { max-height: calc(1.6em * ${POST_BODY_CLAMP_LINES}); overflow: hidden; }
+  .fpc-clamp { max-height: calc(1.5em * ${POST_BODY_CLAMP_LINES}); overflow: hidden; }
   .fpc-actions { display: flex; align-items: center; flex-wrap: nowrap; gap: 2px; border-top: 1px solid var(--line-soft, #f1f5f9); padding: 2px 0; margin: 0 -8px; }
   .fpc-act { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 4px; background: none; border: none;
-    border-radius: 8px; cursor: pointer; font-family: var(--font-inter), var(--font-noto); font-size: 13px; font-weight: 600; white-space: nowrap; transition: background 0.15s;
-    color: var(--ink-soft); }
-  /* ★アクション欄はグレー。紺にするのは、いいね済みの状態だけ（2026-12-01 / 柴さんの判断）。紺は ほかに文中のリンク（…続きを読む・閉じる・募集を見る）だけに使う */
-  .fpc-act[aria-pressed=true] { color: var(--royal); font-weight: 800; }
+    border-radius: 8px; cursor: pointer; font-family: var(--font-inter), var(--font-noto); font-size: 13px; font-weight: 500; white-space: nowrap; transition: background 0.15s;
+    color: var(--ink-mute); }
+  .fpc-act svg { width: 20px; height: 20px; flex-shrink: 0; }
+  /* ★アクション欄はグレー（アイコン20px・ラベル13px/500）。色を付けるのは、いいね済みの状態だけ（2026-12-01 / 柴さんの判断）。
+       いいね済みはアクセントの色＋ハートの塗りつぶしで示し、太字にはしない（2026-12-01 / 柴さんの指示。紺の太字は目立ちすぎた） */
+  .fpc-act[aria-pressed=true] { color: var(--accent); }
   .fpc-act span { overflow: hidden; text-overflow: ellipsis; }
   .fpc-act:hover { background: var(--bg-tint); }
   .fpc-dm { flex: 1 1 0; min-width: 0; display: inline-flex; justify-content: center; }
@@ -397,6 +402,8 @@ const FEED_POST_CSS = `
     .feed-list { gap: 8px; margin: 0 -16px; background: var(--line); }
     .fpc { margin: 0; padding: 12px 16px 4px; border: none; border-radius: 0; }
     .feed-insert { background: #fff; padding: 12px 16px; min-width: 0; }
+    /* ★中身が空の差し込み（あなたに合う会社が0社など）は帯ごと出さない（2026-12-01。それまで空の白い帯が24px出ていた）。⚠️ この CSS に不等号と二重引用符を書かない */
+    .feed-insert:has(.feed-insert-body:empty) { display: none; }
     .feed-insert .ncc { border: none; border-radius: 0; padding: 0; background: transparent; }
     .feed-insert .ncc-head { padding: 0 0 10px; }
     .feed-insert .ncc-row { padding: 2px 0 4px; scroll-padding-inline: 0; }
@@ -469,7 +476,7 @@ function ComposeSheet({ onClose, children }: { onClose: () => void; children: Re
     <div role="dialog" aria-modal="true" aria-label="投稿する" data-state="compose-sheet"
       style={{ position: "fixed", inset: 0, zIndex: 300, background: "rgba(15,23,42,0.45)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div style={{ width: "100%", maxWidth: 640, maxHeight: "92vh", overflowY: "auto", background: "#fff", borderRadius: "16px 16px 0 0", padding: "12px 12px calc(12px + env(safe-area-inset-bottom))" }}>
+      <div style={{ width: "100%", maxWidth: 640, maxHeight: "92dvh", overflowY: "auto", background: "#fff", borderRadius: "16px 16px 0 0", padding: "12px 12px calc(12px + env(safe-area-inset-bottom))" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 4px 8px" }}>
           <span style={{ fontSize: 15, fontWeight: 700, color: "var(--ink)" }}>投稿する</span>
           <button type="button" onClick={onClose} aria-label="閉じる" className="btn-fixed-size"
@@ -1628,7 +1635,7 @@ function FeedJobBox({ job }: { job: NonNullable<RefJob>; company?: RefCompany | 
           {/* ★会社ロゴは出さない（2026-12-01 / 柴さんの指示）。カードの見出しに会社のロゴと名前が既に出ているため */}
           <div style={{ flex: 1, minWidth: 0 }}>
             {/* ★募集名は2行まで（それ以上は省略。2026-12-01） */}
-            <div style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontWeight: 700, fontSize: 14, lineHeight: 1.45, color: "var(--ink)", overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflowWrap: "anywhere" }}>
+            <div style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontWeight: 500, fontSize: 14, lineHeight: 1.45, color: "var(--ink)", overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflowWrap: "anywhere" }}>
               {job.title}
             </div>
             {(() => {
@@ -1645,7 +1652,7 @@ function FeedJobBox({ job }: { job: NonNullable<RefJob>; company?: RefCompany | 
               );
             })()}
           </div>
-          <div style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontSize: 12, color: "var(--royal)", fontWeight: 700, flexShrink: 0 }}>
+          <div style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontSize: 12, color: "var(--royal)", fontWeight: 500, flexShrink: 0 }}>
             募集を見る →
           </div>
         </Link>
@@ -1811,7 +1818,7 @@ function PostCard({
   };
 
   /* ★アクション欄の上の反応のまとめ（2026-12-01）。いいねした人のアイコンを並べるのをやめ、1行の文にした */
-  const summary = reactionSummary({ likeCount: post.like_count, firstLikerName: post.top_likers?.[0]?.name ?? null, commentCount, reactionLabel });
+  const summary = reactionSummary({ likeCount: post.like_count, commentCount, reactionLabel });
 
   const handleShare = async () => {
     /* ⚠️ **投稿のパーマリンクをコピーする。** 2026-08-13 まで
@@ -1863,7 +1870,7 @@ function PostCard({
           display: "flex",
           alignItems: "flex-start",
           justifyContent: "space-between",
-          marginBottom: 10,
+          marginBottom: 8,
         }}
       >
         <div style={{ display: "flex", gap: 12, alignItems: "flex-start", minWidth: 0, flex: 1 }}>
@@ -1872,13 +1879,13 @@ function PostCard({
             <Link href={actorHref!} style={{ flexShrink: 0 }} aria-label={actor.name}>
               <CompanyLogoImg
                 logoUrl={actor.logoUrl} logoLetter={actor.logoLetter} logoGradient={actor.logoGradient}
-                name={actor.name} size={40} borderRadius={8}
+                name={actor.name} size={POST_AVATAR_SIZE} borderRadius={8}
               />
             </Link>
           ) : actor.kind === "system" ? (
             <div
               style={{
-                width: 40, height: 40, borderRadius: 8, flexShrink: 0,
+                width: POST_AVATAR_SIZE, height: POST_AVATAR_SIZE, borderRadius: 8, flexShrink: 0,
                 background: post.user.avatar_color ?? "linear-gradient(135deg, var(--royal), var(--accent))",
                 display: "flex", alignItems: "center", justifyContent: "center",
                 color: "#fff", fontFamily: "var(--font-inter), var(--font-noto)", fontWeight: 700, fontSize: 15,
@@ -1892,7 +1899,7 @@ function PostCard({
             </div>
           ) : (
             <Link href={`/u/${post.user.id}`} style={{ flexShrink: 0 }}>
-              <Avatar user={post.user} size={40} />
+              <Avatar user={post.user} size={POST_AVATAR_SIZE} />
             </Link>
           )}
           <div style={{ minWidth: 0, flex: 1 }}>
@@ -1901,18 +1908,18 @@ function PostCard({
               {actor.kind === "company" ? (
                 <Link
                   href={actorHref!}
-                  style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontWeight: 700, fontSize: 15, color: "var(--ink)", textDecoration: "none" }}
+                  style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontWeight: 600, fontSize: 15, color: "var(--ink)", textDecoration: "none" }}
                 >
                   {actor.name}
                 </Link>
               ) : actor.kind === "system" ? (
-                <span style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontWeight: 700, fontSize: 15, color: "var(--royal)" }}>
+                <span style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontWeight: 600, fontSize: 15, color: "var(--royal)" }}>
                   {post.user.name}
                 </span>
               ) : (
                 <Link
                   href={`/u/${post.user.id}`}
-                  style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontWeight: 700, fontSize: 15, color: "var(--ink)", textDecoration: "none" }}
+                  style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontWeight: 600, fontSize: 15, color: "var(--ink)", textDecoration: "none" }}
                 >
                   {post.user.name}
                 </Link>
@@ -1920,7 +1927,7 @@ function PostCard({
               {/* バッジ。企業が主体のときもシステム名義のときも「企業」のまま */}
               {/* ★種別の印（新規掲載など）があるときは「企業」を出さない（2026-10-19）。バッジが2つ並ぶと名前の行が折り返していた */}
               {(actor.kind === "company" || actor.kind === "system") && !POST_TYPE_BADGE[post.post_type] && (
-                <span style={{ fontSize: 12, fontFamily: "var(--font-inter), var(--font-noto)", fontWeight: 700, color: "var(--royal)", background: "var(--royal-50)", border: "1px solid var(--royal-100)", borderRadius: 4, padding: "1px 5px", letterSpacing: "0.03em" }}>
+                <span style={{ fontSize: 12, fontFamily: "var(--font-inter), var(--font-noto)", fontWeight: 500, color: "var(--royal)", background: "var(--royal-50)", border: "1px solid var(--royal-100)", borderRadius: 4, padding: "1px 5px", letterSpacing: "0.03em" }}>
                   企業
                 </span>
               )}
@@ -1938,7 +1945,7 @@ function PostCard({
             {/* ★肩書きは「会社名・役職」の1行（2026-12-01 / 柴さんの指示）。長ければ末尾を省略する。
                    それまでは役職（role_title。部署や職種が入る）だけで、会社名が出ていなかった。判定は lib/feed/mobileFeed の authorByline */}
             {actor.kind === "user" && byline && (
-              <div data-state="post-byline" title={byline} style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontSize: 13, color: "var(--ink-soft)", marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <div data-state="post-byline" title={byline} style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontSize: 13, fontWeight: 400, color: "var(--ink-mute)", marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {byline}
               </div>
             )}
@@ -1946,10 +1953,10 @@ function PostCard({
                    ⚠️ 種別は色の文字だけ（枠付きのバッジにしない）。名前の行を折り返させないため */}
             <div data-state="post-subline" style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontSize: 12, color: "var(--ink-mute)", marginTop: 2, display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
               {POST_TYPE_BADGE[post.post_type] && (
-                <span style={{ fontWeight: 700, color: POST_TYPE_BADGE[post.post_type]!.color }}>{POST_TYPE_BADGE[post.post_type]!.label}</span>
+                <span style={{ fontWeight: 500, color: POST_TYPE_BADGE[post.post_type]!.color }}>{POST_TYPE_BADGE[post.post_type]!.label}</span>
               )}
               {POST_TYPE_BADGE[post.post_type] && <span aria-hidden>·</span>}
-              <span style={{ fontWeight: 500 }}>{relativeTime(post.created_at)}</span>
+              <span style={{ fontWeight: 400 }}>{relativeTime(post.created_at)}</span>
             </div>
           </div>
         </div>
@@ -2065,11 +2072,12 @@ function PostCard({
           toggleBody();
         } : undefined}
         style={{
-          margin: bodyOverflow && bodyOpen ? "0 0 2px" : "0 0 14px",
+          margin: bodyOverflow && bodyOpen ? "0 0 2px" : "0 0 10px",
           fontFamily: "var(--font-inter), var(--font-noto)",
           fontSize: 15,
+          fontWeight: 400,
           color: "var(--ink)",
-          lineHeight: 1.6,
+          lineHeight: 1.5,
           whiteSpace: "pre-wrap",
           wordBreak: "break-word",
           cursor: bodyOverflow ? "pointer" : undefined,
@@ -2080,7 +2088,7 @@ function PostCard({
       {bodyOverflow && !bodyOpen && (
         /* ⚠️ 最後の行の右端に重ねる。背景は親（カード）の色をそのまま受け取る（ホバーで色が変わっても合う） */
         <button type="button" data-action="post-read-more" aria-expanded={false} onClick={toggleBody} className="btn-fixed-size"
-          style={{ position: "absolute", right: 0, bottom: 14, lineHeight: 1.6, fontSize: 15, background: "inherit", border: "none", padding: "0 0 0 6px", minHeight: 0, cursor: "pointer", color: "var(--royal)", fontWeight: 600, fontFamily: "var(--font-inter), var(--font-noto)" }}>
+          style={{ position: "absolute", right: 0, bottom: 10, lineHeight: 1.5, fontSize: 15, background: "inherit", border: "none", padding: "0 0 0 6px", minHeight: 0, cursor: "pointer", color: "var(--royal)", fontWeight: 600, fontFamily: "var(--font-inter), var(--font-noto)" }}>
           …続きを読む
         </button>
       )}
@@ -2214,7 +2222,7 @@ function PostCard({
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{
                 fontFamily: "var(--font-inter), var(--font-noto)",
-                fontWeight: 700, fontSize: 14, color: "var(--ink)", lineHeight: 1.5,
+                fontWeight: 500, fontSize: 14, color: "var(--ink)", lineHeight: 1.5,
                 display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical",
                 overflow: "hidden",
               }}>
@@ -2243,7 +2251,7 @@ function PostCard({
             {/* ★絵文字をやめて線のアイコン（2026-11-27） */}
             <CalendarDays size={18} strokeWidth={1.75} color="var(--ink-mute)" aria-hidden style={{ flexShrink: 0, marginTop: 1 }} />
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontWeight: 700, fontSize: 14, color: "var(--purple)" }}>
+              <div style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontWeight: 500, fontSize: 14, color: "var(--purple)" }}>
                 {post.event_title}
               </div>
               {post.event_starts_at && (
@@ -2310,15 +2318,15 @@ function PostCard({
           ⚠️ user_post / mentor_post では**現状のまま残す**。人の投稿には
              いいねもコメントも意味がある。押す先が人になったらこの行は戻る。 */}
       {summary && (
-        /* ★反応のまとめ（1行）。「柴 久人さんがいいね・コメント1件」。押すといいねした人／コメントが開く */
-        <div data-state="post-reaction-summary" style={{ display: "flex", alignItems: "center", gap: 4, minWidth: 0, fontFamily: "var(--font-inter), var(--font-noto)", fontSize: 12, color: "var(--ink-mute)", padding: "2px 0 8px" }}>
+        /* ★反応のまとめ（1行）。「♡ 3 ・ コメント1件」。名前は出さない（2026-12-01）。押すといいねした人／コメントが開く */
+        <div data-state="post-reaction-summary" style={{ display: "flex", alignItems: "center", gap: 4, minWidth: 0, fontFamily: "var(--font-inter), var(--font-noto)", fontSize: 12, color: "var(--ink-mute)", padding: "0 0 6px" }}>
           {summary.likes && (
             <button type="button" data-action="open-likers" onClick={() => setShowLikers(true)} className="btn-fixed-size"
               style={{ minWidth: 0, minHeight: 0, padding: 0, background: "none", border: "none", cursor: "pointer", color: "inherit", fontSize: "inherit", fontFamily: "inherit", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textAlign: "left" }}>
               {summary.likes}
             </button>
           )}
-          {summary.likes && summary.comments && <span aria-hidden style={{ flexShrink: 0 }}>・</span>}
+          {summary.likes && summary.comments && <span aria-hidden style={{ flexShrink: 0, margin: "0 2px" }}>・</span>}
           {summary.comments && (
             <button type="button" data-action="toggle-comments-summary" onClick={() => setShowComments((v) => !v)} className="btn-fixed-size"
               style={{ flexShrink: 0, minHeight: 0, padding: 0, background: "none", border: "none", cursor: "pointer", color: "inherit", fontSize: "inherit", fontFamily: "inherit", whiteSpace: "nowrap" }}>
@@ -2582,7 +2590,8 @@ export default function FeedClient({
     inserts.push({ after: slot(1), node: <NewJobsCarousel key="new-jobs" items={newJobs} totalCount={newJobs.length} moreHref="/jobs" /> });
   }
   if (!isDesktop && showInserts) {
-    careerMoveBlocks.forEach((b, bi) => inserts.push({ after: bi === 0 ? slot(2) : slot(4), node: (
+    /* ★同じ形の差し込みは1画面に1回（2026-12-01 / 柴さんの指示）。「◯◯から次に進んだ人」はスマホでは1つ目だけ */
+    careerMoveBlocks.slice(0, 1).forEach((b, bi) => inserts.push({ after: bi === 0 ? slot(2) : slot(4), node: (
       <CareerMovesSection key={`moves-${b.key}`} title={b.title} sub={b.sub} people={b.people} hideFrom={b.hideFrom} moreHref={b.moreHref ?? undefined}
         renderAction={(p) => <DMButton targetUserId={p.id} targetName={p.name} variant="card" label="メッセージ" aboutCompanyId={p.aboutCompanyId} />} />
     ) }));
@@ -2603,10 +2612,13 @@ export default function FeedClient({
   if (!isDesktop && showInserts && mobileInserts) {
     const seenKeys = new Set<string>();
     const uniq = mobileInserts.filter((m) => (seenKeys.has(m.key) ? false : (seenKeys.add(m.key), true)));
-    for (const m of [...uniq].reverse()) inserts.unshift({ after: m.after, node: <div key={m.key}>{m.node}</div> });
+    for (const m of [...uniq].reverse()) inserts.unshift({ after: m.after, node: <div key={m.key} className="feed-insert-body">{m.node}</div> });
   }
   /* ⚠️ 投稿が足りないときに後ろへまとめる分は、after の小さい順（＝上の並び）に出す */
   inserts.sort((a, b) => a.after - b.after);
+  /* ★差し込みは投稿5件ごとに1つまで（2026-12-01 / 柴さんの指示）。上の並び順はそのままに、5・10・15…件目の後ろへ詰め直す。
+        それまでは /home の差し込み（2〜5件目の後ろ）が続けて入り、投稿のあいだに脇役が4つ並んでいた */
+  inserts.forEach((x, k) => { x.after = slot(k); });
   /* ★差し込みは白い全幅の帯（.feed-insert）で包む（スマホの基準。2026-12-01） */
   const insertsAfter = (i: number) => inserts.filter((x) => x.after === i).map((x, k) => <div className="feed-insert" key={`ins-${i}-${k}`}>{x.node}</div>);
   /* ★同じ会社の「新着の募集」が続いたら1つにまとめる（2026-11-25 / 柴さんの指示）。
@@ -2626,7 +2638,9 @@ export default function FeedClient({
       streamGroups.push({ start: i, end: i, posts: [p] });
     }
   });
-  const leftoverInserts = inserts.filter((x) => x.after >= streamPosts.length).map((x, k) => <div className="feed-insert" key={`ins-left-${k}`}>{x.node}</div>);
+  /* ★投稿が足りずに入らなかった差し込みは、最後まで読み込んだときだけ、1つだけ末尾に出す（2026-12-01）。
+        まとめて出すと「5件ごとに1つまで」が末尾で崩れるため。続きを読み込めば、残りは本来の位置に入る */
+  const leftoverInserts = hasMore ? [] : inserts.filter((x) => x.after >= streamPosts.length).slice(0, 1).map((x, k) => <div className="feed-insert" key={`ins-left-${k}`}>{x.node}</div>);
 
   const handlePostCreated = useCallback((newPost: PostItem) => {
     setPosts((prev) => [newPost, ...prev]);
@@ -2639,19 +2653,13 @@ export default function FeedClient({
 
   const handleLikeToggle = useCallback(
     (id: string, liked: boolean, delta: number) => {
-      /* ★いいねした人の欄にも自分を足す／外す（2026-12-01）。足さないと、押した直後の反応のまとめが名前の無い「いいね 1件」になる */
-      const me = myUserId ? { id: myUserId, name: myName ?? "", avatar_color: myAvatarColor, avatar_url: myAvatarUrl } : null;
-      const apply = (p: PostItem) => {
-        if (p.id !== id) return p;
-        const others = (p.top_likers ?? []).filter((u) => u.id !== myUserId);
-        const top_likers = liked && me && me.name ? [me, ...others].slice(0, 3) : others;
-        return { ...p, liked_by_me: liked, like_count: p.like_count + delta, top_likers };
-      };
+      /* ⚠️ 反応のまとめは件数だけ（名前を出さない。2026-12-01）なので、いいねした人の欄（top_likers）は触らない */
+      const apply = (p: PostItem) => (p.id === id ? { ...p, liked_by_me: liked, like_count: p.like_count + delta } : p);
       setPosts((prev) => prev.map(apply));
       /* ★フォロー中タブの一覧も同じ投稿を持つので揃える（2026-12-01） */
       setFollowedPosts((prev) => (prev ? prev.map(apply) : prev));
     },
-    [myUserId, myName, myAvatarColor, myAvatarUrl]
+    []
   );
 
   const handleLoadMore = useCallback(async () => {
@@ -2819,28 +2827,8 @@ export default function FeedClient({
           <p style={{ fontSize: 13, margin: "8px 0 0", color: "var(--ink-soft)", lineHeight: 1.8 }}>
             フォローした人の投稿と、フォローした企業の新着の募集だけが並びます。
           </p>
-          <div style={{ display: "flex", gap: 10, justifyContent: "center", marginTop: 18, flexWrap: "wrap" }}>
-            <Link
-              href="/people"
-              data-action="followed-empty-people"
-              style={{
-                display: "inline-block", padding: "9px 18px", borderRadius: 100,
-                background: "var(--royal)", color: "#fff", fontSize: 13, fontWeight: 700,
-                textDecoration: "none", whiteSpace: "nowrap",
-              }}
-            >
-              おすすめのユーザーを見る
-            </Link>
-            <button type="button" onClick={() => selectTab("recommended")} className="btn-fixed-size"
-              style={{
-                display: "inline-block", padding: "9px 18px", borderRadius: 100, minHeight: 0,
-                background: "#fff", color: "var(--royal)", fontSize: 13, fontWeight: 700, fontFamily: "inherit",
-                border: "1.5px solid var(--royal-100)", whiteSpace: "nowrap", cursor: "pointer",
-              }}
-            >
-              おすすめを見る
-            </button>
-          </div>
+          {/* ★「おすすめのユーザーを見る」「おすすめを見る」の2つのボタンは外した（2026-12-01 / 柴さんの指示）。
+                 案内文と、下のおすすめのユーザー（followedEmptyExtra）だけにする。おすすめのタブは上のタブから選べる */}
           {followedEmptyExtra && <div style={{ marginTop: 24, textAlign: "left" }}>{followedEmptyExtra}</div>}
           {/* ★未ログインには登録パネルも出す（2026-09-17）。
                  この空状態は**投稿リストごと入れ替わる**ので、

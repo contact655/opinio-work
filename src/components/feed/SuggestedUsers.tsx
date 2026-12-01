@@ -66,8 +66,9 @@ export function SuggestedUsers({ users, layout }: { users: UserSuggestionView[];
       .sgu-scroll::-webkit-scrollbar { display: none; }
       .sgu-card { position: relative; flex: 0 0 168px; scroll-snap-align: start; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 10px 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
       .sgu-card .sgu-x { position: absolute; top: 6px; right: 6px; }
-      .sgu-name { font-size: 13.5px; font-weight: 700; color: var(--ink); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .sgu-reason { font-size: 12px; color: var(--ink-mute); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .sgu-name { font-size: 13.5px; font-weight: 600; color: var(--ink); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .sgu-headline { font-size: 12.5px; font-weight: 400; color: var(--ink-soft); line-height: 1.4; max-width: 100%; text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
+      .sgu-reason { font-size: 12px; font-weight: 400; color: var(--ink-mute); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .sgu-link { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; max-width: 100%; text-decoration: none; }
     `}</style>
   );
@@ -78,8 +79,8 @@ export function SuggestedUsers({ users, layout }: { users: UserSuggestionView[];
       <section data-state="home-user-suggest-scroll" className="sgu-wrap" style={{ minWidth: 0 }}>
         {css}
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8, marginBottom: 10 }}>
-          <h2 style={{ fontSize: 14, fontWeight: 800, color: "var(--ink)", margin: 0 }}>おすすめのユーザー</h2>
-          <Link href="/people" style={{ fontSize: 13, fontWeight: 700, color: "var(--royal)", textDecoration: "none", flexShrink: 0 }}>すべて見る →</Link>
+          <h2 style={{ fontSize: 15, fontWeight: 700, color: "var(--ink)", margin: 0 }}>おすすめのユーザー</h2>
+          <Link href="/people" style={{ fontSize: 13, fontWeight: 600, color: "var(--royal)", textDecoration: "none", flexShrink: 0 }}>すべて見る →</Link>
         </div>
         <ul className="sgu-scroll">
           {visible.map((u) => (
@@ -89,9 +90,12 @@ export function SuggestedUsers({ users, layout }: { users: UserSuggestionView[];
                 {/* ★高さを抑えた横スクロールの帯にする（2026-12-01 / デザインの基準）。56 → 44px */}
                 <Avatar u={u} size={44} />
                 <span className="sgu-name">{u.name}</span>
-                <span className="sgu-reason">{u.reason}</span>
+                {/* ★名前の下に肩書き（職種・会社）を2行まで、おすすめの理由は別の1行（12px・グレー）（2026-12-01 / 柴さんの指示） */}
+                {u.headline && <span className="sgu-headline" data-state="user-suggest-headline">{u.headline}</span>}
+                <span className="sgu-reason" data-state="user-suggest-reason">{u.reason}</span>
               </Link>
-              <span style={{ width: "100%", marginTop: 4 }}><FollowUserButton targetUserId={u.userId} initialFollowed={false} isAuthenticated card /></span>
+              {/* ★フォローは高さ32px・幅いっぱいの枠線のボタン（2026-12-01） */}
+              <span style={{ width: "100%", marginTop: "auto", paddingTop: 4 }}><FollowUserButton targetUserId={u.userId} initialFollowed={false} isAuthenticated card cardHeight={32} /></span>
               {error?.id === u.userId && <p role="alert" data-state="user-suggest-error" style={{ margin: 0, fontSize: 11.5, color: "var(--error, #b91c1c)", textAlign: "center" }}>{error.text}</p>}
             </li>
           ))}

@@ -98,8 +98,9 @@ const BAR_STYLE: React.CSSProperties = {
   position: "relative", display: "flex", alignItems: "center", gap: 8, minWidth: 0,
   background: "#fff", border: "1px solid var(--line)", borderRadius: 10, padding: "8px 6px 8px 12px", marginBottom: 10,
 };
-const BAR_TEXT: React.CSSProperties = { flex: 1, minWidth: 0, fontSize: 13, fontWeight: 600, color: "var(--ink)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
-const BAR_LINK: React.CSSProperties = { flexShrink: 0, fontSize: 12.5, fontWeight: 700, color: "#fff", background: "var(--royal)", borderRadius: 999, padding: "6px 12px", textDecoration: "none", whiteSpace: "nowrap" };
+/* ★1行・高さ56px以内（2026-12-01 / 柴さんの指示）。ボタンは小さめ（12px・上下4px） */
+const BAR_TEXT: React.CSSProperties = { flex: 1, minWidth: 0, fontSize: 13, fontWeight: 500, color: "var(--ink)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
+const BAR_LINK: React.CSSProperties = { flexShrink: 0, fontSize: 12, fontWeight: 600, color: "#fff", background: "var(--royal)", borderRadius: 999, padding: "4px 10px", textDecoration: "none", whiteSpace: "nowrap" };
 const BAR_CLOSE: React.CSSProperties = { flexShrink: 0, width: 28, height: 28, minHeight: 0, border: "none", background: "none", color: "var(--ink-soft)", fontSize: 18, lineHeight: 1, cursor: "pointer", borderRadius: 6 };
 
 export function CareerPromptBar({ onClose }: { onClose: () => void }) {

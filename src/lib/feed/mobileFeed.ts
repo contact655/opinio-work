@@ -34,13 +34,14 @@ export function authorByline(company: string | null | undefined, roleTitle: stri
 
 /**
  * ★アクション欄の上の反応のまとめ（1行）。
- *   例:「柴 久人さんがいいね・コメント1件」「柴 久人さんほか2人がいいね・コメント3件」「コメント1件」
+ *   例:「♡ 3」「コメント1件」（画面では「♡ 3 ・ コメント1件」と並べる）
+ * ★件数だけを出し、いいねした人の名前は出さない（2026-12-01 / 柴さんの指示）。
+ *   それまでは「柴 久人さんがいいね」の形で、自分がいいねした投稿に自分の名前が出ていた。自分のいいねはハートの塗りつぶしで伝わる。
+ *   いいねした人は件数を押すと開く一覧（LikersDialog）で見られる。
  * ⚠️ 反応もコメントもなければ null（行ごと出さない）。
- * ⚠️ いいねした人の名前が取れないとき（一覧に載っていない）は「いいね N件」にする。名前を作らない
  */
 export function reactionSummary(input: {
   likeCount: number;
-  firstLikerName: string | null | undefined;
   commentCount: number;
   /** 反応の言葉（ふつうは「いいね」。転職のお知らせは「おめでとう」） */
   reactionLabel?: string;
@@ -49,13 +50,8 @@ export function reactionSummary(input: {
   const n = Math.max(0, Math.floor(input.likeCount || 0));
   const c = Math.max(0, Math.floor(input.commentCount || 0));
   if (n === 0 && c === 0) return null;
-  let likes: string | null = null;
-  if (n > 0) {
-    const name = (input.firstLikerName ?? "").trim();
-    if (!name) likes = `${label} ${n}件`;
-    else if (n === 1) likes = `${name}さんが${label}`;
-    else likes = `${name}さんほか${n - 1}人が${label}`;
-  }
+  /* ⚠️ ♡ はいいねのときだけ。ほかの言葉（おめでとう）はそのまま書く */
+  const likes = n > 0 ? (label === "いいね" ? `♡ ${n}` : `${label} ${n}`) : null;
   return { likes, comments: c > 0 ? `コメント${c}件` : null };
 }
 

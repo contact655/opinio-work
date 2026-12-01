@@ -22,12 +22,14 @@ test("肩書きは 会社名・役職 の1行", () => {
 });
 
 test("反応のまとめ", () => {
-  assert.equal(reactionSummary({ likeCount: 0, firstLikerName: null, commentCount: 0 }), null);
-  assert.deepEqual(reactionSummary({ likeCount: 1, firstLikerName: "柴 久人", commentCount: 1 }), { likes: "柴 久人さんがいいね", comments: "コメント1件" });
-  assert.deepEqual(reactionSummary({ likeCount: 3, firstLikerName: "柴 久人", commentCount: 3 }), { likes: "柴 久人さんほか2人がいいね", comments: "コメント3件" });
-  assert.deepEqual(reactionSummary({ likeCount: 0, firstLikerName: null, commentCount: 2 }), { likes: null, comments: "コメント2件" });
-  assert.deepEqual(reactionSummary({ likeCount: 2, firstLikerName: "", commentCount: 0 }), { likes: "いいね 2件", comments: null });
-  assert.deepEqual(reactionSummary({ likeCount: 1, firstLikerName: "木村", commentCount: 0, reactionLabel: "おめでとう" }), { likes: "木村さんがおめでとう", comments: null });
+  assert.equal(reactionSummary({ likeCount: 0, commentCount: 0 }), null);
+  assert.deepEqual(reactionSummary({ likeCount: 1, commentCount: 1 }), { likes: "♡ 1", comments: "コメント1件" });
+  assert.deepEqual(reactionSummary({ likeCount: 3, commentCount: 3 }), { likes: "♡ 3", comments: "コメント3件" });
+  assert.deepEqual(reactionSummary({ likeCount: 0, commentCount: 2 }), { likes: null, comments: "コメント2件" });
+  assert.deepEqual(reactionSummary({ likeCount: 2, commentCount: 0 }), { likes: "♡ 2", comments: null });
+  assert.deepEqual(reactionSummary({ likeCount: 1, commentCount: 0, reactionLabel: "おめでとう" }), { likes: "おめでとう 1", comments: null });
+  /* ★名前を出さない（自分がいいねしても自分の名前が出ない） */
+  assert.ok(!/さん/.test(JSON.stringify(reactionSummary({ likeCount: 5, commentCount: 1 }))));
 });
 
 test("初めに開くタブ", () => {

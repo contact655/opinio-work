@@ -26,6 +26,7 @@ export function FollowUserButton({
   refreshOnChange = false,
   followsMe = false,
   card = false,
+  cardHeight,
   rail = false,
 }: {
   /**
@@ -42,6 +43,8 @@ export function FollowUserButton({
    * ⚠️ 幅は親に合わせて伸びる（width: 100%）。カードの幅（スマホで 117px）で折り返さないよう 12px・余白は小さめ
    */
   card?: boolean;
+  /** card のときの高さ（既定 34px）。ホームのおすすめのユーザーは 32px（2026-12-01） */
+  cardHeight?: number;
   /* ⚠️ アイコンだけの丸いボタン（iconOnly。2026-10-23）は 2026-11-03 に外した。つながり申請と見分けがつかなかったため。card を使う */
   /**
    * ★相手が自分をフォローしているか（2026-10-21）。
@@ -115,7 +118,7 @@ export function FollowUserButton({
           data-state={followed ? "card-following" : "card-not-following"}
           style={{
             display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 4,
-            width: "100%", minWidth: 0, boxSizing: "border-box", height: rail ? 28 : 34, ...(rail ? { minHeight: 0 } : {}), padding: rail ? "0 4px" : "0 8px", borderRadius: 100,
+            width: "100%", minWidth: 0, boxSizing: "border-box", height: rail ? 28 : (cardHeight ?? 34), ...(rail || cardHeight ? { minHeight: 0 } : {}), padding: rail ? "0 4px" : "0 8px", borderRadius: 100,
             fontSize: 12, fontWeight: 700, whiteSpace: "nowrap", fontFamily: "inherit",
             border: `1.5px solid ${v.tone === "outline" ? "var(--royal)" : "var(--line)"}`,
             background: v.tone === "outline" ? "#fff" : "var(--line-soft)",
