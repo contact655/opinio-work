@@ -10,7 +10,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { HomeProfileCard, type HomeProfileCardData } from "@/components/feed/HomeProfileCard";
 import { LinkPreviewCard } from "@/components/feed/LinkPreviewCard";
 import CompanyLogoImg from "@/components/profile/CompanyLogoImg";
-import { CareerNudgeBox, CareerPromptBox, useCareerNudge, useCareerPrompt } from "@/components/feed/CareerPromptBox";
+import { CareerNudgeBar, CareerNudgeBox, CareerPromptBar, CareerPromptBox, useCareerNudge, useCareerPrompt } from "@/components/feed/CareerPromptBox";
 import type { CareerNudge } from "@/lib/home/homeState";
 import { RailBox, RailRow, RAIL_BOX_STYLE, RAIL_TITLE_STYLE, RAIL_LIST_STYLE, RAIL_SUB_STYLE, RAIL_THUMB } from "@/components/feed/railKit";
 import { stripActorPrefix } from "@/lib/feed/postContent";
@@ -2556,6 +2556,10 @@ export default function FeedClient({
         見た目は PC と同じ箱（白い帯の中で枠を外す。FEED_POST_CSS の .feed-insert [data-rail-box]）。×で閉じたときの扱いは今までどおり */
   const careerBox = careerVisible ? <CareerPromptBox onClose={closeCareer} />
     : nudgeVisible && careerNudge ? <CareerNudgeBox nudge={careerNudge} onClose={closeNudge} /> : null;
+  /* ★タブの上に出すとき（表示中のタブに投稿が無いとき）だけは1行の小さい表示（2026-12-01 / 柴さんの指示）。
+        見出しとボタンを1行に収め、説明の一文は出さない（高さ56px以内）。3件目の後ろのカードは3行のまま */
+  const careerBar = careerVisible ? <CareerPromptBar onClose={closeCareer} />
+    : nudgeVisible && careerNudge ? <CareerNudgeBar nudge={careerNudge} onClose={closeNudge} /> : null;
   /** スマホで差し込む位置（何件目の投稿の後ろか。0 始まり）。投稿が3件未満なら最後の投稿の後ろ */
   const CAREER_CARD_AFTER = 2;
   /* ★投稿の画面（2026-12-01）。下のナビの「投稿」は /home?compose=1 を開く。スマホでは上の投稿欄を出さず、ここから開く */
@@ -2752,7 +2756,7 @@ export default function FeedClient({
       {/* ★スマホ（768px 未満）は右の列が無いので、職歴の案内はページの一番上に同じ箱で出す（2026-11-04） */}
       <style>{FEED_POST_CSS}</style>
       {/* ⚠️ スマホの職歴の案内は投稿のあいだ（3件目の後ろ）。投稿が0件のときだけ、ここ（一覧の上）に出す */}
-      {!isDesktop && careerBox && streamPosts.length === 0 && <div className="feed-insert" style={{ marginBottom: 12 }}>{careerBox}</div>}
+      {!isDesktop && careerBar && streamPosts.length === 0 && <div data-state="feed-career-bar">{careerBar}</div>}
       {top && (
         <div data-state="home-top" style={{ display: "grid", gap: 12, gridTemplateColumns: "minmax(0, 1fr)", marginBottom: 12 }}>{top}</div>
       )}
