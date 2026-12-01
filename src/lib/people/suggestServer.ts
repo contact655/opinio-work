@@ -2,7 +2,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { companyBrandName } from "@/lib/companies/displayName";
 import { PATHS_EXCLUDED_COMPANY_IDS } from "@/lib/constants/demoCompanies";
-import { isSuggestDismissActive, pickUserSuggestions, type SuggestPerson } from "@/lib/people/suggest";
+import { isSuggestDismissActive, pickUserSuggestions, suggestReasonLine, type SuggestPerson } from "@/lib/people/suggest";
 
 /**
  * ★ホームの「おすすめのユーザー」の材料を集めて、選び方（lib/people/suggest.ts）に渡す（2026-11-04）。
@@ -22,7 +22,8 @@ export type UserSuggestionView = {
   initial: string;
   /** ★名前の下の肩書き「職種・会社」（2026-12-01）。会社は現職で、社名を出してよい職歴（visibility_company = real・検証用でない）のときだけ。どちらも無ければ null */
   headline: string | null;
-  reason: string;
+  /** 理由の一文。肩書きに同じ会社名が出ているときは null（行を出さない。suggestReasonLine） */
+  reason: string | null;
 };
 
 const FALLBACK_GRADIENT = "linear-gradient(135deg, #002366, #3B5FD9)";
@@ -160,7 +161,7 @@ export async function getUserSuggestions(viewer: { owUserId: string; isTest: boo
       gradient: typeof u.avatar_color === "string" && u.avatar_color.startsWith("linear-gradient") ? u.avatar_color : FALLBACK_GRADIENT,
       initial: name.charAt(0),
       headline: headlineOf(u.id),
-      reason: p.reason,
+      reason: suggestReasonLine(p, headlineOf(u.id)),
     };
   });
 }

@@ -86,13 +86,14 @@ export function SuggestedUsers({ users, layout }: { users: UserSuggestionView[];
           {visible.map((u) => (
             <li key={u.userId} className="sgu-card" data-user-id={u.userId}>
               <DismissButton name={u.name} onClick={() => dismiss(u.userId)} />
-              <Link href={`/u/${u.userId}`} className="sgu-link" title={`${u.name}：${u.reason}`}>
+              <Link href={`/u/${u.userId}`} className="sgu-link" title={u.reason ? `${u.name}：${u.reason}` : u.name}>
                 {/* ★高さを抑えた横スクロールの帯にする（2026-12-01 / デザインの基準）。56 → 44px */}
                 <Avatar u={u} size={44} />
                 <span className="sgu-name">{u.name}</span>
                 {/* ★名前の下に肩書き（職種・会社）を2行まで、おすすめの理由は別の1行（12px・グレー）（2026-12-01 / 柴さんの指示） */}
                 {u.headline && <span className="sgu-headline" data-state="user-suggest-headline">{u.headline}</span>}
-                <span className="sgu-reason" data-state="user-suggest-reason">{u.reason}</span>
+                {/* ★理由は1行（はみ出したら省略）。肩書きに同じ会社名が出ているときは出さない（2026-12-01。suggestReasonLine） */}
+                {u.reason && <span className="sgu-reason" data-state="user-suggest-reason">{u.reason}</span>}
               </Link>
               {/* ★フォローは高さ32px・幅いっぱいの枠線のボタン（2026-12-01） */}
               <span style={{ width: "100%", marginTop: "auto", paddingTop: 4 }}><FollowUserButton targetUserId={u.userId} initialFollowed={false} isAuthenticated card cardHeight={32} /></span>
@@ -110,9 +111,9 @@ export function SuggestedUsers({ users, layout }: { users: UserSuggestionView[];
       <div style={RAIL_LIST_STYLE}>
         {visible.map((u) => (
           <div key={u.userId} data-user-id={u.userId}>
-            <RailRow href={`/u/${u.userId}`} title={`${u.name}：${u.reason}`}
+            <RailRow href={`/u/${u.userId}`} title={u.reason ? `${u.name}：${u.reason}` : u.name}
               thumb={<Avatar u={u} size={RAIL_THUMB} />}
-              name={u.name} sub={u.reason}
+              name={u.name} sub={u.reason ?? undefined}
               action={<>
                 <FollowUserButton targetUserId={u.userId} initialFollowed={false} isAuthenticated rail />
                 <DismissButton name={u.name} onClick={() => dismiss(u.userId)} rail />
