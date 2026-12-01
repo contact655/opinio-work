@@ -379,10 +379,12 @@ const FEED_POST_CSS = `
   .fpc-clamp { max-height: calc(1.5em * ${POST_BODY_CLAMP_LINES}); overflow: hidden; }
   .fpc-actions { display: flex; align-items: center; flex-wrap: nowrap; gap: 2px; border-top: 1px solid var(--line-soft, #f1f5f9); padding: 2px 0; margin: 0 -8px; }
   .fpc-act { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 4px; background: none; border: none;
-    border-radius: 8px; cursor: pointer; font-family: var(--font-inter), var(--font-noto); font-size: 13px; font-weight: 600; white-space: nowrap; transition: background 0.15s;
-    color: var(--ink-soft); }
-  /* ★アクション欄はグレー。紺にするのは、いいね済みの状態だけ（2026-12-01 / 柴さんの判断）。紺は ほかに文中のリンク（…続きを読む・閉じる・募集を見る）だけに使う */
-  .fpc-act[aria-pressed=true] { color: var(--royal); font-weight: 800; }
+    border-radius: 8px; cursor: pointer; font-family: var(--font-inter), var(--font-noto); font-size: 13px; font-weight: 500; white-space: nowrap; transition: background 0.15s;
+    color: var(--ink-mute); }
+  .fpc-act svg { width: 20px; height: 20px; flex-shrink: 0; }
+  /* ★アクション欄はグレー（アイコン20px・ラベル13px/500）。色を付けるのは、いいね済みの状態だけ（2026-12-01 / 柴さんの判断）。
+       いいね済みはアクセントの色＋ハートの塗りつぶしで示し、太字にはしない（2026-12-01 / 柴さんの指示。紺の太字は目立ちすぎた） */
+  .fpc-act[aria-pressed=true] { color: var(--accent); }
   .fpc-act span { overflow: hidden; text-overflow: ellipsis; }
   .fpc-act:hover { background: var(--bg-tint); }
   .fpc-dm { flex: 1 1 0; min-width: 0; display: inline-flex; justify-content: center; }
