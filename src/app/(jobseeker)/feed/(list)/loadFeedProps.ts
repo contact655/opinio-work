@@ -135,6 +135,9 @@ export async function loadFeedProps() {
     adminSupabase
     .from("ow_posts_visible")
     .select(POST_SELECT)
+    /* ★企業の「新規掲載」（company_joined）はホームに一切出さないので、取得の段階で除く（2026-12-01 / 柴さんの指示）。
+          ⚠️ 行は消さない（ow_posts に残す。パーマリンク /feed/[postId] は従来どおり開ける）。続きの読み込みも ?exclude=company_joined で除く */
+    .neq("post_type", "company_joined")
     /* ★時刻 → id の2段（2026-10-28。lib/feed/cursor.ts）。同じ時刻の投稿の順を決める */
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
