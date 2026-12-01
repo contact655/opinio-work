@@ -10,7 +10,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { HomeProfileCard, type HomeProfileCardData } from "@/components/feed/HomeProfileCard";
 import { LinkPreviewCard } from "@/components/feed/LinkPreviewCard";
 import CompanyLogoImg from "@/components/profile/CompanyLogoImg";
-import { CareerNudgeBox, CareerNudgeBar, CareerPromptBar, CareerPromptBox, useCareerNudge, useCareerPrompt } from "@/components/feed/CareerPromptBox";
+import { CareerNudgeBox, CareerPromptBox, useCareerNudge, useCareerPrompt } from "@/components/feed/CareerPromptBox";
 import type { CareerNudge } from "@/lib/home/homeState";
 import { RailBox, RailRow, RAIL_BOX_STYLE, RAIL_TITLE_STYLE, RAIL_LIST_STYLE, RAIL_SUB_STYLE, RAIL_THUMB } from "@/components/feed/railKit";
 import { stripActorPrefix } from "@/lib/feed/postContent";
@@ -30,6 +30,7 @@ import { CareerMovesSection, CAREER_MOVES_CSS, moveLineText } from "@/components
 import { NewJobsCarousel, ArticlesBlock, FEED_BLOCKS_CSS, type FeedJobItem, type FeedArticleItem } from "@/components/feed/FeedSectionBlocks";
 import type { CareerMoveBlock } from "@/lib/feed/careerMoves";
 import { openComposeInPlace } from "@/components/jobseeker/MobileBottomNav";
+import { useFeedChromeHide } from "@/lib/hooks/useFeedChromeHide";
 import { authorByline, reactionSummary, isRecentJobPost, initialFeedTab, POST_BODY_CLAMP_LINES, POST_STARTERS, type FeedTab } from "@/lib/feed/mobileFeed";
 
 // ─── 型定義 ──────────────────────────────────────────────────────────────────
@@ -419,6 +420,16 @@ const FEED_POST_CSS = `
     .feed-insert .cms-title, .feed-insert .cms-sub { margin-left: 0; margin-right: 0; }
     .fpc-dm { display: none; }
     .feed-tabs { margin: -12px -16px 8px; background: #fff; }
+    /* ★下へスクロールしたらヘッダーとタブを上へ隠し、少しでも上へ戻したら出す（2026-12-01 / 柴さんの指示。lib/hooks/useFeedChromeHide）。
+         タブはヘッダーの下（60px）に貼り付く。隠すときはヘッダーの分も上へ動かす */
+    .jsh-bar { transition: transform 0.2s ease; }
+    html.feed-chrome-hidden .jsh-bar { transform: translateY(-100%); }
+    .feed-tabs { position: sticky; top: 60px; z-index: 40; transition: transform 0.2s ease; }
+    .feed-tabs.feed-tabs--hidden { transform: translateY(calc(-100% - 60px)); }
+    /* ★職歴の案内は投稿の3件目の後ろに差し込むカード（2026-12-01）。右の列の箱（RailBox）の枠を外して帯に合わせる */
+    .feed-insert [data-rail-box] { border: none !important; border-radius: 0 !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; background: transparent !important; }
+    .feed-insert [data-rail-box] h2 { padding: 0 32px 0 0 !important; border-bottom: none !important; margin: 0 0 10px !important; font-size: 14px !important; color: var(--ink) !important; }
+    .feed-insert [data-state=home-career-box] > button, .feed-insert [data-state=home-career-nudge-box] > button { top: -6px !important; right: -8px !important; }
   }
 `;
 
@@ -2544,10 +2555,18 @@ export default function FeedClient({
   const followedLoading = false;
   const [followedHasMore, setFollowedHasMore] = useState(!!initialFollowed?.hasMore && !!initialFollowed?.nextCursor);
   const [followedCursor, setFollowedCursor] = useState<string | null>(initialFollowed?.nextCursor ?? null);
-  /* ★職歴の案内。スマホは1行の小さな案内（CareerPromptBar）、PC は右の列の箱（2026-12-01） */
-  const careerBox = careerVisible ? (isDesktop ? <CareerPromptBox onClose={closeCareer} /> : <CareerPromptBar onClose={closeCareer} />)
-    : nudgeVisible && careerNudge ? (isDesktop ? <CareerNudgeBox nudge={careerNudge} onClose={closeNudge} /> : <CareerNudgeBar nudge={careerNudge} onClose={closeNudge} />) : null;
+  /* ★職歴の案内。PC は右の列の一番上の箱 */
+  /* ★スマホでは上に置かず、投稿の3件目の後ろに差し込むカードにする（2026-12-01 / 柴さんの指示。上の固定の領域を減らすため）。
+        見た目は PC と同じ箱（白い帯の中で枠を外す。FEED_POST_CSS の .feed-insert [data-rail-box]）。×で閉じたときの扱いは今までどおり */
+  const careerBox = careerVisible ? <CareerPromptBox onClose={closeCareer} />
+    : nudgeVisible && careerNudge ? <CareerNudgeBox nudge={careerNudge} onClose={closeNudge} /> : null;
+  /** スマホで差し込む位置（何件目の投稿の後ろか。0 始まり）。投稿が3件未満なら最後の投稿の後ろ */
+  const CAREER_CARD_AFTER = 2;
   /* ★投稿の画面（2026-12-01）。下のナビの「投稿」は /home?compose=1 を開く。スマホでは上の投稿欄を出さず、ここから開く */
+  /* ★スマホでスクロールしたらヘッダーとタブを隠す（2026-12-01） */
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const tabsMarkerRef = useRef<HTMLDivElement>(null);
+  useFeedChromeHide(!isDesktop && hasTabs, tabsRef, tabsMarkerRef);
   const searchParams = useSearchParams();
   const composeRequested = searchParams?.get("compose") === "1";
   /* ★閉じるのはこの画面の中だけで済ませ、アドレスだけ書き換える（router.replace だとホームをサーバーから作り直して遅い。2026-12-01）。
@@ -2736,7 +2755,8 @@ export default function FeedClient({
       {/* ★2026-11-04: 「タイムライン」の見出しは外した（最初の画面でタイムラインを見せるため）。上に置くものは職歴の帯と決め手の設問だけ */}
       {/* ★スマホ（768px 未満）は右の列が無いので、職歴の案内はページの一番上に同じ箱で出す（2026-11-04） */}
       <style>{FEED_POST_CSS}</style>
-      {!isDesktop && careerBox}
+      {/* ⚠️ スマホの職歴の案内は投稿のあいだ（3件目の後ろ）。投稿が0件のときだけ、ここ（一覧の上）に出す */}
+      {!isDesktop && careerBox && streamPosts.length === 0 && <div className="feed-insert" style={{ marginBottom: 12 }}>{careerBox}</div>}
       {top && (
         <div data-state="home-top" style={{ display: "grid", gap: 12, gridTemplateColumns: "minmax(0, 1fr)", marginBottom: 12 }}>{top}</div>
       )}
@@ -2768,7 +2788,10 @@ export default function FeedClient({
 
       {/* ★フォロー中／おすすめ（2026-12-01） */}
       {hasTabs && (
-        <div role="tablist" aria-label="フィードの表示" className="feed-tabs" data-state="feed-tabs">
+        <>
+        {/* ⚠️ タブが上に貼り付いたかを見る目印（高さ0）。消さないこと（useFeedChromeHide） */}
+        <div ref={tabsMarkerRef} aria-hidden style={{ height: 0 }} />
+        <div ref={tabsRef} role="tablist" aria-label="フィードの表示" className="feed-tabs" data-state="feed-tabs">
           {([["followed", "フォロー中"], ["recommended", "おすすめ"]] as const).map(([key, label]) => {
             const active = (key === "followed") === (tab === "followed");
             return (
@@ -2782,6 +2805,7 @@ export default function FeedClient({
             );
           })}
         </div>
+        </>
       )}
 
       {/* 未ログイン時の誘導 */}
@@ -2903,6 +2927,10 @@ export default function FeedClient({
                   ⚠️ 投稿が `GUEST_PANEL_AFTER_POSTS` より少ないときは最後の投稿の後ろに出る。
                   ⚠️ `marginBottom` を 0 に潰す。パネル自身が 12 を持っており、
                      このリストは `gap: 10` なので、そのままだとここだけ行間が広くなる。 */}
+              {/* ★職歴の案内（スマホ。3件目の後ろ） */}
+              {!isDesktop && careerBox && range.includes(Math.min(CAREER_CARD_AFTER, streamPosts.length - 1)) && (
+                <div className="feed-insert" data-state="feed-career-card">{careerBox}</div>
+              )}
               {range.includes(guestPanelAt) && (
                 <GuestSignupPanel style={{ marginBottom: 0 }} />
               )}

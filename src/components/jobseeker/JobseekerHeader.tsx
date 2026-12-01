@@ -455,7 +455,8 @@ export function JobseekerHeader() {
 
   return (
     <>
-      <header style={{
+      {/* ⚠️ className は スマホのホームでスクロールしたときに隠すための目印（FeedClient の FEED_POST_CSS・useFeedChromeHide）。外さないこと */}
+      <header className="jsh-bar" style={{
         position: "sticky",
         top: 0,
         zIndex: 100,
