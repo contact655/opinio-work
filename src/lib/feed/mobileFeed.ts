@@ -55,15 +55,38 @@ export function reactionSummary(input: {
   return { likes, comments: c > 0 ? `コメント${c}件` : null };
 }
 
-export type FeedTab = "followed" | "recommended";
-
 /**
- * ★初めに開くタブ（2026-12-01 / 柴さんの指示）。だれか（人か企業）を1件以上フォローしていればフォロー中、0件ならおすすめ。
- *   フォロー0件の人がフォロー中を開くと、最初の画面に投稿が1件も出ないため。
- * ⚠️ 数えるのはフォローの件数（人＋企業）。フォロー中に見せる投稿の件数ではない
+ * ★1本のフィードの並び（2026-12-01 / 柴さんの指示。タブ「フォロー中／おすすめ」を外した）。
+ *   ① first（フォローしている人・企業の投稿と自分の投稿）を新しい順に全部
+ *   ② そのあとに recommended（渡された順のまま）。①に入った投稿と、isFollowed が true の投稿は除く（同じ投稿を2回出さない）
+ *   firstComplete が false（①の続きがまだある）のあいだは②を出さない（①の続きが②の後ろに来ないように）
+ *   recommendedIds は②から出した投稿（「おすすめ」の表示を付ける）
+ * ⚠️ 見たかどうかは記録しない（柴さんの判断）
  */
-export function initialFeedTab(followCount: number | null | undefined): FeedTab {
-  return (followCount ?? 0) > 0 ? "followed" : "recommended";
+export function mergeFollowFirst<T extends { id: string; created_at: string }>(
+  first: readonly T[],
+  recommended: readonly T[],
+  opts: { firstComplete: boolean; isFollowed: (p: T) => boolean },
+): { posts: T[]; recommendedIds: Set<string> } {
+  const seen = new Set<string>();
+  const head: T[] = [];
+  for (const p of first) {
+    if (seen.has(p.id)) continue;
+    seen.add(p.id);
+    head.push(p);
+  }
+  head.sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0));
+  const tail: T[] = [];
+  const recommendedIds = new Set<string>();
+  if (opts.firstComplete) {
+    for (const p of recommended) {
+      if (seen.has(p.id) || opts.isFollowed(p)) continue;
+      seen.add(p.id);
+      tail.push(p);
+      recommendedIds.add(p.id);
+    }
+  }
+  return { posts: [...head, ...tail], recommendedIds };
 }
 
 /**
