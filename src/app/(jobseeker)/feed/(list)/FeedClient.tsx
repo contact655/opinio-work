@@ -2853,11 +2853,10 @@ export default function FeedClient({
           <p data-state="followed-empty" style={{ fontSize: 15, fontWeight: 700, margin: 0, color: "var(--ink)" }}>
             フォローすると、ここに近況が届きます
           </p>
-          <p style={{ fontSize: 13, margin: "8px 0 0", color: "var(--ink-soft)", lineHeight: 1.8 }}>
-            フォローした人の投稿と、フォローした企業の新着の募集だけが並びます。
-          </p>
           {/* ★「おすすめのユーザーを見る」「おすすめを見る」の2つのボタンは外した（2026-12-01 / 柴さんの指示）。
-                 案内文と、下のおすすめのユーザー（followedEmptyExtra）だけにする。おすすめのタブは上のタブから選べる */}
+                 見出しと、下のおすすめのユーザー（followedEmptyExtra）だけにする。おすすめのタブは上のタブから選べる
+              ★見出しの下の説明文（フォローした人の投稿と〜だけが並びます）も外した（同日 / 柴さんの指示）。
+                 見出しとおすすめのユーザーの間は 24px（下の marginTop） */}
           {followedEmptyExtra && <div style={{ marginTop: 24, textAlign: "left" }}>{followedEmptyExtra}</div>}
           {/* ★未ログインには登録パネルも出す（2026-09-17）。
                  この空状態は**投稿リストごと入れ替わる**ので、
