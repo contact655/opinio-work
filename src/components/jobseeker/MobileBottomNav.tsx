@@ -47,10 +47,12 @@ const TABS = [
   {
     href: "/companies",
     label: "企業",
+    /* ★ビルのアイコン（2026-12-01 / 柴さんの指示。それまでは家の形で、ホームと紛らわしかった） */
     icon: (active: boolean) => (
-      <svg width="24" height="24" style={{ display: "block", flexShrink: 0 }} viewBox="0 0 24 24" fill={active ? "currentColor" : "none"} stroke="currentColor" strokeWidth={active ? 0 : 1.8} strokeLinecap="round">
-        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-        <polyline points="9 22 9 12 15 12 15 22"/>
+      <svg width="24" height="24" style={{ display: "block", flexShrink: 0 }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={active ? 2.2 : 1.8} strokeLinecap="round" strokeLinejoin="round">
+        <rect x="4" y="2" width="16" height="20" rx="1.5" fill={active ? "currentColor" : "none"} />
+        <path d="M9 22v-4h6v4" stroke={active ? "#fff" : "currentColor"} />
+        <path d="M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01" stroke={active ? "#fff" : "currentColor"} strokeWidth={2.4} />
       </svg>
     ),
   },
@@ -112,14 +114,14 @@ const POST_TAB = {
 };
 
 /**
- * ★ログイン中のタブ（2026-12-01 / 柴さんの指示。LinkedIn のモバイルを参考にした）: ホーム／ユーザー／投稿／募集／通知
+ * ★ログイン中のタブ（2026-12-01 / 柴さんの指示。LinkedIn のモバイルを参考にした）: ホーム／ユーザー／投稿／企業／募集
  *   ・マイページ … ナビから外し、ヘッダー左上のアバター（引き出し。いちばん上がマイページ）から開く
- *   ・企業       … ナビから外し、募集の画面の「募集／企業」の切り替え（JobsCompaniesSwitch）とヘッダーの検索・引き出しから辿る
+ *   ・企業       … 一度ナビから外したが、同日（2回目の指示）にビルのアイコンで戻した（/companies）
  *   ・通知       … 一度ここへ移したが、同日（2回目の指示）にヘッダーのベルへ戻した（メッセージの右）
  * ⚠️ 未ログインは従来どおり（ホーム／企業／募集／ユーザー／無料登録）。投稿も通知も、ログインしないと使えないため
  * ⚠️ タブ数（5）は変えない（冒頭の注記）
  */
-const SIGNED_IN_TABS = [TABS[0], TABS[3], POST_TAB, TABS[2]];
+const SIGNED_IN_TABS = [TABS[0], TABS[3], POST_TAB, TABS[1], TABS[2]];
 
 /**
  * タブバーの高さ（安全領域を除く）。⚠️ 引き出しの下端（JobseekerHeader）もこの値で止める。
@@ -178,7 +180,6 @@ export function MobileBottomNav() {
   const tabs = loggedIn === false
     ? [{ ...TABS[0], href: "/" }, ...TABS.slice(1, 4), SIGNUP_TAB]
     : SIGNED_IN_TABS;
-  const signedInLayout = loggedIn !== false;
 
 
   // biz・admin・profile・onboarding ページでは非表示
@@ -216,11 +217,10 @@ export function MobileBottomNav() {
           /* ⚠️ 登録タブの href はクエリ付き（`/auth?mode=signup`）なので、この判定では
                 **決して active にならない。** 実害は無い ——`/auth` 配下ではこのナビ自体を
                 出していない（上の early return）。判定をクエリ対応にする必要は無い。 */
-          /* ★企業の一覧は募集のタブの中（募集／企業の切り替え）なので、/companies では「募集」を選んだ状態にする（2026-12-01） */
+          /* ★企業のタブを戻したので、/companies は「企業」を選んだ状態にする（2026-12-01 の2回目。それまでは「募集」を選んだ状態にしていた） */
           const tabPath = tab.href.split("?")[0];
           const active = tab === POST_TAB ? false
-            : pathname === tabPath || (tabPath !== "/" && pathname.startsWith(tabPath))
-              || (signedInLayout && tabPath === "/jobs" && pathname.startsWith("/companies"));
+            : pathname === tabPath || (tabPath !== "/" && pathname.startsWith(tabPath));
           return (
             <Link
               key={tab.href}
