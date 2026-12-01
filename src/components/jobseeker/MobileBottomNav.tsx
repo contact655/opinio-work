@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { NotificationBell } from "@/components/notifications/NotificationBell";
 
 /**
  * ⚠️★★**ログイン状態でタブを出し分けないこと**（2026-09-17 に入れて、同日に戻した）。
@@ -116,7 +115,7 @@ const POST_TAB = {
  * ★ログイン中のタブ（2026-12-01 / 柴さんの指示。LinkedIn のモバイルを参考にした）: ホーム／ユーザー／投稿／募集／通知
  *   ・マイページ … ナビから外し、ヘッダー左上のアバター（引き出し。いちばん上がマイページ）から開く
  *   ・企業       … ナビから外し、募集の画面の「募集／企業」の切り替え（JobsCompaniesSwitch）とヘッダーの検索・引き出しから辿る
- *   ・通知       … ヘッダーのベルをここへ移した（NotificationBell の variant="tab"）
+ *   ・通知       … 一度ここへ移したが、同日（2回目の指示）にヘッダーのベルへ戻した（メッセージの右）
  * ⚠️ 未ログインは従来どおり（ホーム／企業／募集／ユーザー／無料登録）。投稿も通知も、ログインしないと使えないため
  * ⚠️ タブ数（5）は変えない（冒頭の注記）
  */
@@ -139,13 +138,6 @@ export const BOTTOM_NAV_HEIGHT = 64;
 export const BOTTOM_NAV_OCCUPIED = `calc(${BOTTOM_NAV_HEIGHT}px + env(safe-area-inset-bottom))`;
 /** アイコンの大きさ。⚠️ 縮まないよう、包む span に幅・高さと flexShrink: 0 を持たせている */
 const ICON_SIZE = 24;
-/** ★通知のタブ（ボタン）にも同じ形を渡すため、タブの見た目を1か所に置く（2026-12-01） */
-const TAB_STYLE: React.CSSProperties = {
-  flex: "1 1 0", minWidth: 0, minHeight: BOTTOM_NAV_HEIGHT, padding: "8px 0 6px", boxSizing: "border-box",
-  display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3, position: "relative",
-  textDecoration: "none", color: "var(--ink-soft)", fontSize: 12, lineHeight: "16px", fontWeight: 600, whiteSpace: "nowrap",
-  letterSpacing: "0.02em", transition: "color 0.15s", WebkitTapHighlightColor: "transparent",
-};
 
 /**
  * ★タブバーを出さないページ。⚠️ 引き出し（JobseekerHeader）も同じ関数で「タブバーが出ているか」を判定する。
@@ -182,21 +174,12 @@ export function MobileBottomNav() {
 
   /* ⚠️★**タブ数を変えない。** 5つ（冒頭の注記）。 */
   /* ★未ログインの「ホーム」はトップ（/）。/home はログイン必須（2026-11-03。/feed は /home にまとめた） */
-  /* ⚠️ 判定中（null）はログイン中の並びで出す（タブが空になる瞬間を作らない）。通知は判定が済んでから取りに行く（下の showBell） */
+  /* ⚠️ 判定中（null）はログイン中の並びで出す（タブが空になる瞬間を作らない） */
   const tabs = loggedIn === false
     ? [{ ...TABS[0], href: "/" }, ...TABS.slice(1, 4), SIGNUP_TAB]
     : SIGNED_IN_TABS;
   const signedInLayout = loggedIn !== false;
-  /* ★通知のタブは 768px 未満のときだけ描く（ナビは CSS で隠れるだけなので、PC でも描くとヘッダーのベルと未読の取得が二重になる） */
-  const [narrow, setNarrow] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia("(max-width: 767px)");
-    const on = () => setNarrow(mq.matches);
-    on();
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, []);
-  const showBell = loggedIn === true && narrow;
+
 
   // biz・admin・profile・onboarding ページでは非表示
   if (isBottomNavHiddenOn(pathname)) return null;
@@ -283,10 +266,6 @@ export function MobileBottomNav() {
             </Link>
           );
         })}
-        {signedInLayout && (showBell
-          ? <NotificationBell variant="tab" tabStyle={TAB_STYLE} />
-          /* ⚠️ 判定中・PC では同じ形の飾りだけ出す（通知を取りに行かない） */
-          : <span aria-hidden style={{ ...TAB_STYLE, opacity: 0.6 }}><span style={{ display: "flex", width: ICON_SIZE, height: ICON_SIZE }} /><span>通知</span></span>)}
       </nav>
     </div>
   );

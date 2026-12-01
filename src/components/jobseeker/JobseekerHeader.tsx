@@ -951,8 +951,11 @@ export function JobseekerHeader() {
                    それまでスマホにはメッセージの入口がヘッダーに無く、マイページのタブからしか行けなかった。
                 ⚠️ ベルは `isNarrow` のときだけ描く（右の列のベルと同時に描かない。未読の取得が二重になる）。
                 ⚠️ ハンバーガーは出さない（左のアバターが引き出しを開く）。 */}
-            {/* ★2026-12-01: スマホのベルは下のナビの「通知」へ移した（柴さんの指示）。ヘッダーは アバター／検索／メッセージ の3つ */}
-            {mobileSignedIn && <MessagesButton />}
+            {/* ★2026-12-01（2回目 / 柴さんの指示）: 通知を下のナビからヘッダーへ戻した。ヘッダーは アバター／検索／メッセージ／ベル。
+                   押せる範囲はどちらも 44px 四方。未読のバッジは同じ見た目（MessagesButton と NotificationBell で同じ計算）。
+                   ⚠️ ベルは mobileSignedIn（768px 未満）のときだけ描く。PC は右の列のベル（!isNarrow）。両方を同時に描かない（未読の取得が二重になる） */}
+            {mobileSignedIn && <MessagesButton size={44} />}
+            {mobileSignedIn && <NotificationBell size={44} compactPanel />}
             {!mobileSignedIn && (
             <button
               type="button"
