@@ -434,7 +434,7 @@ const FEED_POST_CSS = `
     /* ★職歴の案内は投稿の3件目の後ろに差し込むカード（2026-12-01）。右の列の箱（RailBox）の枠を外して帯に合わせる */
     .feed-insert [data-rail-box] { border: none !important; border-radius: 0 !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; background: transparent !important; }
     .feed-insert [data-rail-box] h2 { padding: 0 32px 0 0 !important; border-bottom: none !important; margin: 0 0 10px !important; font-size: 14px !important; color: var(--ink) !important; }
-    .feed-insert [data-state=home-career-box] > button, .feed-insert [data-state=home-career-nudge-box] > button { top: -6px !important; right: -8px !important; }
+    .feed-insert [data-state=home-career-box] button, .feed-insert [data-state=home-career-nudge-box] button { top: -6px !important; right: -8px !important; }
   }
 `;
 
