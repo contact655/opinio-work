@@ -400,6 +400,8 @@ export async function loadFeedProps() {
     canPost: canPost,
     careerMoveBlocks: careerMoveBlocks,
     listedCompanyCount: listedCompanies.total,
+    /* ★描いた時刻（2026-12-01）。新着の募集を「公開から30日以内」に絞る基準。サーバーとブラウザで同じ値を使い、描画の食い違いを防ぐ */
+    renderedAt: new Date().toISOString(),
   };
 }
 

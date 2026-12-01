@@ -342,7 +342,11 @@ export default function ForYouSection({
       <section aria-labelledby={`for-you-heading-${compact.layout}`} data-state={`home-for-you-${compact.layout}`}
         className="fy-scroll-wrap">
         <style>{FY_COMPACT_CSS}</style>
-        <h2 id={`for-you-heading-${compact.layout}`} className="fy-c-title">{compact.title}</h2>
+        {/* ★「すべて見る →」は見出しの右（2026-12-01。おすすめのユーザーと同じ形・帯の高さを抑える） */}
+        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
+          <h2 id={`for-you-heading-${compact.layout}`} className="fy-c-title">{compact.title}</h2>
+          <Link href={compact.moreHref} data-state="home-for-you-more" className="fy-c-more" style={{ marginTop: 0, flexShrink: 0 }}>すべて見る →</Link>
+        </div>
         <ol className="fy-scroll" data-state="for-you-list">
           {top.map((c) => (
             <CompactItem key={c.id} c={c} busy={busy === c.id} menuOpen={menuFor === c.id} declining={declining === c.id}
@@ -354,7 +358,6 @@ export default function ForYouSection({
           ))}
         </ol>
         {confirmDialog}
-        <Link href={compact.moreHref} data-state="home-for-you-more" className="fy-c-more">すべて見る →</Link>
       </section>
     );
   }

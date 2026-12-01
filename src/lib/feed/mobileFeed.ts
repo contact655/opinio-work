@@ -3,13 +3,16 @@
  *   純粋な値と関数だけ（何も import しない。node のテストから読む）。
  */
 
-/** ★「今週OPINIOに掲載された会社」に入れる日数（掲載から何日以内か） */
-export const RECENT_LISTING_DAYS = 14;
+/**
+ * ★フィードに出す「新着の募集」は、募集の公開（job_posted の投稿）から何日以内か（2026-12-01 / 柴さんの指示）。
+ * ⚠️ 企業の「新規掲載」はフィードに一切出さない（個別のカードも、まとめた帯も作らない）。企業がフィードに出るのは新着の募集だけ
+ */
+export const RECENT_JOB_POST_DAYS = 30;
 
-/** 掲載（company_joined の投稿）から RECENT_LISTING_DAYS 日以内か。⚠️ 読めない日時は「入れない」に倒す */
-export function isRecentListing(createdAt: string, nowMs: number, days = RECENT_LISTING_DAYS): boolean {
+/** 公開から RECENT_JOB_POST_DAYS 日以内か。⚠️ 読めない日時は「出さない」に倒す */
+export function isRecentJobPost(createdAt: string, nowMs: number, days = RECENT_JOB_POST_DAYS): boolean {
   const t = new Date(createdAt).getTime();
-  if (!Number.isFinite(t)) return false;
+  if (!Number.isFinite(t) || !Number.isFinite(nowMs)) return false;
   return nowMs - t <= days * 24 * 60 * 60 * 1000;
 }
 

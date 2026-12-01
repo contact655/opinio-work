@@ -1,16 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isRecentListing, authorByline, reactionSummary, initialFeedTab, RECENT_LISTING_DAYS } from "./mobileFeed.ts";
+import { isRecentJobPost, authorByline, reactionSummary, initialFeedTab, RECENT_JOB_POST_DAYS } from "./mobileFeed.ts";
 
 const NOW = Date.parse("2026-12-01T00:00:00Z");
 
-test("掲載から14日以内だけ", () => {
-  assert.equal(RECENT_LISTING_DAYS, 14);
-  assert.equal(isRecentListing("2026-11-20T00:00:00Z", NOW), true);
-  assert.equal(isRecentListing("2026-11-17T00:00:00Z", NOW), true);
-  assert.equal(isRecentListing("2026-11-16T23:59:00Z", NOW), false);
-  assert.equal(isRecentListing("2026-06-04T00:00:00Z", NOW), false);
-  assert.equal(isRecentListing("壊れた値", NOW), false);
+test("新着の募集は公開から30日以内だけ", () => {
+  assert.equal(RECENT_JOB_POST_DAYS, 30);
+  assert.equal(isRecentJobPost("2026-11-18T00:00:00Z", NOW), true);
+  assert.equal(isRecentJobPost("2026-11-01T00:00:00Z", NOW), true);
+  assert.equal(isRecentJobPost("2026-10-31T23:00:00Z", NOW), false);
+  assert.equal(isRecentJobPost("壊れた値", NOW), false);
+  assert.equal(isRecentJobPost("2026-11-18T00:00:00Z", Number.NaN), false);
 });
 
 test("肩書きは 会社名・役職 の1行", () => {
