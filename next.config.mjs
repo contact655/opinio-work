@@ -48,6 +48,11 @@ const nextConfig = {
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",
+      /* ★本番だけ、http の読み込みを https に上げる（2026-12-01）。モバイルでアドレスバーに「安全ではない」の印が出たという報告への備え。
+            DB・コード・本番 /home の読み込みに http は0件だった（再現していない）が、投稿のリンクのプレビュー画像など、
+            これから外から入る URL が http でも混在にならないようにする。
+         ⚠️ ローカル（http://localhost）では付けない。付けると dev の読み込みまで https に上がって壊れる */
+      ...(process.env.VERCEL ? ["upgrade-insecure-requests"] : []),
     ].join("; ");
 
     return [

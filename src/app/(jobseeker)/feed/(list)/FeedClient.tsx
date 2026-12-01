@@ -6,11 +6,11 @@ import { Fragment, useState, useRef, useCallback, useEffect } from "react";
 import { createBrowserClient } from "@supabase/ssr";
 import Link from "next/link";
 import { CalendarDays, Clock, MapPin } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { HomeProfileCard, type HomeProfileCardData } from "@/components/feed/HomeProfileCard";
 import { LinkPreviewCard } from "@/components/feed/LinkPreviewCard";
 import CompanyLogoImg from "@/components/profile/CompanyLogoImg";
-import { CareerNudgeBox, CareerPromptBox, useCareerNudge, useCareerPrompt } from "@/components/feed/CareerPromptBox";
+import { CareerNudgeBox, CareerNudgeBar, CareerPromptBar, CareerPromptBox, useCareerNudge, useCareerPrompt } from "@/components/feed/CareerPromptBox";
 import type { CareerNudge } from "@/lib/home/homeState";
 import { RailBox, RailRow, RAIL_BOX_STYLE, RAIL_TITLE_STYLE, RAIL_LIST_STYLE, RAIL_SUB_STYLE, RAIL_THUMB } from "@/components/feed/railKit";
 import { stripActorPrefix } from "@/lib/feed/postContent";
@@ -24,10 +24,13 @@ import { LikersDialog } from "@/components/feed/LikersDialog";
 import { CareerUpdateBanner } from "@/components/feed/CareerUpdateBanner";
 import type { CareerUpdateView } from "@/lib/feed/careerUpdatePost";
 import { CAREER_COMMENT_MAX } from "@/lib/feed/careerUpdate";
-import { NewCompaniesCarousel, NEW_COMPANIES_CSS, type NewCompanyItem } from "@/components/feed/NewCompaniesCarousel";
+/* ⚠️ NewCompaniesCarousel（新規掲載の帯）は 2026-12-01 にフィードから外した。.ncc の CSS は「新着の募集」の帯が使う */
+import { NEW_COMPANIES_CSS } from "@/components/feed/NewCompaniesCarousel";
 import { CareerMovesSection, CAREER_MOVES_CSS, moveLineText } from "@/components/people/CareerMovesSection";
 import { NewJobsCarousel, ArticlesBlock, FEED_BLOCKS_CSS, type FeedJobItem, type FeedArticleItem } from "@/components/feed/FeedSectionBlocks";
 import type { CareerMoveBlock } from "@/lib/feed/careerMoves";
+import { openComposeInPlace } from "@/components/jobseeker/MobileBottomNav";
+import { authorByline, reactionSummary, isRecentJobPost, initialFeedTab, POST_BODY_CLAMP_LINES, POST_STARTERS, type FeedTab } from "@/lib/feed/mobileFeed";
 
 // ─── 型定義 ──────────────────────────────────────────────────────────────────
 
@@ -52,7 +55,6 @@ type RefArticle = { id: string; slug: string; title: string; eyecatch_gradient?:
  *    見たいのは「反応を受け取る人がいるか」で、`mentor_post` は
  *    システム名義で作られても中身は人の発言なのでここに入れない。
  */
-const AUTO_POST_TYPES = new Set(["company_joined", "job_posted", "article_published"]);
 
 /**
  * 投稿種別バッジ。名前の右に出す。
@@ -205,6 +207,12 @@ type Props = {
   careerPrompt?: boolean;
   /** ★前の会社・学歴の案内（2026-11-12）。職歴0件の案内が出ているときは出さない */
   careerNudge?: CareerNudge | null;
+  /** ★「フォロー中」タブの1ページ目（2026-12-01。lib/feed/postsQuery の loadFollowedFeedPage）。null ならタブを出さない（未ログイン・/search など） */
+  initialFollowed?: { posts: PostItem[]; nextCursor: string | null; hasMore: boolean } | null;
+  /** ★「フォロー中」が0件のときに案内の下へ出すもの（/home の「おすすめのユーザー」） */
+  followedEmptyExtra?: React.ReactNode;
+  /** ★サーバーで描いた時刻（loadFeedProps）。新着の募集を公開から30日以内に絞る基準 */
+  renderedAt?: string;
 };
 
 // ─── ユーティリティ ───────────────────────────────────────────────────────────
@@ -289,19 +297,19 @@ function Avatar({
       />
     );
   }
-  const gradient =
-    user.avatar_color ?? "linear-gradient(135deg, var(--royal), var(--accent))";
+  /* ★頭文字は淡い紺の背景に紺の文字（2026-12-01 / デザインの基準）。写真があれば上の写真を優先する。
+        ⚠️ avatar_color（人ごとの色）はフィードでは使わない。色がばらばらだと人の投稿が騒がしく見えるため */
   return (
     <div
       style={{
         width: size,
         height: size,
         borderRadius: "50%",
-        background: gradient,
+        background: "var(--royal-50)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        color: "#fff",
+        color: "var(--royal)",
         fontFamily: "var(--font-inter), var(--font-noto)",
         fontWeight: 700,
         /* ⚠️ 端数を出さない（`components/ui/InitialAvatar.tsx` と揃える） */
@@ -357,6 +365,122 @@ function CharCountRing({ remaining, max }: { remaining: number; max: number }) {
   );
 }
 
+// ─── モバイルのフィードの見た目（2026-12-01） ────────────────────────────────────
+/* ★投稿カード（.fpc）・アクション欄（.fpc-actions）・タブ（.feed-tabs）の見た目。
+     スマホ（767px 以下）では、投稿カードを画面幅いっぱい・枠と角丸なしにし、細い隙間で区切る（LinkedIn のモバイルと同じ形）。
+   ⚠️ この style の中に不等号・山かっこ・アンパサンド・二重引用符を書かないこと（サーバーが置き換えて、ハイドレーションが食い違う。
+      2026-12-01 に属性セレクタの二重引用符で実際に踏んだ）
+   ⚠️ 外側の余白（16px）を打ち消すため、スマホでは margin で左右に広げている。外側の padding を変えたらここも合わせる */
+/* ⚠️ 本文の省略（.fpc-clamp）は line-clamp ではなく高さで切る。line-clamp はブラウザが自分で「…」を付け、
+      「…続きを読む」と「…」が2つ並ぶため（2026-12-01）。1.6em は本文の行の高さ（PostCard の lineHeight）と同じにすること */
+const FEED_POST_CSS = `
+  .feed-list { gap: 10px; }
+  .fpc { padding: 18px 20px 6px; border: 1px solid var(--line); border-radius: 12px; }
+  .fpc-clamp { max-height: calc(1.6em * ${POST_BODY_CLAMP_LINES}); overflow: hidden; }
+  .fpc-actions { display: flex; align-items: center; flex-wrap: nowrap; gap: 2px; border-top: 1px solid var(--line-soft, #f1f5f9); padding: 2px 0; margin: 0 -8px; }
+  .fpc-act { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 4px; background: none; border: none;
+    border-radius: 8px; cursor: pointer; font-family: var(--font-inter), var(--font-noto); font-size: 13px; font-weight: 600; white-space: nowrap; transition: background 0.15s;
+    color: var(--ink-soft); }
+  /* ★アクション欄はグレー。紺にするのは、いいね済みの状態だけ（2026-12-01 / 柴さんの判断）。紺は ほかに文中のリンク（…続きを読む・閉じる・募集を見る）だけに使う */
+  .fpc-act[aria-pressed=true] { color: var(--royal); font-weight: 800; }
+  .fpc-act span { overflow: hidden; text-overflow: ellipsis; }
+  .fpc-act:hover { background: var(--bg-tint); }
+  .fpc-dm { flex: 1 1 0; min-width: 0; display: inline-flex; justify-content: center; }
+  .feed-tabs { display: flex; gap: 0; border-bottom: 1px solid var(--line); margin: 0 0 12px; }
+  .feed-tab { flex: 1 1 0; padding: 10px 0 9px; min-height: 0; background: none; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px;
+    font-family: var(--font-inter), var(--font-noto); font-size: 14px; font-weight: 600; color: var(--ink-soft); cursor: pointer; }
+  .feed-tab[aria-selected=true] { color: var(--royal); font-weight: 700; border-bottom-color: var(--royal); }
+  /* ★スマホの基準（2026-12-01 / 柴さんの指示）: カードは画面幅いっぱい・角丸と枠なし・中の余白は上下12px左右16px、
+       カードどうしは 8px の薄いグレーの帯で区切る（.feed-list の背景を帯の色にし、外側の余白16pxを打ち消して全幅にする）。
+       脇役の差し込み（.feed-insert）も白い全幅の帯にする */
+  @media (max-width: 767px) {
+    .feed-list { gap: 8px; margin: 0 -16px; background: var(--line); }
+    .fpc { margin: 0; padding: 12px 16px 4px; border: none; border-radius: 0; }
+    .feed-insert { background: #fff; padding: 12px 16px; min-width: 0; }
+    .feed-insert .ncc { border: none; border-radius: 0; padding: 0; background: transparent; }
+    .feed-insert .ncc-head { padding: 0 0 10px; }
+    .feed-insert .ncc-row { padding: 2px 0 4px; scroll-padding-inline: 0; }
+    .feed-insert .fy-scroll-wrap { margin: 0; }
+    .feed-insert .sgu-wrap { margin: 0; }
+    .feed-insert .cms { border: none; border-radius: 0; padding: 0; background: transparent; }
+    .feed-insert .cms-title, .feed-insert .cms-sub { margin-left: 0; margin-right: 0; }
+    .fpc-dm { display: none; }
+    .feed-tabs { margin: -12px -16px 8px; background: #fff; }
+  }
+`;
+
+/**
+ * ★フィードの終わりの「次にできること」（2026-12-01 / 柴さんの指示）。
+ *   人の投稿がまだ少なく数件で読み終わるので、「すべての投稿を読み込みました」で行き止まりにしない。
+ *   出すもの: 近況を書く（投稿できる人だけ）／「◯◯から次に進んだ人」を見る（あるときだけ）／ユーザーを探してフォローする
+ *   フォロー中タブでは「おすすめの投稿を見る」も出す。
+ * ⚠️ 新しい記録や経路は作らない（どれも既にある画面へのリンク）
+ */
+function FeedEndCard({ canPost, careerMove, onShowRecommended }: {
+  canPost: boolean;
+  careerMove: CareerMoveBlock | null;
+  onShowRecommended: (() => void) | null;
+}) {
+  /* ⚠️ border を先に消してから borderTop を書く（逆にすると区切り線が消える） */
+  const row: React.CSSProperties = { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "11px 2px", border: "none", borderTop: "1px solid var(--line-soft, #f1f5f9)", textDecoration: "none", color: "var(--ink)", fontSize: 14, fontWeight: 600, background: "none", width: "100%", textAlign: "left", cursor: "pointer", fontFamily: "inherit", minHeight: 0 };
+  const arrow = <span aria-hidden style={{ color: "var(--ink-mute)", flexShrink: 0 }}>→</span>;
+  return (
+    <section data-state="feed-end" className="fpc" style={{ background: "#fff", marginTop: 10, paddingBottom: 8 }}>
+      <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "var(--ink)" }}>新しい投稿は以上です</h2>
+      <p style={{ margin: "4px 0 8px", fontSize: 12.5, color: "var(--ink-mute)" }}>次はこんなことができます</p>
+      <div style={{ display: "flex", flexDirection: "column" }}>
+        {canPost && (
+          <Link href="/home?compose=1" scroll={false} data-action="feed-end-compose" style={row}
+            onClick={(e) => { e.preventDefault(); openComposeInPlace(); }}>
+            <span>近況を書く</span>{arrow}
+          </Link>
+        )}
+        {careerMove && (
+          <Link href={careerMove.moreHref ?? "/people"} data-action="feed-end-career-moves" style={row}>
+            <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{careerMove.title}を見る</span>{arrow}
+          </Link>
+        )}
+        <Link href="/people" data-action="feed-end-people" style={row}>
+          <span>ユーザーを探してフォローする</span>{arrow}
+        </Link>
+        {onShowRecommended && (
+          <button type="button" onClick={onShowRecommended} data-action="feed-end-recommended" className="btn-fixed-size" style={row}>
+            <span>おすすめの投稿を見る</span>{arrow}
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * ★投稿の画面（2026-12-01）。下のナビの「投稿」（/home?compose=1）で開く。スマホでは下から全面に出す。
+ * ⚠️ 中身はいつもの PostComposer（投稿の経路を増やさない）
+ */
+function ComposeSheet({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
+  }, [onClose]);
+  return (
+    <div role="dialog" aria-modal="true" aria-label="投稿する" data-state="compose-sheet"
+      style={{ position: "fixed", inset: 0, zIndex: 300, background: "rgba(15,23,42,0.45)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div style={{ width: "100%", maxWidth: 640, maxHeight: "92vh", overflowY: "auto", background: "#fff", borderRadius: "16px 16px 0 0", padding: "12px 12px calc(12px + env(safe-area-inset-bottom))" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 4px 8px" }}>
+          <span style={{ fontSize: 15, fontWeight: 700, color: "var(--ink)" }}>投稿する</span>
+          <button type="button" onClick={onClose} aria-label="閉じる" className="btn-fixed-size"
+            style={{ width: 36, height: 36, border: "none", background: "none", fontSize: 22, lineHeight: 1, color: "var(--ink-soft)", cursor: "pointer", borderRadius: 8 }}>×</button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 // ─── PostComposer ─────────────────────────────────────────────────────────────
 
 function PostComposer({
@@ -365,14 +489,17 @@ function PostComposer({
   myAvatarColor,
   myAvatarUrl,
   onPostCreated,
+  initialExpanded = false,
 }: {
   myUserId: string;
   myName: string | null;
   myAvatarColor: string | null;
   myAvatarUrl: string | null;
   onPostCreated: (post: PostItem) => void;
+  /** ★最初から入力欄を開く（下のナビの「投稿」から開く画面。2026-12-01） */
+  initialExpanded?: boolean;
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(initialExpanded);
   const [content, setContent] = useState("");
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -380,7 +507,20 @@ function PostComposer({
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [focused, setFocused] = useState(false);
+  /* ★書き出しの例を押したら、本文の先頭に入れて続きから書けるようにする（lib/feed/mobileFeed の POST_STARTERS） */
+  /* ⚠️ 書き出しだけ（続きを書いていない）では送れないようにする */
+  const onlyStarter = POST_STARTERS.some((st) => content.trim() === st.text.trim());
+  const applyStarter = (text: string) => {
+    setContent(text);
+    requestAnimationFrame(() => {
+      const el = textareaRef.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(text.length, text.length);
+    });
+  };
 
   // リンクプレビュー
   type OgpPreview = { linkUrl: string; linkTitle: string | null; linkImageUrl: string | null; linkDescription: string | null; linkDomain: string | null };
@@ -442,7 +582,7 @@ function PostComposer({
   };
 
   const handleSubmit = async () => {
-    if (!content.trim() || posting) return;
+    if (!content.trim() || onlyStarter || posting) return;
     setPosting(true);
     setError(null);
 
@@ -625,6 +765,7 @@ function PostComposer({
         />
         <div style={{ flex: 1 }}>
           <textarea
+            ref={textareaRef}
             value={content}
             onChange={handleContentChange}
             onFocus={() => setFocused(true)}
@@ -646,6 +787,18 @@ function PostComposer({
               minHeight: 80,
             }}
           />
+
+          {/* ★書き出しの例（2026-12-01 / 柴さんの指示）。本文が空のときだけ。押すと先頭に入り、続きは本人が書く */}
+          {content.trim() === "" && (
+            <div data-state="post-starters" style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 4 }}>
+              {POST_STARTERS.map((st) => (
+                <button key={st.label} type="button" data-action="post-starter" onClick={() => applyStarter(st.text)} className="btn-fixed-size"
+                  style={{ minHeight: 0, height: 30, padding: "0 12px", borderRadius: 999, border: "1px solid var(--line)", background: "#fff", color: "var(--ink-soft)", fontSize: 12.5, fontWeight: 600, cursor: "pointer", fontFamily: "var(--font-inter), var(--font-noto)", whiteSpace: "nowrap" }}>
+                  {st.label}
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* リンクプレビュー（OGP先読み） */}
           {ogpFetching && (
@@ -799,7 +952,7 @@ function PostComposer({
               {/* 投稿ボタン */}
               <button
                 onClick={handleSubmit}
-                disabled={!content.trim() || posting || uploading}
+                disabled={!content.trim() || onlyStarter || posting || uploading}
                 style={{
                   background: "var(--royal)",
                   color: "#fff",
@@ -810,11 +963,11 @@ function PostComposer({
                   fontWeight: 500,
                   fontSize: 14,
                   cursor:
-                    content.trim() && !posting && !uploading
+                    content.trim() && !onlyStarter && !posting && !uploading
                       ? "pointer"
                       : "not-allowed",
                   opacity:
-                    content.trim() && !posting && !uploading ? 1 : 0.4,
+                    content.trim() && !onlyStarter && !posting && !uploading ? 1 : 0.4,
                   transition: "opacity 0.2s",
                 }}
               >
@@ -1235,22 +1388,8 @@ function FeedLeftPanel({ profileCard }: { profileCard?: HomeProfileCardData | nu
    ⚠️ 見た目は右の列のほかの枠（PANEL_STYLE）にそろえる。横スクロールにしない（縦に3件ほど） */
 const RAIL_LIMIT = 3;
 
-/* ★2026-11-04: どの枠も RailBox（箱）と RailRow（1行）で描く（components/feed/railKit.tsx）。画像は 40px、名前と補足は1行で省略、下のリンクは「すべて見る →」 */
-function RailCompanies({ items }: { items: NewCompanyItem[]; totalCount: number }) {
-  if (items.length === 0) return null;
-  return (
-    <RailBox title="新しく掲載された企業" moreHref="/companies" state="rail-new-companies">
-      <div style={RAIL_LIST_STYLE}>
-        {items.slice(0, RAIL_LIMIT + 2).map((c) => (
-          <RailRow key={c.id} href={c.href} title={c.tagline ?? c.name}
-            thumb={<CompanyLogoImg logoUrl={c.logoUrl} logoLetter={c.logoLetter} logoGradient={null} name={c.name} size={RAIL_THUMB} borderRadius={8} />}
-            name={c.name} sub={c.domain} />
-        ))}
-      </div>
-    </RailBox>
-  );
-}
-
+/* ★2026-11-04: どの枠も RailBox（箱）と RailRow（1行）で描く（components/feed/railKit.tsx）。画像は 40px、名前と補足は1行で省略、下のリンクは「すべて見る →」
+   ⚠️ 「新しく掲載された企業」の箱（RailCompanies）は 2026-12-01 に削除した（企業の新規掲載はフィードに一切出さない / 柴さんの指示） */
 function RailJobs({ items }: { items: FeedJobItem[] }) {
   if (items.length === 0) return null;
   return (
@@ -1469,7 +1608,7 @@ function FeedSidebar({
  * ★募集のカード（job_posted の中身。2026-11-25 に PostCard から切り出した）。同じ会社の募集をまとめた投稿でも同じものを縦に並べる。
  * ⚠️ 見た目は切り出す前と同じ。ここで変えると1件の投稿とまとめた投稿の両方が変わる
  */
-function FeedJobBox({ job, company }: { job: NonNullable<RefJob>; company: RefCompany | null | undefined }) {
+function FeedJobBox({ job }: { job: NonNullable<RefJob>; company?: RefCompany | null }) {
   return (
         <Link
           href={`/jobs/${job.slug ?? job.id}`}
@@ -1477,35 +1616,19 @@ function FeedJobBox({ job, company }: { job: NonNullable<RefJob>; company: RefCo
             display: "flex",
             alignItems: "center",
             gap: 12,
-            background: "var(--success-soft)",
-            border: "1px solid #a7f3d0",
+            /* ★緑の背景をやめ、白に細い枠線（2026-12-01 / デザインの基準。色は押せるもの＝紺、情報＝グレー） */
+            background: "#fff",
+            border: "1px solid var(--line)",
             borderRadius: 10,
             padding: "12px 14px",
             marginBottom: 12,
             textDecoration: "none",
           }}
         >
-          {/* 会社ロゴ / ブリーフケースアイコン */}
-          {company ? (
-            <CompanyLogoImg
-              logoUrl={company.logo_url}
-              logoLetter={company.logo_letter}
-              logoGradient={company.logo_gradient}
-              name={companyBrandName(company)}
-              size={38} borderRadius={8}
-            />
-          ) : (
-            <div style={{
-              width: 38, height: 38, borderRadius: 8, flexShrink: 0,
-              background: "var(--success)", display: "flex", alignItems: "center", justifyContent: "center",
-            }}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
-              </svg>
-            </div>
-          )}
+          {/* ★会社ロゴは出さない（2026-12-01 / 柴さんの指示）。カードの見出しに会社のロゴと名前が既に出ているため */}
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontWeight: 700, fontSize: 14, color: "var(--ink)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            {/* ★募集名は2行まで（それ以上は省略。2026-12-01） */}
+            <div style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontWeight: 700, fontSize: 14, lineHeight: 1.45, color: "var(--ink)", overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflowWrap: "anywhere" }}>
               {job.title}
             </div>
             {(() => {
@@ -1514,7 +1637,7 @@ function FeedJobBox({ job, company }: { job: NonNullable<RefJob>; company: RefCo
               const hasMn = mn != null && mn > 0;
               const hasMx = mx != null && mx > 0;
               return hasMn || hasMx ? (
-                <div style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontSize: 12, color: "var(--success-ink)", fontWeight: 600, marginTop: 3 }}>
+                <div style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontSize: 12, color: "var(--ink-soft)", fontWeight: 600, marginTop: 3 }}>
                   {hasMn && hasMx ? `${fmtMan(mn)}〜${fmtMan(mx)}万円` : hasMn ? `${fmtMan(mn)}万円〜` : `〜${fmtMan(mx)}万円`}
                 </div>
               ) : (
@@ -1522,7 +1645,7 @@ function FeedJobBox({ job, company }: { job: NonNullable<RefJob>; company: RefCo
               );
             })()}
           </div>
-          <div style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontSize: 12, color: "var(--success-ink)", fontWeight: 600, flexShrink: 0 }}>
+          <div style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontSize: 12, color: "var(--royal)", fontWeight: 700, flexShrink: 0 }}>
             募集を見る →
           </div>
         </Link>
@@ -1583,6 +1706,11 @@ function PostCard({
 
   // 表示上の主体。データ上の作成者（post.user）とは別（resolveActor のコメント参照）
   const actor = resolveActor(post);
+  const byline = authorByline(post.user.company, post.user.roleTitle);
+  /* ★本文は5行で省略し「…続きを読む」で開く（2026-12-01）。省略が要るかは描いたあとで測る */
+  const bodyRef = useRef<HTMLParagraphElement>(null);
+  const [bodyOpen, setBodyOpen] = useState(false);
+  const [bodyOverflow, setBodyOverflow] = useState(false);
   const actorHref = actor.kind === "company" ? `/companies/${actor.slug ?? actor.id}` : null;
   // actor を企業にすると本文の主語と二重になるので、表示時だけ落とす。
   // ⚠️ DB の content は書き換えない。完全一致しない場合は何もしない（別の社名を切らないため）
@@ -1653,13 +1781,37 @@ function PostCard({
         塗り分け自体をやめたので参照が0になった。システム投稿かどうかは
         `post.user.is_system` を直接見る（アバターやバッジの分岐では今も使っている）。 */
 
-  /* 運営が機械的に作ったお知らせ。**いいね・コメントの相手が「人」ではない投稿。**
-     ⚠️ `post.user.is_system` ではなく **post_type** で判定する。
-        判定したいのは「誰が作ったか」ではなく「反応を受け取る相手がいるか」。
-        mentor_post はシステム名義で作られることがあるが、中身は人の発言なので操作行を残す。 */
-  const isAutoPost = AUTO_POST_TYPES.has(post.post_type);
+  /* ⚠️ 2026-12-01 まで、運営が機械的に作ったお知らせ（isAutoPost）ではいいね・コメントの行を出さなかった。
+        デザインの基準（全投稿で同じ3つ）で出すようにした。運営のシステムユーザーへの通知は API 側で作らない */
 
   const [copied, setCopied] = useState(false);
+
+  const bodyText = career ? careerText : displayContent;
+  useEffect(() => {
+    const el = bodyRef.current;
+    if (!el || bodyOpen) return;
+    const measure = () => setBodyOverflow(el.scrollHeight > el.clientHeight + 1);
+    measure();
+    /* ⚠️ 幅が変わると行数も変わる（画面の回転・右の列の出し入れ） */
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [bodyText, bodyOpen]);
+  /* ★開く／閉じる。閉じたときに投稿の頭が画面の上に隠れていたら、頭まで戻す（長い本文を読み終えて閉じると、続きの投稿へ飛んで見えるため） */
+  const toggleBody = () => {
+    if (!bodyOpen) { setBodyOpen(true); return; }
+    setBodyOpen(false);
+    const card = bodyRef.current?.closest("[data-state=feed-post-card]") as HTMLElement | null;
+    if (card) {
+      requestAnimationFrame(() => {
+        const top = card.getBoundingClientRect().top;
+        if (top < 64) window.scrollBy({ top: top - 72, behavior: "auto" });
+      });
+    }
+  };
+
+  /* ★アクション欄の上の反応のまとめ（2026-12-01）。いいねした人のアイコンを並べるのをやめ、1行の文にした */
+  const summary = reactionSummary({ likeCount: post.like_count, firstLikerName: post.top_likers?.[0]?.name ?? null, commentCount, reactionLabel });
 
   const handleShare = async () => {
     /* ⚠️ **投稿のパーマリンクをコピーする。** 2026-08-13 まで
@@ -1687,12 +1839,13 @@ function PostCard({
           hover はプロジェクト共通の `--bg-tint`（左レールのナビ等と同じ）に寄せた。
           ⚠️ 白側にトークンが無い（`--surface-*` は未定義）。`#fff` は src 全体で
              1,000箇所以上使われている既定の面色なので、ここだけ新トークンを作らない。 */
+    /* ★余白・枠・角丸は CSS の .fpc（FEED_POST_CSS）が持つ（2026-12-01）。スマホでは画面幅いっぱい・枠なしにするため。
+          ⚠️ padding / border / borderRadius をインラインに戻さないこと（スマホの上書きが効かなくなる） */
     <div
+      className="fpc"
+      data-state="feed-post-card"
       style={{
-        padding: "18px 20px",
         background: "#fff",
-        border: "1px solid var(--line)",
-        borderRadius: 12,
         overflow: "hidden",
         transition: "background 0.12s",
         cursor: "default",
@@ -1713,19 +1866,19 @@ function PostCard({
           marginBottom: 10,
         }}
       >
-        <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+        <div style={{ display: "flex", gap: 12, alignItems: "flex-start", minWidth: 0, flex: 1 }}>
           {/* アバター: 企業=角丸正方形（ロゴ）, システム=角丸正方形, 個人=円形 */}
           {actor.kind === "company" ? (
             <Link href={actorHref!} style={{ flexShrink: 0 }} aria-label={actor.name}>
               <CompanyLogoImg
                 logoUrl={actor.logoUrl} logoLetter={actor.logoLetter} logoGradient={actor.logoGradient}
-                name={actor.name} size={38} borderRadius={8}
+                name={actor.name} size={40} borderRadius={8}
               />
             </Link>
           ) : actor.kind === "system" ? (
             <div
               style={{
-                width: 38, height: 38, borderRadius: 8, flexShrink: 0,
+                width: 40, height: 40, borderRadius: 8, flexShrink: 0,
                 background: post.user.avatar_color ?? "linear-gradient(135deg, var(--royal), var(--accent))",
                 display: "flex", alignItems: "center", justifyContent: "center",
                 color: "#fff", fontFamily: "var(--font-inter), var(--font-noto)", fontWeight: 700, fontSize: 15,
@@ -1739,10 +1892,10 @@ function PostCard({
             </div>
           ) : (
             <Link href={`/u/${post.user.id}`} style={{ flexShrink: 0 }}>
-              <Avatar user={post.user} size={38} />
+              <Avatar user={post.user} size={40} />
             </Link>
           )}
-          <div>
+          <div style={{ minWidth: 0, flex: 1 }}>
             {/* 名前行: 名前 + バッジ + ・日付(インライン) */}
             <div style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
               {actor.kind === "company" ? (
@@ -1782,10 +1935,11 @@ function PostCard({
                      ⚠️ 選択肢を戻すときは、このバッジも一緒に戻すこと
                         （`post.visibility` は型にも API の戻り値にも残してある）。 */}
             </div>
-            {/* 役職タグライン: roleTitle があれば役職、なければ会社名 */}
-            {actor.kind === "user" && (post.user.roleTitle || post.user.company) && (
-              <div style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontSize: 13, color: "var(--ink-soft)", marginTop: 1 }}>
-                {post.user.roleTitle ?? post.user.company}
+            {/* ★肩書きは「会社名・役職」の1行（2026-12-01 / 柴さんの指示）。長ければ末尾を省略する。
+                   それまでは役職（role_title。部署や職種が入る）だけで、会社名が出ていなかった。判定は lib/feed/mobileFeed の authorByline */}
+            {actor.kind === "user" && byline && (
+              <div data-state="post-byline" title={byline} style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontSize: 13, color: "var(--ink-soft)", marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {byline}
               </div>
             )}
             {/* ★種別（新規掲載・新着求人・取材記事）と日付を1行で（2026-10-19）。
@@ -1896,21 +2050,48 @@ function PostCard({
       )}
 
       {/* 本文 */}
-      {(career ? (!editingCareer && careerText.trim() !== "") : true) && (
+      {(career ? (!editingCareer && careerText.trim() !== "") : true) && (<>
+      {/* ★長い本文は5行で省略し、行の終わりに「…続きを読む」（LinkedIn の「…その他」と同じ置き方）。
+             開いたあとは「閉じる」か本文をもう一度押すと短い表示に戻る（2026-12-01 / 柴さんの指示）。
+          ⚠️ 本文を押して開閉するのは省略が要る長さのときだけ。文字を選んでいる最中（ドラッグ）は開閉しない */}
+      {/* ⚠️ display: flow-root で本文の下の余白を箱の中に収める（収めないと余白が外へ抜け、「…続きを読む」が1行上にずれる） */}
+      <div style={{ position: "relative", background: "inherit", display: "flow-root" }}>
       <p
+        ref={bodyRef}
+        className={bodyOpen ? undefined : "fpc-clamp"}
+        data-state={bodyOverflow ? (bodyOpen ? "post-body-open" : "post-body-clamped") : "post-body"}
+        onClick={bodyOverflow ? () => {
+          if (typeof window !== "undefined" && (window.getSelection()?.toString() ?? "") !== "") return;
+          toggleBody();
+        } : undefined}
         style={{
-          margin: "0 0 14px",
+          margin: bodyOverflow && bodyOpen ? "0 0 2px" : "0 0 14px",
           fontFamily: "var(--font-inter), var(--font-noto)",
           fontSize: 15,
           color: "var(--ink)",
-          lineHeight: 1.65,
+          lineHeight: 1.6,
           whiteSpace: "pre-wrap",
           wordBreak: "break-word",
+          cursor: bodyOverflow ? "pointer" : undefined,
         }}
       >
         {career ? careerText : displayContent}
       </p>
+      {bodyOverflow && !bodyOpen && (
+        /* ⚠️ 最後の行の右端に重ねる。背景は親（カード）の色をそのまま受け取る（ホバーで色が変わっても合う） */
+        <button type="button" data-action="post-read-more" aria-expanded={false} onClick={toggleBody} className="btn-fixed-size"
+          style={{ position: "absolute", right: 0, bottom: 14, lineHeight: 1.6, fontSize: 15, background: "inherit", border: "none", padding: "0 0 0 6px", minHeight: 0, cursor: "pointer", color: "var(--royal)", fontWeight: 600, fontFamily: "var(--font-inter), var(--font-noto)" }}>
+          …続きを読む
+        </button>
       )}
+      {bodyOverflow && bodyOpen && (
+        <button type="button" data-action="post-read-less" aria-expanded={true} onClick={toggleBody} className="btn-fixed-size"
+          style={{ display: "block", marginLeft: "auto", marginBottom: 12, background: "none", border: "none", padding: "2px 0", minHeight: 0, cursor: "pointer", color: "var(--royal)", fontSize: 14, fontWeight: 600, fontFamily: "var(--font-inter), var(--font-noto)" }}>
+          閉じる
+        </button>
+      )}
+      </div>
+      </>)}
 
       {/* システム投稿: リッチカード */}
       {/*
@@ -2128,166 +2309,87 @@ function PostCard({
 
           ⚠️ user_post / mentor_post では**現状のまま残す**。人の投稿には
              いいねもコメントも意味がある。押す先が人になったらこの行は戻る。 */}
-      {!isAutoPost && (
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 4,
-          paddingTop: 12,
-          borderTop: "1px solid var(--line-soft, #f1f5f9)",
-          marginTop: 4,
-        }}
-      >
-        {/* いいねボタン — 未ログイン時は /auth へ誘導 */}
+      {summary && (
+        /* ★反応のまとめ（1行）。「柴 久人さんがいいね・コメント1件」。押すといいねした人／コメントが開く */
+        <div data-state="post-reaction-summary" style={{ display: "flex", alignItems: "center", gap: 4, minWidth: 0, fontFamily: "var(--font-inter), var(--font-noto)", fontSize: 12, color: "var(--ink-mute)", padding: "2px 0 8px" }}>
+          {summary.likes && (
+            <button type="button" data-action="open-likers" onClick={() => setShowLikers(true)} className="btn-fixed-size"
+              style={{ minWidth: 0, minHeight: 0, padding: 0, background: "none", border: "none", cursor: "pointer", color: "inherit", fontSize: "inherit", fontFamily: "inherit", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textAlign: "left" }}>
+              {summary.likes}
+            </button>
+          )}
+          {summary.likes && summary.comments && <span aria-hidden style={{ flexShrink: 0 }}>・</span>}
+          {summary.comments && (
+            <button type="button" data-action="toggle-comments-summary" onClick={() => setShowComments((v) => !v)} className="btn-fixed-size"
+              style={{ flexShrink: 0, minHeight: 0, padding: 0, background: "none", border: "none", cursor: "pointer", color: "inherit", fontSize: "inherit", fontFamily: "inherit", whiteSpace: "nowrap" }}>
+              {summary.comments}
+            </button>
+          )}
+        </div>
+      )}
+      {showLikers && <LikersDialog postId={post.id} label={reactionLabel} onClose={() => setShowLikers(false)} />}
+
+      {/* フッター: いいね・コメント・シェア（2026-12-01 に1行へ）
+          ⚠️ システム投稿（自動生成）では丸ごと出さない（2026-08-13）。いいね・コメントを押す相手が「人」ではない。
+          ★2026-12-01（柴さんの指示）: いいね・コメント・シェアを等幅で横一列に並べ、折り返さない。件数は上のまとめの行に出す。
+             いいねした人のアイコンは外した（まとめの行に名前を出す）。
+             「メッセージ」はスマホでは出さない（.fpc-dm。1行に収めるため。投稿者のプロフィールから送れる）。PC は残す
+          ⚠️ `min-height: 36px`（globals.css の button）は外さないこと。タップ領域のためのルール。 */}
+      {/* ★2026-12-01: アクション欄は全投稿で同じ3つ（デザインの基準）。お知らせ（新着の募集など）にも出す。
+             反応しても運営のシステムユーザーには通知を作らない（likes / comments の API が見る） */}
+      {(
+      <div className="fpc-actions" data-state="post-actions">
         <button
+          type="button"
           onClick={handleLike}
           disabled={liking}
           title={myUserId ? (post.liked_by_me ? `${reactionLabel}を取り消す` : reactionLabel) : `ログインして${reactionLabel}`}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 6,
-            background: "none",
-            border: "none",
-            cursor: "pointer",
-            padding: "6px 12px",
-            borderRadius: 8,
-            color: post.liked_by_me ? "var(--error)" : "var(--ink-soft)",
-            fontFamily: "var(--font-inter), var(--font-noto)",
-            fontSize: 13,
-            fontWeight: post.liked_by_me ? 700 : 500,
-            transition: "background 0.15s, color 0.15s",
-          }}
-          onMouseEnter={(e) => {
-            (e.currentTarget as HTMLButtonElement).style.background = post.liked_by_me ? "#fff0f0" : "var(--bg-tint)";
-          }}
-          onMouseLeave={(e) => {
-            (e.currentTarget as HTMLButtonElement).style.background = "none";
-          }}
+          aria-pressed={post.liked_by_me}
+          className="fpc-act"
         >
-          {career ? (
-            <span aria-hidden style={{ fontSize: 15, lineHeight: 1, filter: post.liked_by_me ? "none" : "grayscale(1)" }}>🎉</span>
-          ) : (
-          <svg width="15" height="15" viewBox="0 0 24 24" fill={post.liked_by_me ? "currentColor" : "none"} stroke="currentColor" strokeWidth={post.liked_by_me ? 1.5 : 1.8} strokeLinecap="round" strokeLinejoin="round">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill={post.liked_by_me ? "currentColor" : "none"} stroke="currentColor" strokeWidth={post.liked_by_me ? 1.5 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
           </svg>
-          )}
-          <span>{reactionLabel}{post.like_count > 0 ? ` ${post.like_count}` : ""}</span>
+          <span>{reactionLabel}</span>
         </button>
 
-        {/* リアクションしたユーザーのアバター (1件以上のとき)。★押すといいねした人の一覧が開く（2026-10-21） */}
-        {post.like_count > 0 && post.top_likers && post.top_likers.length > 0 && (
-          <button type="button" data-action="open-likers" onClick={() => setShowLikers(true)}
-            aria-label={`${reactionLabel}した人を見る（${post.like_count}人）`} title={`${reactionLabel}した人を見る`}
-            style={{ display: "flex", alignItems: "center", marginLeft: 2, background: "none", border: "none", padding: "4px 6px", borderRadius: 8, cursor: "pointer", fontFamily: "inherit" }}>
-            {post.top_likers.slice(0, 3).map((liker, i) => (
-              <div
-                key={liker.id}
-                title={liker.name}
-                style={{
-                  width: 20, height: 20, borderRadius: "50%",
-                  marginLeft: i === 0 ? 0 : -6,
-                  border: "1.5px solid #fff",
-                  zIndex: 3 - i,
-                  position: "relative",
-                  background: liker.avatar_color ?? "linear-gradient(135deg, var(--royal), var(--accent))",
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  color: "#fff", fontWeight: 700, fontSize: 12, fontFamily: "var(--font-inter), var(--font-noto)",
-                  overflow: "hidden", flexShrink: 0,
-                }}
-              >
-                {liker.avatar_url
-                  ? <img src={liker.avatar_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                  : nameInitial(liker.name)}
-              </div>
-            ))}
-            {post.like_count > 3 && (
-              <span style={{ marginLeft: 5, fontSize: 12, fontWeight: 500, color: "var(--ink-mute)", fontFamily: "var(--font-inter), var(--font-noto)" }}>
-                +{post.like_count - 3}
-              </span>
-            )}
-          </button>
-        )}
-        {showLikers && <LikersDialog postId={post.id} label={reactionLabel} onClose={() => setShowLikers(false)} />}
-
-        {/* コメントボタン */}
         <button
+          type="button"
           onClick={() => setShowComments((v) => !v)}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 6,
-            background: showComments ? "var(--royal-50)" : "none",
-            border: "none",
-            cursor: "pointer",
-            padding: "6px 12px",
-            borderRadius: 8,
-            color: showComments ? "var(--royal)" : "var(--ink-soft)",
-            fontFamily: "var(--font-inter), var(--font-noto)",
-            fontSize: 13,
-            fontWeight: 500,
-            transition: "background 0.15s, color 0.15s",
-          }}
-          onMouseEnter={(e) => {
-            if (!showComments)
-              (e.currentTarget as HTMLButtonElement).style.background = "var(--bg-tint)";
-          }}
-          onMouseLeave={(e) => {
-            if (!showComments)
-              (e.currentTarget as HTMLButtonElement).style.background = "none";
-          }}
+          aria-expanded={showComments}
+          className="fpc-act"
         >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
           </svg>
-          <span>コメント{commentCount > 0 ? ` ${commentCount}` : ""}</span>
+          <span>コメント</span>
         </button>
 
-        {/* ★投稿した人にメッセージ（2026-10-20 / 柴さんの要望）。人の投稿で、自分以外・ログイン中のときだけ。
-               つながっていればすぐ会話、そうでなければ最初のメッセージ（返事待ち）になる（DMButton と /api/dm/start が決める） */}
-        {actor.kind === "user" && myUserId && !isOwner && !post.user.is_system && (
-          <DMButton targetUserId={post.user.id} targetName={post.user.name} variant="action" />
-        )}
+        <button
+          type="button"
+          onClick={handleShare}
+          title="リンクをコピー"
+          className="fpc-act"
 
-        {/* シェアボタン + ブックマークボタン (右端) */}
-        <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 2 }}>
-          <button
-            onClick={handleShare}
-            title="リンクをコピー"
-            style={{
-              display: "flex", alignItems: "center", gap: 5,
-              background: "none", border: "none", cursor: "pointer",
-              padding: "6px 10px", borderRadius: 8,
-              color: copied ? "var(--royal)" : "var(--ink-mute)",
-              fontFamily: "var(--font-inter), var(--font-noto)", fontSize: 12, fontWeight: 500,
-              transition: "background 0.15s, color 0.15s",
-            }}
-            onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "var(--bg-tint)"; }}
-            onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "none"; }}
-          >
-            {copied ? (
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="20 6 9 17 4 12"/>
-              </svg>
-            ) : (
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
-                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
-              </svg>
-            )}
-            <span>{copied ? "コピー済み" : "シェア"}</span>
-          </button>
-          {/* ⚠️ 保存ボタンは削除した（2026-08-13）。
-                 `onClick` が無く、`/api/bookmarks` も target_type に "post" を
-                 受け付けない（article / company / job / mentor の4つのみ）ため、
-                 **押しても何も起きないボタン**だった。
-              ⚠️ 配線せずに戻さないこと。CLAUDE.md「保存経路が無い入力UIは実装しない」。
-              ⚠️ フィード投稿の実体は自動生成の企業カードで、「この投稿を保存」は
-                 「この企業を保存」とほぼ同義。企業・求人の保存は配線済みなので、
-                 post を足すのは同じ機能の二重化になる。
-                 user_post が実際に流れるようになったら改めて判断する。 */}
-        </div>
+        >
+          {copied ? (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          ) : (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+            </svg>
+          )}
+          <span>{copied ? "コピー済み" : "シェア"}</span>
+        </button>
+
+        {/* ★投稿した人にメッセージ（2026-10-20）。人の投稿で、自分以外・ログイン中のときだけ。⚠️ スマホでは出さない（.fpc-dm） */}
+        {actor.kind === "user" && myUserId && !isOwner && !post.user.is_system && (
+          <span className="fpc-dm"><DMButton targetUserId={post.user.id} targetName={post.user.name} variant="action" /></span>
+        )}
+        {/* ⚠️ 投稿の保存ボタンは 2026-08-13 に削除した（保存先が無く押しても何も起きなかった）。配線せずに戻さないこと */}
       </div>
       )}
 
@@ -2312,7 +2414,7 @@ function PostCard({
  * ★右の列（と、スマホで投稿のあいだに挟む枠）に出す企業・募集・記事を、投稿から作る（2026-10-21 に切り出した）。
  *   ホームと検索結果（HomeSideShell）が同じものを出すため。⚠️ ここを変えると両方が変わる
  */
-function buildHomeRailItems(activePosts: PostItem[], blockPosts: PostItem[], includeCompanies: boolean) {
+function buildHomeRailItems(activePosts: PostItem[], blockPosts: PostItem[], nowMs: number) {
   /* 新着の募集（job_posted から。同じ募集は1回だけ） */
   const newJobs: FeedJobItem[] = [];
   {
@@ -2320,6 +2422,8 @@ function buildHomeRailItems(activePosts: PostItem[], blockPosts: PostItem[], inc
     for (const p of [...activePosts, ...blockPosts]) {
       const j = p.post_type === "job_posted" ? p.ref_job : null;
       if (!j || seen.has(j.id)) continue;
+      /* ★公開から30日以内の募集だけ（2026-12-01。lib/feed/mobileFeed の isRecentJobPost） */
+      if (!isRecentJobPost(p.created_at, nowMs)) continue;
       seen.add(j.id);
       const c = j.company;
       const name = c ? companyBrandName(c) : "";
@@ -2350,27 +2454,8 @@ function buildHomeRailItems(activePosts: PostItem[], blockPosts: PostItem[], inc
       });
     }
   }
-  const newCompanies: NewCompanyItem[] = [];
-  if (includeCompanies) {
-    const seen = new Set<string>();
-    for (const p of activePosts) {
-      const c = p.post_type === "company_joined" ? p.ref_company : null;
-      if (!c || seen.has(c.id)) continue;
-      /* ★「新しく掲載された企業」には**掲載中の企業だけ**を出す（2026-10-26 / フェーズ1a-7）。
-            それまで PKSHA・Ubie など 2026-09-14 に非掲載にした企業が出ていた（見出しの「N社」は掲載中の数なのに、中身と合っていなかった）。
-         ⚠️ isCompanyPostAlive（lib/feed/visibility.ts）は変えていない。**投稿そのものはフィードに流れ続ける**（CLAUDE.md ⑨の判断）。
-            外すのはこの枠だけ。
-         ⚠️ select に listing_status が無いと undefined になり、全社がこの枠から消える（loadFeedProps と /api/jobseeker/posts の両方に入れてある） */
-      if (c.listing_status !== "listed") continue;
-      seen.add(c.id);
-      newCompanies.push({
-        id: c.id, href: `/companies/${c.slug ?? c.id}`, name: companyBrandName(c),
-        logoUrl: c.logo_url, logoLetter: c.logo_letter ?? companyBrandName(c).charAt(0),
-        domain: c.industry ?? null, tagline: c.tagline ?? null,
-      });
-    }
-  }
-  return { newJobs, newArticles, newCompanies };
+  /* ⚠️ 企業の新規掲載（company_joined）から「新しく掲載された企業」を作る処理は 2026-12-01 に削除した（柴さんの指示。フィードに一切出さない） */
+  return { newJobs, newArticles };
 }
 
 export default function FeedClient({
@@ -2391,7 +2476,7 @@ export default function FeedClient({
   sidebarCompanies,
   canPost,
   careerMoveBlocks,
-  listedCompanyCount,
+  listedCompanyCount: _listedCompanyCount,
   top,
   railTop,
   railAfterUsers,
@@ -2399,15 +2484,26 @@ export default function FeedClient({
   mobileInserts,
   careerPrompt = false,
   careerNudge = null,
+  initialFollowed = null,
+  followedEmptyExtra,
+  renderedAt,
 }: Props) {
+  /* ★新着の募集の「30日以内」の基準。サーバーが描いた時刻を使い、ブラウザでも同じ結果にする（無ければ描いた時点の時刻） */
+  const [nowMs] = useState(() => (renderedAt ? Date.parse(renderedAt) : Date.now()));
   /* ★職歴の案内（×で7日間出さない）。出している間は左の列の「職歴を追加する」を隠す（2026-11-04） */
   const [careerVisible, closeCareer] = useCareerPrompt(careerPrompt);
   const [nudgeVisible, closeNudge] = useCareerNudge(careerPrompt ? null : careerNudge);
-  const careerBox = careerVisible ? <CareerPromptBox onClose={closeCareer} />
-    : nudgeVisible && careerNudge ? <CareerNudgeBox nudge={careerNudge} onClose={closeNudge} /> : null;
-  /* ★「すべて／フォロー中」のタブは 2026-10-20 になくした（柴さんの指示）。1本の流れにし、フォローしている人・企業の投稿を先に出す。
-        ⚠️ `tab` は "all" 固定の名残。API の tab=followed は残してある（使い手は無い） */
-  const tab = "all" as "all" | "followed";
+  /* ★「フォロー中／おすすめ」のタブ（2026-12-01 / 柴さんの指示。LinkedIn の「ネットワーク／おすすめ」に相当）。
+        2026-10-20 に一度なくした「すべて／フォロー中」を、中身を変えて戻した:
+          フォロー中 … フォローしているユーザーの投稿と、フォローしている企業の新着の募集だけ（lib/feed/postsQuery の loadFollowedFeedPage）。差し込みは出さない
+          おすすめ   … これまでのフィード
+        初めに開くタブは、フォロー中に見せる投稿が1件以上あればフォロー中（lib/feed/mobileFeed の initialFeedTab）
+     ⚠️ 内部の値は "all"（おすすめ）／"followed"。initialFollowed が無い（未ログイン・/search）ときはタブを出さず、おすすめだけ */
+  const hasTabs = initialFollowed !== null;
+  const [tab, setTab] = useState<"all" | "followed">(
+    hasTabs && initialFeedTab(initialFollowed?.posts.length) === "followed" ? "followed" : "all",
+  );
+  const selectTab = (t: FeedTab) => setTab(t === "followed" ? "followed" : "all");
   // レスポンシブ: ≥768px で右サイドバー表示、≥1024px で左カラムも表示
   const [isDesktop, setIsDesktop] = useState(false);
   const [isWide, setIsWide] = useState(false);
@@ -2429,11 +2525,25 @@ export default function FeedClient({
   const [hasMore, setHasMore] = useState(initialHasMore ?? initialPosts.length > 0);
   const [cursor, setCursor] = useState<string | null>(initialCursor);
 
-  // フォロー中タブの状態（⚠️ タブは 2026-10-20 になくした。下の分岐が参照するので値だけ残す。読み込む経路は無い）
-  const [followedPosts, setFollowedPosts] = useState<PostItem[] | null>(null); // null = 未ロード
+  // フォロー中タブの状態（2026-12-01。1ページ目はサーバーが渡す）
+  const [followedPosts, setFollowedPosts] = useState<PostItem[] | null>(initialFollowed?.posts ?? null); // null = 未ロード
   const followedLoading = false;
-  const [followedHasMore, setFollowedHasMore] = useState(false);
-  const [followedCursor, setFollowedCursor] = useState<string | null>(null);
+  const [followedHasMore, setFollowedHasMore] = useState(!!initialFollowed?.hasMore && !!initialFollowed?.nextCursor);
+  const [followedCursor, setFollowedCursor] = useState<string | null>(initialFollowed?.nextCursor ?? null);
+  /* ★職歴の案内。スマホは1行の小さな案内（CareerPromptBar）、PC は右の列の箱（2026-12-01） */
+  const careerBox = careerVisible ? (isDesktop ? <CareerPromptBox onClose={closeCareer} /> : <CareerPromptBar onClose={closeCareer} />)
+    : nudgeVisible && careerNudge ? (isDesktop ? <CareerNudgeBox nudge={careerNudge} onClose={closeNudge} /> : <CareerNudgeBar nudge={careerNudge} onClose={closeNudge} />) : null;
+  /* ★投稿の画面（2026-12-01）。下のナビの「投稿」は /home?compose=1 を開く。スマホでは上の投稿欄を出さず、ここから開く */
+  const searchParams = useSearchParams();
+  const composeRequested = searchParams?.get("compose") === "1";
+  /* ★閉じるのはこの画面の中だけで済ませ、アドレスだけ書き換える（router.replace だとホームをサーバーから作り直して遅い。2026-12-01）。
+        Next 14.2 は history.replaceState を useSearchParams に反映するので、もう一度「投稿」を押せばまた開く */
+  const [composeOpen, setComposeOpen] = useState(composeRequested);
+  useEffect(() => { if (composeRequested) setComposeOpen(true); }, [composeRequested]);
+  const closeCompose = useCallback(() => {
+    setComposeOpen(false);
+    try { window.history.replaceState(null, "", "/home"); } catch { /* 書き換えられなくても画面は閉じる */ }
+  }, []);
 
   const activePosts = tab === "all" ? posts : (followedPosts ?? []);
   /* ★企業の新規掲載・募集の開始・記事の公開は、見出し付きの枠にまとめる（企業は 2026-10-19、募集と記事は 2026-10-20 / 柴さんの指示）。
@@ -2447,52 +2557,58 @@ export default function FeedClient({
         そのあいだは右の箱・スマホの差し込みは重複するので出さない（下の showAnnouncementBoxes） */
   const BLOCK_TYPES = new Set<string>(ANNOUNCEMENT_POST_TYPES);
   const showAnnouncementBoxes = !announcementsInStream;
-  const streamPosts = activePosts
-    .filter((p) => announcementsInStream || !BLOCK_TYPES.has(p.post_type))
-    .sort((a, b) => Number(isFollowedPost(b)) - Number(isFollowedPost(a)));
+  /* ★企業の「新規掲載」は流れに個別に出さない（2026-12-01 / 柴さんの指示）。人の投稿が少ないあいだ（announcementsInStream）も出さない。
+        6月の掲載案内が数十枚並び、人の投稿が埋もれていた。掲載は スマホ＝「今週OPINIOに掲載された会社」（14日以内・1回）／PC＝右の列の箱 にまとめる
+     ⚠️ フォロー中タブは並べ替えない（新しい順のまま） */
+  /* ★新着の募集は公開から30日以内だけ（2026-12-01 / 柴さんの指示）。どちらのタブでも同じ */
+  const keepPost = (p: PostItem) => p.post_type !== "company_joined" && (p.post_type !== "job_posted" || isRecentJobPost(p.created_at, nowMs));
+  const streamPosts = tab === "followed"
+    ? activePosts.filter(keepPost)
+    : activePosts
+      .filter((p) => keepPost(p) && (announcementsInStream || !BLOCK_TYPES.has(p.post_type)))
+      .sort((a, b) => Number(isFollowedPost(b)) - Number(isFollowedPost(a)));
 
-  const { newJobs, newArticles, newCompanies } = buildHomeRailItems(activePosts, blockPosts, tab === "all");
+  const { newJobs, newArticles } = buildHomeRailItems(posts, blockPosts, nowMs);
+  const showInserts = tab === "all";
   /* ★投稿のあいだに差し込むもの（何件目の投稿の後ろか）。投稿が足りなければ最後にまとめて出す。
         ★2026-10-20: **スマホ（768px 未満）だけ**、投稿の5件おき（5・10・15・20・25件目の後ろ）に挟む（柴さんの指示）。
         PC は右の列に置く（下の railNode）。⚠️ isDesktop の境界は右の列と同じ 768。別々に書かないこと */
   const inserts: { after: number; node: React.ReactNode }[] = [];
   const EVERY = 5;
   const slot = (n: number) => EVERY * (n + 1) - 1;
-  if (!isDesktop && showAnnouncementBoxes && newCompanies.length > 0) {
-    inserts.push({ after: slot(0), node: (
-      <NewCompaniesCarousel key="new-companies" items={newCompanies} totalCount={Math.max(listedCompanyCount, newCompanies.length)} moreHref="/companies"
-        renderFollow={(c) => <CompanyFollowButton companyId={c.id} tone="primary" />} />
-    ) });
-  }
+  /* ⚠️ 企業の新規掲載の帯（「今週OPINIOに掲載された会社」）は 2026-12-01 に削除した（柴さんの指示。企業がフィードに出るのは新着の募集だけ） */
   /* ★並び（スマホ）: 企業 → 募集 → 人 → 記事 → 人の2つ目。投稿が足りなければ、この順で最後にまとめて出る */
-  if (!isDesktop && showAnnouncementBoxes && newJobs.length > 0) {
+  if (!isDesktop && showInserts && showAnnouncementBoxes && newJobs.length > 0) {
     inserts.push({ after: slot(1), node: <NewJobsCarousel key="new-jobs" items={newJobs} totalCount={newJobs.length} moreHref="/jobs" /> });
   }
-  if (!isDesktop && tab === "all") {
+  if (!isDesktop && showInserts) {
     careerMoveBlocks.forEach((b, bi) => inserts.push({ after: bi === 0 ? slot(2) : slot(4), node: (
       <CareerMovesSection key={`moves-${b.key}`} title={b.title} sub={b.sub} people={b.people} hideFrom={b.hideFrom} moreHref={b.moreHref ?? undefined}
         renderAction={(p) => <DMButton targetUserId={p.id} targetName={p.name} variant="card" label="メッセージ" aboutCompanyId={p.aboutCompanyId} />} />
     ) }));
   }
-  if (!isDesktop && showAnnouncementBoxes && newArticles.length > 0) {
+  if (!isDesktop && showInserts && showAnnouncementBoxes && newArticles.length > 0) {
     inserts.push({ after: slot(3), node: <ArticlesBlock key="articles" items={newArticles} moreHref="/articles" /> });
   }
   /* ★PC の右の列（2026-10-20）。並びは 企業 → 募集 → 人 → 記事 */
   const railNode = isDesktop ? (
     <>
-      {showAnnouncementBoxes && <RailCompanies items={newCompanies} totalCount={Math.max(listedCompanyCount, newCompanies.length)} />}
       {showAnnouncementBoxes && <RailJobs items={newJobs} />}
       {careerMoveBlocks.map((b) => <RailMoves key={`rail-moves-${b.key}`} block={b} />)}
       {showAnnouncementBoxes && <RailArticles items={newArticles} />}
     </>
   ) : null;
   /* ★呼び出し側（/home）から挟むもの。⚠️ 同じ位置のものより先に出す（unshift してから安定ソート） */
-  if (!isDesktop && mobileInserts) {
-    for (const m of [...mobileInserts].reverse()) inserts.unshift({ after: m.after, node: <div key={m.key}>{m.node}</div> });
+  /* ⚠️ 同じ key の差し込みは1回だけ（「あなたに合う会社」がフィードに2回出ないように。2026-12-01） */
+  if (!isDesktop && showInserts && mobileInserts) {
+    const seenKeys = new Set<string>();
+    const uniq = mobileInserts.filter((m) => (seenKeys.has(m.key) ? false : (seenKeys.add(m.key), true)));
+    for (const m of [...uniq].reverse()) inserts.unshift({ after: m.after, node: <div key={m.key}>{m.node}</div> });
   }
   /* ⚠️ 投稿が足りないときに後ろへまとめる分は、after の小さい順（＝上の並び）に出す */
   inserts.sort((a, b) => a.after - b.after);
-  const insertsAfter = (i: number) => inserts.filter((x) => x.after === i).map((x) => x.node);
+  /* ★差し込みは白い全幅の帯（.feed-insert）で包む（スマホの基準。2026-12-01） */
+  const insertsAfter = (i: number) => inserts.filter((x) => x.after === i).map((x, k) => <div className="feed-insert" key={`ins-${i}-${k}`}>{x.node}</div>);
   /* ★同じ会社の「新着の募集」が続いたら1つにまとめる（2026-11-25 / 柴さんの指示）。
         ⚠️ まとめるのは**投稿が続いているときだけ**（間に別の投稿があればまとめない）。
            差し込みの箱（企業・募集・人の箱・登録パネル）は投稿ではないので切らず、まとめた投稿の後ろに出す
@@ -2510,7 +2626,7 @@ export default function FeedClient({
       streamGroups.push({ start: i, end: i, posts: [p] });
     }
   });
-  const leftoverInserts = inserts.filter((x) => x.after >= streamPosts.length).map((x) => x.node);
+  const leftoverInserts = inserts.filter((x) => x.after >= streamPosts.length).map((x, k) => <div className="feed-insert" key={`ins-left-${k}`}>{x.node}</div>);
 
   const handlePostCreated = useCallback((newPost: PostItem) => {
     setPosts((prev) => [newPost, ...prev]);
@@ -2518,19 +2634,24 @@ export default function FeedClient({
 
   const handleDelete = useCallback((id: string) => {
     setPosts((prev) => prev.filter((p) => p.id !== id));
+    setFollowedPosts((prev) => (prev ? prev.filter((p) => p.id !== id) : prev));
   }, []);
 
   const handleLikeToggle = useCallback(
     (id: string, liked: boolean, delta: number) => {
-      setPosts((prev) =>
-        prev.map((p) =>
-          p.id === id
-            ? { ...p, liked_by_me: liked, like_count: p.like_count + delta }
-            : p
-        )
-      );
+      /* ★いいねした人の欄にも自分を足す／外す（2026-12-01）。足さないと、押した直後の反応のまとめが名前の無い「いいね 1件」になる */
+      const me = myUserId ? { id: myUserId, name: myName ?? "", avatar_color: myAvatarColor, avatar_url: myAvatarUrl } : null;
+      const apply = (p: PostItem) => {
+        if (p.id !== id) return p;
+        const others = (p.top_likers ?? []).filter((u) => u.id !== myUserId);
+        const top_likers = liked && me && me.name ? [me, ...others].slice(0, 3) : others;
+        return { ...p, liked_by_me: liked, like_count: p.like_count + delta, top_likers };
+      };
+      setPosts((prev) => prev.map(apply));
+      /* ★フォロー中タブの一覧も同じ投稿を持つので揃える（2026-12-01） */
+      setFollowedPosts((prev) => (prev ? prev.map(apply) : prev));
     },
-    []
+    [myUserId, myName, myAvatarColor, myAvatarUrl]
   );
 
   const handleLoadMore = useCallback(async () => {
@@ -2550,7 +2671,8 @@ export default function FeedClient({
     if (loadingMore || !hasMore || !cursor) return;
     setLoadingMore(true);
     try {
-      const res = await fetch(`/api/jobseeker/posts?limit=20&cursor=${encodeURIComponent(cursor)}`);
+      /* ★掲載案内は流れに出さないので続きからは除く（右の列・スマホの「今週OPINIOに掲載された会社」は1ページ目の分で作る） */
+      const res = await fetch(`/api/jobseeker/posts?limit=20&exclude=company_joined&cursor=${encodeURIComponent(cursor)}`);
       if (!res.ok) return;
       const { posts: more, nextCursor, hasMore: more_ } = await res.json() as { posts?: PostItem[]; nextCursor?: string | null; hasMore?: boolean };
       /* ⚠️ 見せる投稿が0件でも、読んだ行が上限まであれば続きはある（見せない投稿だけのページ） */
@@ -2599,6 +2721,7 @@ export default function FeedClient({
       <div style={{ flex: 1, minWidth: 0 }}>
       {/* ★2026-11-04: 「タイムライン」の見出しは外した（最初の画面でタイムラインを見せるため）。上に置くものは職歴の帯と決め手の設問だけ */}
       {/* ★スマホ（768px 未満）は右の列が無いので、職歴の案内はページの一番上に同じ箱で出す（2026-11-04） */}
+      <style>{FEED_POST_CSS}</style>
       {!isDesktop && careerBox}
       {top && (
         <div data-state="home-top" style={{ display: "grid", gap: 12, gridTemplateColumns: "minmax(0, 1fr)", marginBottom: 12 }}>{top}</div>
@@ -2606,7 +2729,8 @@ export default function FeedClient({
       {/* 投稿コンポーザー。
           ⚠️ 投稿できない人には入力欄を出さない（2026-08-05）。
              「投稿できません」等の表示は出さず、静かに出さないだけにする。 */}
-      {myUserId && canPost && (
+      {/* ★スマホは上の投稿欄を出さない（2026-12-01 / 柴さんの指示）。下のナビの「投稿」から下の画面（compose）を開く */}
+      {myUserId && canPost && isDesktop && (
         <PostComposer
           myUserId={myUserId}
           myName={myName}
@@ -2614,6 +2738,33 @@ export default function FeedClient({
           myAvatarUrl={myAvatarUrl}
           onPostCreated={handlePostCreated}
         />
+      )}
+      {myUserId && canPost && composeOpen && (
+        <ComposeSheet onClose={closeCompose}>
+          <PostComposer
+            myUserId={myUserId}
+            myName={myName}
+            myAvatarColor={myAvatarColor}
+            myAvatarUrl={myAvatarUrl}
+            initialExpanded
+            onPostCreated={(p) => { handlePostCreated(p); setTab("all"); closeCompose(); }}
+          />
+        </ComposeSheet>
+      )}
+
+      {/* ★フォロー中／おすすめ（2026-12-01） */}
+      {hasTabs && (
+        <div role="tablist" aria-label="フィードの表示" className="feed-tabs" data-state="feed-tabs">
+          {([["followed", "フォロー中"], ["recommended", "おすすめ"]] as const).map(([key, label]) => {
+            const active = (key === "followed") === (tab === "followed");
+            return (
+              <button key={key} type="button" role="tab" aria-selected={active} data-state={active ? "active" : "idle"}
+                data-action={`feed-tab-${key}`} onClick={() => selectTab(key)} className="feed-tab btn-fixed-size">
+                {label}
+              </button>
+            );
+          })}
+        </div>
       )}
 
       {/* 未ログイン時の誘導 */}
@@ -2662,35 +2813,35 @@ export default function FeedClient({
              次にやることを示す。フォロー数を煽る文言は入れないこと。
         */
         <div style={{ textAlign: "center", padding: "48px 20px", fontFamily: "var(--font-inter), var(--font-noto)" }}>
-          <p style={{ fontSize: 15, fontWeight: 700, margin: 0, color: "var(--ink)" }}>
-            フォローするとここに表示されます
+          <p data-state="followed-empty" style={{ fontSize: 15, fontWeight: 700, margin: 0, color: "var(--ink)" }}>
+            フォローすると、ここに近況が届きます
           </p>
           <p style={{ fontSize: 13, margin: "8px 0 0", color: "var(--ink-soft)", lineHeight: 1.8 }}>
-            気になる企業や人をフォローすると、<br />
-            その動きだけをまとめて追えます。
+            フォローした人の投稿と、フォローした企業の新着の募集だけが並びます。
           </p>
           <div style={{ display: "flex", gap: 10, justifyContent: "center", marginTop: 18, flexWrap: "wrap" }}>
             <Link
-              href="/companies"
+              href="/people"
+              data-action="followed-empty-people"
               style={{
                 display: "inline-block", padding: "9px 18px", borderRadius: 100,
                 background: "var(--royal)", color: "#fff", fontSize: 13, fontWeight: 700,
                 textDecoration: "none", whiteSpace: "nowrap",
               }}
             >
-              企業を探す
+              おすすめのユーザーを見る
             </Link>
-            <Link
-              href="/people"
+            <button type="button" onClick={() => selectTab("recommended")} className="btn-fixed-size"
               style={{
-                display: "inline-block", padding: "9px 18px", borderRadius: 100,
-                background: "#fff", color: "var(--royal)", fontSize: 13, fontWeight: 700,
-                border: "1.5px solid var(--royal-100)", textDecoration: "none", whiteSpace: "nowrap",
+                display: "inline-block", padding: "9px 18px", borderRadius: 100, minHeight: 0,
+                background: "#fff", color: "var(--royal)", fontSize: 13, fontWeight: 700, fontFamily: "inherit",
+                border: "1.5px solid var(--royal-100)", whiteSpace: "nowrap", cursor: "pointer",
               }}
             >
-              人を探す
-            </Link>
+              おすすめを見る
+            </button>
           </div>
+          {followedEmptyExtra && <div style={{ marginTop: 24, textAlign: "left" }}>{followedEmptyExtra}</div>}
           {/* ★未ログインには登録パネルも出す（2026-09-17）。
                  この空状態は**投稿リストごと入れ替わる**ので、
                  リストの途中に差し込んだパネルが**ここだけ出なかった**。
@@ -2732,7 +2883,7 @@ export default function FeedClient({
               1件だけ見ると分かるが、同じ種類の投稿が続くと1つの塊に見える。
            ⚠️ カードを分けるのはサイトの慣習に合わせたもの（/u/[id] の投稿一覧、
               /people のユーザーカード、企業ページのツール等はすべて独立カード）。 */
-        <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 8 }}>
+        <div className="feed-list" style={{ display: "flex", flexDirection: "column", marginBottom: 8 }}>
           <style>{NEW_COMPANIES_CSS + CAREER_MOVES_CSS + FEED_BLOCKS_CSS}</style>
           {streamGroups.map(({ start, end, posts: groupPosts }) => { const post = groupPosts[0]; const range = Array.from({ length: end - start + 1 }, (_, k) => start + k); return (
             <Fragment key={post.id}>
@@ -2777,7 +2928,16 @@ export default function FeedClient({
         </div>
       )}
       {/* ★真ん中に1件以上出したときだけ（2026-10-28）。真ん中が空なのに「すべて読み込みました」と出すと「何も無い」と読まれる */}
-      {!showLoadMore && (streamPosts.length > 0) && (
+      {/* ★ログイン中は、読み終えたところに「次にできること」を出す（2026-12-01 / 柴さんの指示）。
+             人の投稿がまだ少なく、数件で終わってしまうため。行き止まりにしない */}
+      {!showLoadMore && (streamPosts.length > 0) && myUserId && (
+        <FeedEndCard
+          canPost={canPost}
+          careerMove={careerMoveBlocks[0] ?? null}
+          onShowRecommended={tab === "followed" ? () => { selectTab("recommended"); window.scrollTo({ top: 0, behavior: "auto" }); } : null}
+        />
+      )}
+      {!showLoadMore && (streamPosts.length > 0) && !myUserId && (
         <div style={{ textAlign: "center", padding: "16px 0 8px", color: "var(--ink-mute)", fontFamily: "var(--font-inter), var(--font-noto)", fontSize: 12, fontWeight: 500 }}>
           すべての投稿を読み込みました
         </div>
@@ -2792,7 +2952,7 @@ export default function FeedClient({
             width={rightWidth}
             rail={railNode}
             /* ⚠️ お知らせを真ん中に出しているあいだも元の値を渡す（false にすると代わりの企業一覧の箱が出て、箱が増える） */
-            hasNewCompanies={newCompanies.length > 0}
+            hasNewCompanies={false}
             follows={sidebarFollows}
             userFollows={sidebarUserFollows}
             savedJobs={sidebarSavedJobs}
@@ -2858,10 +3018,10 @@ export function HomeSideShell({ feed, children }: { feed: Props; children: React
     window.addEventListener("resize", check);
     return () => window.removeEventListener("resize", check);
   }, []);
-  const { newJobs, newArticles, newCompanies } = buildHomeRailItems(feed.initialPosts, feed.blockPosts, true);
+  const [nowMs] = useState(() => (feed.renderedAt ? Date.parse(feed.renderedAt) : Date.now()));
+  const { newJobs, newArticles } = buildHomeRailItems(feed.initialPosts, feed.blockPosts, nowMs);
   const rail = isDesktop ? (
     <>
-      <RailCompanies items={newCompanies} totalCount={Math.max(feed.listedCompanyCount, newCompanies.length)} />
       <RailJobs items={newJobs} />
       {feed.careerMoveBlocks.map((b) => <RailMoves key={`rail-moves-${b.key}`} block={b} />)}
       <RailArticles items={newArticles} />
@@ -2880,7 +3040,7 @@ export function HomeSideShell({ feed, children }: { feed: Props; children: React
           <FeedSidebar
             width={rightWidth}
             rail={rail}
-            hasNewCompanies={newCompanies.length > 0}
+            hasNewCompanies={false}
             follows={feed.sidebarFollows}
             userFollows={feed.sidebarUserFollows}
             savedJobs={feed.sidebarSavedJobs}
