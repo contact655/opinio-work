@@ -2639,12 +2639,19 @@ export default function FeedClient({
 
   const handleLikeToggle = useCallback(
     (id: string, liked: boolean, delta: number) => {
-      const apply = (p: PostItem) => (p.id === id ? { ...p, liked_by_me: liked, like_count: p.like_count + delta } : p);
+      /* ★いいねした人の欄にも自分を足す／外す（2026-12-01）。足さないと、押した直後の反応のまとめが名前の無い「いいね 1件」になる */
+      const me = myUserId ? { id: myUserId, name: myName ?? "", avatar_color: myAvatarColor, avatar_url: myAvatarUrl } : null;
+      const apply = (p: PostItem) => {
+        if (p.id !== id) return p;
+        const others = (p.top_likers ?? []).filter((u) => u.id !== myUserId);
+        const top_likers = liked && me && me.name ? [me, ...others].slice(0, 3) : others;
+        return { ...p, liked_by_me: liked, like_count: p.like_count + delta, top_likers };
+      };
       setPosts((prev) => prev.map(apply));
       /* ★フォロー中タブの一覧も同じ投稿を持つので揃える（2026-12-01） */
       setFollowedPosts((prev) => (prev ? prev.map(apply) : prev));
     },
-    []
+    [myUserId, myName, myAvatarColor, myAvatarUrl]
   );
 
   const handleLoadMore = useCallback(async () => {
