@@ -32,6 +32,8 @@ export type ForYouView = {
   tagline: string | null;
   /** ow_companies.logo_url（無ければ頭文字で出す） */
   logoUrl: string | null;
+  /** ★主の事業領域の名前。ホームのスマホのカードで tagline が無いときの補足（2026-12-01） */
+  domainName: string | null;
   /** 理由（最大2行）。★無い会社は枠ごと出さない。1番目は見出しになるのでカードでは出さない */
   reasons: string[];
   /** ★まとめる見出し（1番目の理由）。理由の無い会社は null（「その他の掲載企業」へ） */
@@ -488,23 +490,26 @@ function CompactItem(props: {
   error: React.ReactNode;
 }) {
   const { c } = props;
-  const reason = c.reasons[0] ?? null;
-  const text = reason ?? c.tagline;
+  const name = cardCompanyName(c.name);
+  /* ★補足は tagline、無ければ主の事業領域（2026-12-01 / 柴さんの指示）。理由（緑のチェック）はこのカードでは出さない */
+  const sub = c.tagline || c.domainName;
   return (
     <li data-company-id={c.id} data-rank={c.rank} className="fy-c-item">
-      <div className="fy-c-head">
-        <CompanyLogo name={c.name} logoUrl={c.logoUrl} size="sm" />
-        <div style={{ minWidth: 0, flex: 1 }}>
-          {/* ★社名は2行まで折り返す（2026-12-01 / 柴さんの指示。1行で切ると「株式会社◯◯…」で何の会社か分からなかった） */}
-          <div className="fy-c-name" title={c.name}>
-            {c.href ? <Link href={c.href} className="fit-company-link">{c.name}</Link> : c.name}
-          </div>
-          {text && <div className="fy-c-text" title={text} style={reason ? { color: "#14532D" } : undefined}>{reason && <ReasonCheck size={12} />}{text}</div>}
-        </div>
+      {/* ★カード全体が企業ページへのリンク（2026-12-01）。リンクは見えない面として下に敷き、☆とボタンだけ上に重ねる。
+             ⚠️ ボタンをリンクの中に入れない（a の中に button は置けない） */}
+      {c.href && <Link href={c.href} className="fy-c-cover" aria-label={`${name}の企業ページを開く`} />}
+      {!c.interested && (
+        <span data-state="for-you-save" className="fy-c-star">
+          <BookmarkButton targetType="company" targetId={c.id} label={`${name}を保存`} variant="corner" />
+        </span>
+      )}
+      <div className="fy-c-logo">
+        <CompanyLogo name={name} logoUrl={c.logoUrl} size="lg" imageBackground="#fff" />
       </div>
+      {/* ★社名は2行まで。区切りのよい位置で折り返す（word-break: auto-phrase） */}
+      <div className="fy-c-name" title={name}>{name}</div>
+      <div className="fy-c-text" title={sub ?? undefined}>{sub ?? "\u00a0"}</div>
       <div className="fy-c-actions">
-        {/* ★ボタンは「話を聞く」1つと保存のアイコンだけ（2026-12-01 / 柴さんの指示）。「…」（興味なし）は外した。
-               「興味なし」は /mypage/proposals に残っている。担当者がいない会社は保存のアイコンだけ。記録は従来どおり（新しい経路を作らない） */}
         {c.interested ? (
           c.conversationId ? (
             <Link href={`/mypage/conversations/${c.conversationId}`} data-state="for-you-interested" className="fy-c-primary fy-c-done">
@@ -514,20 +519,23 @@ function CompactItem(props: {
             <span data-state="for-you-interested" className="fy-c-primary fy-c-done">答えました</span>
           )
         ) : c.hasResponder ? (
-          <button type="button" disabled={props.busy} onClick={props.onInterested} data-action="for-you-interested" className="fy-c-primary"
+          <button type="button" disabled={props.busy} onClick={props.onInterested} data-action="for-you-interested" className="fy-c-primary btn-fixed-size"
             title="話を聞いてみたい" style={{ opacity: props.busy ? 0.6 : 1 }}>
             話を聞く
           </button>
         ) : <span className="fy-c-spacer" aria-hidden />}
-        {!c.interested && (
-          <span data-state="for-you-save" className="fy-c-save">
-            <BookmarkButton targetType="company" targetId={c.id} label={`${c.name}を保存`} variant="icon-only" />
-          </span>
-        )}
       </div>
       {props.error}
     </li>
   );
+}
+
+/**
+ * ★カードに出す社名。「（旧：〇〇）」のかっこ書きを外す（2026-12-01 / 柴さんの指示。このカードだけ。DB は変えない）
+ */
+export function cardCompanyName(name: string): string {
+  const stripped = name.replace(/\s*[（(]\s*旧\s*[：:][^）)]*[）)]\s*/g, " ").trim();
+  return stripped || name;
 }
 
 /**
@@ -614,17 +622,19 @@ const FY_COMPACT_CSS = `
   .fy-scroll-wrap { margin: 4px 0 20px; min-width: 0; }
   .fy-scroll { list-style: none; margin: 0; padding: 2px 2px 8px; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
   .fy-scroll::-webkit-scrollbar { display: none; }
-  .fy-scroll .fy-c-item { flex: 0 0 240px; scroll-snap-align: start; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
-  .fy-c-item { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-  .fy-c-head { display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
-  .fy-c-name { font-size: 13.5px; font-weight: 600; color: var(--ink); line-height: 1.4; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
-  .fy-c-text { font-size: 12px; color: var(--ink-soft); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .fy-c-actions { display: flex; gap: 6px; align-items: center; min-width: 0; }
-  .fy-c-primary { flex: 1 1 auto; min-width: 0; display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--royal); background: #fff; color: var(--royal); font-size: 12.5px; font-weight: 600; white-space: nowrap; cursor: pointer; font-family: inherit; text-decoration: none; }
+  .fy-scroll .fy-c-item { flex: 0 0 150px; scroll-snap-align: start; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px 10px 10px; }
+  .fy-c-item { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .fy-c-cover { position: absolute; inset: 0; z-index: 1; border-radius: 12px; }
+  .fy-c-cover:focus-visible { outline: 2px solid var(--royal); outline-offset: 2px; }
+  .fy-c-star { position: absolute; top: 2px; right: 2px; z-index: 2; }
+  .fy-c-logo { margin-bottom: 10px; }
+  .fy-c-name { width: 100%; font-size: 14px; font-weight: 600; color: var(--ink); line-height: 1.4; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: auto-phrase; overflow-wrap: anywhere; }
+  .fy-c-text { width: 100%; font-size: 12px; color: var(--ink-soft); line-height: 1.5; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fy-c-actions { width: 100%; margin-top: auto; padding-top: 10px; display: flex; min-width: 0; }
+  .fy-c-primary { position: relative; z-index: 2; flex: 1 1 auto; min-width: 0; display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--royal); background: #fff; color: var(--royal); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; font-family: inherit; text-decoration: none; }
   .fy-c-done { border-color: var(--line); color: var(--ink-soft); background: var(--line-soft); cursor: default; }
   a.fy-c-done { cursor: pointer; color: var(--royal); }
-  .fy-c-save { flex: 0 0 auto; }
-  .fy-c-spacer { flex: 1 1 auto; }
+  .fy-c-spacer { flex: 1 1 auto; height: 36px; }
   .fy-c-more { display: inline-block; margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--royal); text-decoration: none; }
 `;
 

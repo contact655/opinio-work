@@ -51,6 +51,8 @@ export type ForYouCompany = {
   name: string;
   tagline: string | null;
   logoUrl: string | null;
+  /** ★主の事業領域の名前（無ければ null）。ホームのカードの補足（tagline が無いとき）に使う（2026-12-01） */
+  domainName: string | null;
   isTest: boolean;
   isPublished: boolean;
   /** 1始まりの順位 */
@@ -192,9 +194,12 @@ export async function buildForYou(owUserId: string): Promise<ForYouResult> {
   /* ★本人の勤務先（職歴の会社）の「主な事業領域」（2026-10-20）。同じ領域の理由を選ぶとき・点数で少し優先する */
   const myCompanyIdSet = new Set(myCompanyIds);
   const myPrimaryDomains = new Set<string>();
+  /* ★会社の主の事業領域の名前（カードの補足に出す。2026-12-01） */
+  const primaryDomainName = new Map<string, string>();
   for (const r of (domainRes.data ?? []) as unknown as { company_id: string; domain_id: string; is_primary: boolean | null; ow_business_domains: { name: string; is_active: boolean } | null }[]) {
     if (!r.ow_business_domains?.is_active) continue;
     if (r.is_primary && myCompanyIdSet.has(r.company_id)) myPrimaryDomains.add(r.domain_id);
+    if (r.is_primary) primaryDomainName.set(r.company_id, r.ow_business_domains.name);
     if (!domainsByCompany.has(r.company_id)) domainsByCompany.set(r.company_id, new Map());
     domainsByCompany.get(r.company_id)!.set(r.domain_id, r.ow_business_domains.name);
   }
@@ -385,6 +390,7 @@ export async function buildForYou(owUserId: string): Promise<ForYouResult> {
     name: s.displayName,
     tagline: s.row.tagline,
     logoUrl: s.row.logo_url,
+    domainName: primaryDomainName.get(s.row.id) ?? null,
     isTest: s.row.is_test === true,
     isPublished: s.row.is_published === true,
     rank: i + 1,

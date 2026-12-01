@@ -13,7 +13,7 @@ import { CANDIDATE_DECLINE_REASONS } from "@/lib/constants/declineReasons";
  * 何を見るか: 右の列（1024px 以上は 300px・768〜1023px は 340px）で社名・理由・ボタンがはみ出さない／折り返さないこと。「…」の中に 保存・興味なし（「あとで」は 2026-11-12 に外した）
  */
 const base: Omit<ForYouView, "id" | "rank" | "name"> = {
-  href: null, logoUrl: null, tagline: "チームの作業を割り当て、進捗を追う", reasons: [], groupLabel: null, hasOpenJobs: false,
+  href: null, logoUrl: null, domainName: null, tagline: "チームの作業を割り当て、進捗を追う", reasons: [], groupLabel: null, hasOpenJobs: false,
   phaseLabel: null, cautions: [], hasResponder: true, interestStatus: null, reaction: null, conversationId: null, interested: false,
 };
 const COMPANIES: ForYouView[] = [

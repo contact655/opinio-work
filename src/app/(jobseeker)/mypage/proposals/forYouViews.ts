@@ -24,6 +24,7 @@ export function toForYouViews(
         ? `/companies/${c.slug ?? c.id}` : null,
       tagline: c.tagline,
       logoUrl: c.logoUrl,
+      domainName: c.domainName,
       reasons: c.reasons,
       /* ★1番目の理由で束ねる見出し（無ければ「その他の掲載企業」へ） */
       groupLabel: c.signals[0] ? groupLabel(c.signals[0].detail) : null,

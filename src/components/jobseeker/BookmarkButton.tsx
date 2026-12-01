@@ -40,8 +40,9 @@ export function BookmarkButton({
    *  "inline": テキスト付きで**行の中に並べる**形（2026-10-29）。幅は中身に合わせ、左右に余白を取る。
    *  ⚠️ with-text は左右の余白が 0 で横いっぱい前提。行の中に置くとアイコンと文字が端に詰まって潰れて見えた
    *     （ホームの「あなたに合う会社」）。並べて置くときは inline を使うこと
-   *  "small": inline の小さい版（高さ 30px・12px。2026-11-04。ホームの右の列の行の右端） */
-  variant?: "icon-only" | "with-text" | "inline" | "small";
+   *  "small": inline の小さい版（高さ 30px・12px。2026-11-04。ホームの右の列の行の右端）
+   *  "corner": 枠なしの小さい星（32×32px。2026-12-01。カードの右上に重ねて置く。ホームの「あなたに合う会社」） */
+  variant?: "icon-only" | "with-text" | "inline" | "small" | "corner";
 }) {
   // props で渡されていないときだけ自分で取る
   const selfManaged = initialBookmarked === undefined || isAuthenticated === undefined;
@@ -149,21 +150,24 @@ export function BookmarkButton({
     );
   }
 
-  // icon-only variant
+  // icon-only / corner variant
+  const corner = variant === "corner";
   return (
     <button
       type="button"
+      className={corner ? "btn-fixed-size" : undefined}
       onClick={toggle}
       disabled={loading}
       title={bookmarked ? "保存済" : label}
       aria-label={bookmarked ? "保存済" : label}
       aria-pressed={bookmarked}
       style={{
-        width: 40,
-        height: 40,
-        border: `1px solid ${bookmarked ? "var(--royal-100)" : "var(--line)"}`,
-        background: bookmarked ? "var(--royal-50)" : "#fff",
+        width: corner ? 32 : 40,
+        height: corner ? 32 : 40,
+        border: corner ? "none" : `1px solid ${bookmarked ? "var(--royal-100)" : "var(--line)"}`,
+        background: corner ? "transparent" : bookmarked ? "var(--royal-50)" : "#fff",
         borderRadius: 8,
+        padding: 0,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",

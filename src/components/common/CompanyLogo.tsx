@@ -60,6 +60,8 @@ export interface CompanyLogoProps {
   borderRadius?: number;
   style?: React.CSSProperties;
   className?: string;
+  /** ロゴ画像の下地の色（既定 #f8fafc）。白いカードの上で白い枠にしたいときに "#fff"（2026-12-01） */
+  imageBackground?: string;
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -98,6 +100,7 @@ export function CompanyLogo({
   borderRadius,
   style,
   className,
+  imageBackground = "#f8fafc",
 }: CompanyLogoProps) {
   /* 1. 生きている logo_url があればそれ。死んだ配信元は usableLogoUrl が null に潰す
      2. 無ければ companyUrl / logoUrl からドメインを取り出して Google favicon
@@ -144,7 +147,7 @@ export function CompanyLogo({
   if (resolvedSrc) {
     return (
       <div
-        style={{ ...containerStyle, background: "#f8fafc", border: "1px solid var(--line)" }}
+        style={{ ...containerStyle, background: imageBackground, border: "1px solid var(--line)" }}
         className={className}
         suppressHydrationWarning
       >
