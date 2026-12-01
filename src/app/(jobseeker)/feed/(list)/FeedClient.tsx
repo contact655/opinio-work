@@ -380,6 +380,7 @@ const POST_AVATAR_SIZE = 48;
 const FEED_POST_CSS = `
   .feed-list { gap: 10px; }
   .fpc { padding: 18px 20px 6px; border: 1px solid var(--line); border-radius: 12px; }
+  .fpc-img { display: block; width: 100%; max-height: 400px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
   .fpc-clamp { max-height: calc(1.5em * ${POST_BODY_CLAMP_LINES}); overflow: hidden; }
   .fpc-actions { display: flex; align-items: center; flex-wrap: nowrap; gap: 2px; border-top: 1px solid var(--line-soft, #f1f5f9); padding: 2px 0; margin: 0 -8px; }
   .fpc-act { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 4px; background: none; border: none;
@@ -419,6 +420,10 @@ const FEED_POST_CSS = `
     .feed-insert .cms { border: none; border-radius: 0; padding: 0; background: transparent; }
     .feed-insert .cms-title, .feed-insert .cms-sub { margin-left: 0; margin-right: 0; }
     .fpc-dm { display: none; }
+    /* ★投稿の画像だけ画面の端から端まで（2026-12-01 / 柴さんの指示）。カードの左右の余白（16px）を打ち消す。本文の余白はそのまま。
+         縦長の画像は 4:5（高さ＝横幅の1.25倍）まで見せ、それより長い分は切る。横幅は画面幅なので 125vw */
+    .fpc-img-wrap { margin-left: -16px; margin-right: -16px; }
+    .fpc-img { max-height: 125vw; border: none; border-radius: 0; }
     .feed-tabs { margin: -12px -16px 8px; background: #fff; }
     /* ★下へスクロールしたらヘッダーとタブを上へ隠し、少しでも上へ戻したら出す（2026-12-01 / 柴さんの指示。lib/hooks/useFeedChromeHide）。
          タブはヘッダーの下（60px）に貼り付く。隠すときはヘッダーの分も上へ動かす */
@@ -2290,18 +2295,9 @@ function PostCard({
 
       {/* 画像 */}
       {post.image_url && (
-        <div style={{ marginBottom: 14 }}>
-          <img
-            src={post.image_url}
-            alt=""
-            style={{
-              width: "100%",
-              maxHeight: 400,
-              objectFit: "cover",
-              borderRadius: 8,
-              border: "1px solid var(--line)",
-            }}
-          />
+        /* ⚠️ 大きさ・角丸・枠は CSS（FEED_POST_CSS の .fpc-img）。スマホでは横幅いっぱいにするので、インラインに戻さないこと */
+        <div className="fpc-img-wrap" style={{ marginBottom: 14 }}>
+          <img src={post.image_url} alt="" className="fpc-img" />
         </div>
       )}
 
