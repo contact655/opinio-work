@@ -2819,28 +2819,8 @@ export default function FeedClient({
           <p style={{ fontSize: 13, margin: "8px 0 0", color: "var(--ink-soft)", lineHeight: 1.8 }}>
             フォローした人の投稿と、フォローした企業の新着の募集だけが並びます。
           </p>
-          <div style={{ display: "flex", gap: 10, justifyContent: "center", marginTop: 18, flexWrap: "wrap" }}>
-            <Link
-              href="/people"
-              data-action="followed-empty-people"
-              style={{
-                display: "inline-block", padding: "9px 18px", borderRadius: 100,
-                background: "var(--royal)", color: "#fff", fontSize: 13, fontWeight: 700,
-                textDecoration: "none", whiteSpace: "nowrap",
-              }}
-            >
-              おすすめのユーザーを見る
-            </Link>
-            <button type="button" onClick={() => selectTab("recommended")} className="btn-fixed-size"
-              style={{
-                display: "inline-block", padding: "9px 18px", borderRadius: 100, minHeight: 0,
-                background: "#fff", color: "var(--royal)", fontSize: 13, fontWeight: 700, fontFamily: "inherit",
-                border: "1.5px solid var(--royal-100)", whiteSpace: "nowrap", cursor: "pointer",
-              }}
-            >
-              おすすめを見る
-            </button>
-          </div>
+          {/* ★「おすすめのユーザーを見る」「おすすめを見る」の2つのボタンは外した（2026-12-01 / 柴さんの指示）。
+                 案内文と、下のおすすめのユーザー（followedEmptyExtra）だけにする。おすすめのタブは上のタブから選べる */}
           {followedEmptyExtra && <div style={{ marginTop: 24, textAlign: "left" }}>{followedEmptyExtra}</div>}
           {/* ★未ログインには登録パネルも出す（2026-09-17）。
                  この空状態は**投稿リストごと入れ替わる**ので、
