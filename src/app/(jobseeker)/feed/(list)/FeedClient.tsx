@@ -1870,7 +1870,7 @@ function PostCard({
           display: "flex",
           alignItems: "flex-start",
           justifyContent: "space-between",
-          marginBottom: 10,
+          marginBottom: 8,
         }}
       >
         <div style={{ display: "flex", gap: 12, alignItems: "flex-start", minWidth: 0, flex: 1 }}>
@@ -2072,7 +2072,7 @@ function PostCard({
           toggleBody();
         } : undefined}
         style={{
-          margin: bodyOverflow && bodyOpen ? "0 0 2px" : "0 0 14px",
+          margin: bodyOverflow && bodyOpen ? "0 0 2px" : "0 0 10px",
           fontFamily: "var(--font-inter), var(--font-noto)",
           fontSize: 15,
           fontWeight: 400,
@@ -2088,7 +2088,7 @@ function PostCard({
       {bodyOverflow && !bodyOpen && (
         /* ⚠️ 最後の行の右端に重ねる。背景は親（カード）の色をそのまま受け取る（ホバーで色が変わっても合う） */
         <button type="button" data-action="post-read-more" aria-expanded={false} onClick={toggleBody} className="btn-fixed-size"
-          style={{ position: "absolute", right: 0, bottom: 14, lineHeight: 1.5, fontSize: 15, background: "inherit", border: "none", padding: "0 0 0 6px", minHeight: 0, cursor: "pointer", color: "var(--royal)", fontWeight: 600, fontFamily: "var(--font-inter), var(--font-noto)" }}>
+          style={{ position: "absolute", right: 0, bottom: 10, lineHeight: 1.5, fontSize: 15, background: "inherit", border: "none", padding: "0 0 0 6px", minHeight: 0, cursor: "pointer", color: "var(--royal)", fontWeight: 600, fontFamily: "var(--font-inter), var(--font-noto)" }}>
           …続きを読む
         </button>
       )}
@@ -2319,7 +2319,7 @@ function PostCard({
              いいねもコメントも意味がある。押す先が人になったらこの行は戻る。 */}
       {summary && (
         /* ★反応のまとめ（1行）。「♡ 3 ・ コメント1件」。名前は出さない（2026-12-01）。押すといいねした人／コメントが開く */
-        <div data-state="post-reaction-summary" style={{ display: "flex", alignItems: "center", gap: 4, minWidth: 0, fontFamily: "var(--font-inter), var(--font-noto)", fontSize: 12, color: "var(--ink-mute)", padding: "2px 0 8px" }}>
+        <div data-state="post-reaction-summary" style={{ display: "flex", alignItems: "center", gap: 4, minWidth: 0, fontFamily: "var(--font-inter), var(--font-noto)", fontSize: 12, color: "var(--ink-mute)", padding: "0 0 6px" }}>
           {summary.likes && (
             <button type="button" data-action="open-likers" onClick={() => setShowLikers(true)} className="btn-fixed-size"
               style={{ minWidth: 0, minHeight: 0, padding: 0, background: "none", border: "none", cursor: "pointer", color: "inherit", fontSize: "inherit", fontFamily: "inherit", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textAlign: "left" }}>
