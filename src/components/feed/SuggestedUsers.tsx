@@ -78,8 +78,8 @@ export function SuggestedUsers({ users, layout }: { users: UserSuggestionView[];
       <section data-state="home-user-suggest-scroll" className="sgu-wrap" style={{ minWidth: 0 }}>
         {css}
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8, marginBottom: 10 }}>
-          <h2 style={{ fontSize: 14, fontWeight: 800, color: "var(--ink)", margin: 0 }}>おすすめのユーザー</h2>
-          <Link href="/people" style={{ fontSize: 13, fontWeight: 700, color: "var(--royal)", textDecoration: "none", flexShrink: 0 }}>すべて見る →</Link>
+          <h2 style={{ fontSize: 15, fontWeight: 700, color: "var(--ink)", margin: 0 }}>おすすめのユーザー</h2>
+          <Link href="/people" style={{ fontSize: 13, fontWeight: 600, color: "var(--royal)", textDecoration: "none", flexShrink: 0 }}>すべて見る →</Link>
         </div>
         <ul className="sgu-scroll">
           {visible.map((u) => (

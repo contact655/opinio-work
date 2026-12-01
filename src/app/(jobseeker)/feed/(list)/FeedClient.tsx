@@ -372,11 +372,11 @@ function CharCountRing({ remaining, max }: { remaining: number; max: number }) {
       2026-12-01 に属性セレクタの二重引用符で実際に踏んだ）
    ⚠️ 外側の余白（16px）を打ち消すため、スマホでは margin で左右に広げている。外側の padding を変えたらここも合わせる */
 /* ⚠️ 本文の省略（.fpc-clamp）は line-clamp ではなく高さで切る。line-clamp はブラウザが自分で「…」を付け、
-      「…続きを読む」と「…」が2つ並ぶため（2026-12-01）。1.6em は本文の行の高さ（PostCard の lineHeight）と同じにすること */
+      「…続きを読む」と「…」が2つ並ぶため（2026-12-01）。1.5em は本文の行の高さ（PostCard の lineHeight）と同じにすること */
 const FEED_POST_CSS = `
   .feed-list { gap: 10px; }
   .fpc { padding: 18px 20px 6px; border: 1px solid var(--line); border-radius: 12px; }
-  .fpc-clamp { max-height: calc(1.6em * ${POST_BODY_CLAMP_LINES}); overflow: hidden; }
+  .fpc-clamp { max-height: calc(1.5em * ${POST_BODY_CLAMP_LINES}); overflow: hidden; }
   .fpc-actions { display: flex; align-items: center; flex-wrap: nowrap; gap: 2px; border-top: 1px solid var(--line-soft, #f1f5f9); padding: 2px 0; margin: 0 -8px; }
   .fpc-act { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 4px; background: none; border: none;
     border-radius: 8px; cursor: pointer; font-family: var(--font-inter), var(--font-noto); font-size: 13px; font-weight: 600; white-space: nowrap; transition: background 0.15s;
@@ -1628,7 +1628,7 @@ function FeedJobBox({ job }: { job: NonNullable<RefJob>; company?: RefCompany | 
           {/* ★会社ロゴは出さない（2026-12-01 / 柴さんの指示）。カードの見出しに会社のロゴと名前が既に出ているため */}
           <div style={{ flex: 1, minWidth: 0 }}>
             {/* ★募集名は2行まで（それ以上は省略。2026-12-01） */}
-            <div style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontWeight: 700, fontSize: 14, lineHeight: 1.45, color: "var(--ink)", overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflowWrap: "anywhere" }}>
+            <div style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontWeight: 500, fontSize: 14, lineHeight: 1.45, color: "var(--ink)", overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflowWrap: "anywhere" }}>
               {job.title}
             </div>
             {(() => {
@@ -1645,7 +1645,7 @@ function FeedJobBox({ job }: { job: NonNullable<RefJob>; company?: RefCompany | 
               );
             })()}
           </div>
-          <div style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontSize: 12, color: "var(--royal)", fontWeight: 700, flexShrink: 0 }}>
+          <div style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontSize: 12, color: "var(--royal)", fontWeight: 500, flexShrink: 0 }}>
             募集を見る →
           </div>
         </Link>
@@ -1901,18 +1901,18 @@ function PostCard({
               {actor.kind === "company" ? (
                 <Link
                   href={actorHref!}
-                  style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontWeight: 700, fontSize: 15, color: "var(--ink)", textDecoration: "none" }}
+                  style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontWeight: 600, fontSize: 15, color: "var(--ink)", textDecoration: "none" }}
                 >
                   {actor.name}
                 </Link>
               ) : actor.kind === "system" ? (
-                <span style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontWeight: 700, fontSize: 15, color: "var(--royal)" }}>
+                <span style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontWeight: 600, fontSize: 15, color: "var(--royal)" }}>
                   {post.user.name}
                 </span>
               ) : (
                 <Link
                   href={`/u/${post.user.id}`}
-                  style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontWeight: 700, fontSize: 15, color: "var(--ink)", textDecoration: "none" }}
+                  style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontWeight: 600, fontSize: 15, color: "var(--ink)", textDecoration: "none" }}
                 >
                   {post.user.name}
                 </Link>
@@ -1920,7 +1920,7 @@ function PostCard({
               {/* バッジ。企業が主体のときもシステム名義のときも「企業」のまま */}
               {/* ★種別の印（新規掲載など）があるときは「企業」を出さない（2026-10-19）。バッジが2つ並ぶと名前の行が折り返していた */}
               {(actor.kind === "company" || actor.kind === "system") && !POST_TYPE_BADGE[post.post_type] && (
-                <span style={{ fontSize: 12, fontFamily: "var(--font-inter), var(--font-noto)", fontWeight: 700, color: "var(--royal)", background: "var(--royal-50)", border: "1px solid var(--royal-100)", borderRadius: 4, padding: "1px 5px", letterSpacing: "0.03em" }}>
+                <span style={{ fontSize: 12, fontFamily: "var(--font-inter), var(--font-noto)", fontWeight: 500, color: "var(--royal)", background: "var(--royal-50)", border: "1px solid var(--royal-100)", borderRadius: 4, padding: "1px 5px", letterSpacing: "0.03em" }}>
                   企業
                 </span>
               )}
@@ -1938,7 +1938,7 @@ function PostCard({
             {/* ★肩書きは「会社名・役職」の1行（2026-12-01 / 柴さんの指示）。長ければ末尾を省略する。
                    それまでは役職（role_title。部署や職種が入る）だけで、会社名が出ていなかった。判定は lib/feed/mobileFeed の authorByline */}
             {actor.kind === "user" && byline && (
-              <div data-state="post-byline" title={byline} style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontSize: 13, color: "var(--ink-soft)", marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <div data-state="post-byline" title={byline} style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontSize: 13, fontWeight: 400, color: "var(--ink-mute)", marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {byline}
               </div>
             )}
@@ -1946,10 +1946,10 @@ function PostCard({
                    ⚠️ 種別は色の文字だけ（枠付きのバッジにしない）。名前の行を折り返させないため */}
             <div data-state="post-subline" style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontSize: 12, color: "var(--ink-mute)", marginTop: 2, display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
               {POST_TYPE_BADGE[post.post_type] && (
-                <span style={{ fontWeight: 700, color: POST_TYPE_BADGE[post.post_type]!.color }}>{POST_TYPE_BADGE[post.post_type]!.label}</span>
+                <span style={{ fontWeight: 500, color: POST_TYPE_BADGE[post.post_type]!.color }}>{POST_TYPE_BADGE[post.post_type]!.label}</span>
               )}
               {POST_TYPE_BADGE[post.post_type] && <span aria-hidden>·</span>}
-              <span style={{ fontWeight: 500 }}>{relativeTime(post.created_at)}</span>
+              <span style={{ fontWeight: 400 }}>{relativeTime(post.created_at)}</span>
             </div>
           </div>
         </div>
@@ -2068,8 +2068,9 @@ function PostCard({
           margin: bodyOverflow && bodyOpen ? "0 0 2px" : "0 0 14px",
           fontFamily: "var(--font-inter), var(--font-noto)",
           fontSize: 15,
+          fontWeight: 400,
           color: "var(--ink)",
-          lineHeight: 1.6,
+          lineHeight: 1.5,
           whiteSpace: "pre-wrap",
           wordBreak: "break-word",
           cursor: bodyOverflow ? "pointer" : undefined,
@@ -2080,7 +2081,7 @@ function PostCard({
       {bodyOverflow && !bodyOpen && (
         /* ⚠️ 最後の行の右端に重ねる。背景は親（カード）の色をそのまま受け取る（ホバーで色が変わっても合う） */
         <button type="button" data-action="post-read-more" aria-expanded={false} onClick={toggleBody} className="btn-fixed-size"
-          style={{ position: "absolute", right: 0, bottom: 14, lineHeight: 1.6, fontSize: 15, background: "inherit", border: "none", padding: "0 0 0 6px", minHeight: 0, cursor: "pointer", color: "var(--royal)", fontWeight: 600, fontFamily: "var(--font-inter), var(--font-noto)" }}>
+          style={{ position: "absolute", right: 0, bottom: 14, lineHeight: 1.5, fontSize: 15, background: "inherit", border: "none", padding: "0 0 0 6px", minHeight: 0, cursor: "pointer", color: "var(--royal)", fontWeight: 600, fontFamily: "var(--font-inter), var(--font-noto)" }}>
           …続きを読む
         </button>
       )}
@@ -2214,7 +2215,7 @@ function PostCard({
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{
                 fontFamily: "var(--font-inter), var(--font-noto)",
-                fontWeight: 700, fontSize: 14, color: "var(--ink)", lineHeight: 1.5,
+                fontWeight: 500, fontSize: 14, color: "var(--ink)", lineHeight: 1.5,
                 display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical",
                 overflow: "hidden",
               }}>
@@ -2243,7 +2244,7 @@ function PostCard({
             {/* ★絵文字をやめて線のアイコン（2026-11-27） */}
             <CalendarDays size={18} strokeWidth={1.75} color="var(--ink-mute)" aria-hidden style={{ flexShrink: 0, marginTop: 1 }} />
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontWeight: 700, fontSize: 14, color: "var(--purple)" }}>
+              <div style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontWeight: 500, fontSize: 14, color: "var(--purple)" }}>
                 {post.event_title}
               </div>
               {post.event_starts_at && (

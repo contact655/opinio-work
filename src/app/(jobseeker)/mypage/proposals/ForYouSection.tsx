@@ -633,7 +633,7 @@ const FY_RAIL_CSS = `
    ⚠️ このテンプレートのコメントにバッククォートと不等号を書かない（ハイドレーションが壊れる） */
 const FY_COMPACT_CSS = `
   .fy-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .fy-c-title { font-size: 14px; font-weight: 800; color: var(--ink); margin: 0 0 10px; }
+  .fy-c-title { font-size: 15px; font-weight: 700; color: var(--ink); margin: 0 0 10px; }
   .fy-scroll-wrap { margin: 4px 0 20px; min-width: 0; }
   .fy-scroll { list-style: none; margin: 0; padding: 2px 2px 8px; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
   .fy-scroll::-webkit-scrollbar { display: none; }
@@ -650,7 +650,7 @@ const FY_COMPACT_CSS = `
   .fy-c-more-btn { flex: 0 0 auto; width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--ink-soft); font-size: 16px; line-height: 1; cursor: pointer; font-family: inherit; }
   .fy-c-menu { border: 1px solid var(--line); border-radius: 8px; padding: 4px; background: #fff; }
   .fy-c-decline { min-width: 0; }
-  .fy-c-more { display: inline-block; margin-top: 10px; font-size: 13px; font-weight: 700; color: var(--royal); text-decoration: none; }
+  .fy-c-more { display: inline-block; margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--royal); text-decoration: none; }
 `;
 
 function Actions(props: {
