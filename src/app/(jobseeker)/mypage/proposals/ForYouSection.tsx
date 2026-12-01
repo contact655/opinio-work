@@ -553,7 +553,7 @@ function CompactItem(props: {
 
 /**
  * ★ホームの右の列の1社（2026-11-04）。左にロゴ 40px、その右の文字の欄を列の幅いっぱいまで使う3行:
- *     1行目 社名（1行で切る）／2行目 提案の理由（1行で切る）／3行目 小さな「話を聞く」（担当者がいない会社は「保存」）と「…」を文字の欄の左端にそろえる
+ *     1行目 社名（1行で切る）／2行目 提案の理由（1行で切る）／3行目 小さな「保存」と「話を聞く」（担当者がいない会社は「保存」だけ）を文字の欄の左端にそろえる
  *   右の列が 300px になり、ボタンを右に並べる形（RailRow）だと社名と理由に約100px しか残らなかったため、この行だけ形を変えた
  *   （柴さんの指示）。⚠️ 他の箱の行（RailRow）は変えていない。
  *   ロゴと文字（ボタンと「…」を除く）を押すと会社ページへ。開けない会社（検証用など href が null）は押しても移らない。
@@ -570,20 +570,19 @@ function RailCompanyRow(props: {
 }) {
   const { c } = props;
   const reason = c.reasons[0] ?? null;
+  // ★並びは［保存］［話を聞く］（2026-12-01 / 柴さんの指示。主の操作を右に置く）
   const action = (
     <>
       {c.interested ? (
         c.conversationId
           ? <Link href={`/mypage/conversations/${c.conversationId}`} data-state="for-you-interested" className="fy-r-btn fy-r-done">メッセージ</Link>
           : <span data-state="for-you-interested" className="fy-r-btn fy-r-done">答えました</span>
-      ) : c.hasResponder ? (
-        <button type="button" disabled={props.busy} onClick={props.onInterested} data-action="for-you-interested" className="fy-r-btn"
-          title="話を聞いてみたい" style={{ opacity: props.busy ? 0.6 : 1 }}>話を聞く</button>
       ) : (
         <span data-state="for-you-save"><BookmarkButton targetType="company" targetId={c.id} label="保存" variant="small" /></span>
       )}
       {c.hasResponder && !c.interested && (
-        <span data-state="for-you-save"><BookmarkButton targetType="company" targetId={c.id} label="保存" variant="small" /></span>
+        <button type="button" disabled={props.busy} onClick={props.onInterested} data-action="for-you-interested" className="fy-r-btn"
+          title="話を聞いてみたい" style={{ opacity: props.busy ? 0.6 : 1 }}>話を聞く</button>
       )}
     </>
   );
