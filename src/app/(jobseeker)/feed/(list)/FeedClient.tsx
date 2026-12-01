@@ -1813,7 +1813,7 @@ function PostCard({
   };
 
   /* ★アクション欄の上の反応のまとめ（2026-12-01）。いいねした人のアイコンを並べるのをやめ、1行の文にした */
-  const summary = reactionSummary({ likeCount: post.like_count, firstLikerName: post.top_likers?.[0]?.name ?? null, commentCount, reactionLabel });
+  const summary = reactionSummary({ likeCount: post.like_count, commentCount, reactionLabel });
 
   const handleShare = async () => {
     /* ⚠️ **投稿のパーマリンクをコピーする。** 2026-08-13 まで
@@ -2313,7 +2313,7 @@ function PostCard({
           ⚠️ user_post / mentor_post では**現状のまま残す**。人の投稿には
              いいねもコメントも意味がある。押す先が人になったらこの行は戻る。 */}
       {summary && (
-        /* ★反応のまとめ（1行）。「柴 久人さんがいいね・コメント1件」。押すといいねした人／コメントが開く */
+        /* ★反応のまとめ（1行）。「♡ 3 ・ コメント1件」。名前は出さない（2026-12-01）。押すといいねした人／コメントが開く */
         <div data-state="post-reaction-summary" style={{ display: "flex", alignItems: "center", gap: 4, minWidth: 0, fontFamily: "var(--font-inter), var(--font-noto)", fontSize: 12, color: "var(--ink-mute)", padding: "2px 0 8px" }}>
           {summary.likes && (
             <button type="button" data-action="open-likers" onClick={() => setShowLikers(true)} className="btn-fixed-size"
@@ -2321,7 +2321,7 @@ function PostCard({
               {summary.likes}
             </button>
           )}
-          {summary.likes && summary.comments && <span aria-hidden style={{ flexShrink: 0 }}>・</span>}
+          {summary.likes && summary.comments && <span aria-hidden style={{ flexShrink: 0, margin: "0 2px" }}>・</span>}
           {summary.comments && (
             <button type="button" data-action="toggle-comments-summary" onClick={() => setShowComments((v) => !v)} className="btn-fixed-size"
               style={{ flexShrink: 0, minHeight: 0, padding: 0, background: "none", border: "none", cursor: "pointer", color: "inherit", fontSize: "inherit", fontFamily: "inherit", whiteSpace: "nowrap" }}>
@@ -2642,19 +2642,13 @@ export default function FeedClient({
 
   const handleLikeToggle = useCallback(
     (id: string, liked: boolean, delta: number) => {
-      /* ★いいねした人の欄にも自分を足す／外す（2026-12-01）。足さないと、押した直後の反応のまとめが名前の無い「いいね 1件」になる */
-      const me = myUserId ? { id: myUserId, name: myName ?? "", avatar_color: myAvatarColor, avatar_url: myAvatarUrl } : null;
-      const apply = (p: PostItem) => {
-        if (p.id !== id) return p;
-        const others = (p.top_likers ?? []).filter((u) => u.id !== myUserId);
-        const top_likers = liked && me && me.name ? [me, ...others].slice(0, 3) : others;
-        return { ...p, liked_by_me: liked, like_count: p.like_count + delta, top_likers };
-      };
+      /* ⚠️ 反応のまとめは件数だけ（名前を出さない。2026-12-01）なので、いいねした人の欄（top_likers）は触らない */
+      const apply = (p: PostItem) => (p.id === id ? { ...p, liked_by_me: liked, like_count: p.like_count + delta } : p);
       setPosts((prev) => prev.map(apply));
       /* ★フォロー中タブの一覧も同じ投稿を持つので揃える（2026-12-01） */
       setFollowedPosts((prev) => (prev ? prev.map(apply) : prev));
     },
-    [myUserId, myName, myAvatarColor, myAvatarUrl]
+    []
   );
 
   const handleLoadMore = useCallback(async () => {
