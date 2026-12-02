@@ -1226,6 +1226,8 @@ const ACTIVITY_PREVIEW_LIMIT = 3;
 type ActivityPost = {
   id: string; content: string; image_url: string | null; created_at: string;
   likes: { count: number }[];
+  /** ★メンション（2026-12-03）。無ければ本文はただの文字 */
+  mentions?: { userId: string; start: number; length: number }[];
 };
 
 /**
@@ -1308,6 +1310,7 @@ export function ActivitySection({
                 likeCount: post.likes[0]?.count ?? 0,
                 isLiked: likedPostIds.includes(post.id),
                 isOwner: viewerIsOwner,
+                mentions: post.mentions,
               }}
             />
           ))}

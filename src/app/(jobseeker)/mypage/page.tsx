@@ -22,6 +22,7 @@ import { rowsToStints } from "@/lib/experiences/toStint";
 import { buildAutoSkills } from "@/lib/profile/autoSkillsServer";
 import type { AutoSkill } from "@/lib/profile/autoSkills";
 import { getMypageNavBadges } from "@/lib/mypage/navBadges";
+import { withPostMentions } from "@/lib/feed/mentions";
 import { buildCandidateListNudge, type CandidateListNudge } from "@/lib/profile/candidateListFields";
 
 export const metadata = { title: { absolute: "マイページ | OPINIO" }, robots: { index: false, follow: false } };
@@ -113,6 +114,8 @@ export default async function MypagePage({
   let recentPosts: {
     id: string; content: string; image_url: string | null; created_at: string;
     likes: { count: number }[];
+    /** ★メンション（2026-12-03） */
+    mentions?: { userId: string; start: number; length: number }[];
   }[] = [];
   let featuredArticles: {
     id: string; slug: string; title: string; subtitle: string | null;
@@ -333,7 +336,8 @@ export default async function MypagePage({
     /* ── ここから下はプロフィール編集フォーム用の組み立て ────────────────────
           ⚠️ **追加のクエリを投げない。** 上の Promise.all で引いた行から作る。 */
     achievementsRaw = (achRows ?? []) as Record<string, unknown>[];
-    recentPosts = (recentPostsRaw ?? []) as typeof recentPosts;
+    /* ★メンション（2026-12-03）。本文の名前をリンクにする */
+    recentPosts = await withPostMentions((recentPostsRaw ?? []) as typeof recentPosts);
     featuredArticles = (featuredArticlesRaw ?? []) as typeof featuredArticles;
     awardsRaw = (awdRows ?? []) as Record<string, unknown>[];
     certificationsRaw = (certRows ?? []) as Record<string, unknown>[];

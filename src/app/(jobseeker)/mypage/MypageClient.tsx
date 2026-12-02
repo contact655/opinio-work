@@ -268,6 +268,7 @@ export default function MypageClient({
   recentPosts?: {
     id: string; content: string; image_url: string | null; created_at: string;
     likes: { count: number }[];
+    mentions?: { userId: string; start: number; length: number }[];
   }[];
   /** 自分がいいねしている投稿ID。⚠️ 配列のまま扱う（`Set` にしない） */
   likedPostIds?: string[];
