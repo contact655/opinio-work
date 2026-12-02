@@ -16,6 +16,7 @@ import type React from "react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Lock, Users } from "lucide-react";
 import { DMButton } from "@/components/profile/DMButton";
+import { FollowUserButton } from "@/app/(jobseeker)/u/[id]/FollowUserButton";
 import { useCompanyEmployees } from "@/lib/companies/useCompanyEmployees";
 import { SecTitle } from "./SecTitle";
 import { EmployeeAvatarImg } from "./CompanyDetailClient";
@@ -65,6 +66,8 @@ import { formatMonths } from "@/lib/profile/tenure";
 const ViewerIdContext = createContext<string | null>(null);
 /* ★この企業ページの会社（2026-10-18）。メッセージの「会社のこと」のテーマをこの会社にする（OB・OG なら「〈社名〉にいた頃のこと」） */
 const PageCompanyIdContext = createContext<string | null>(null);
+/* ★カードのフォローの初期状態（2026-12-02）。閲覧者がフォローしている人・閲覧者をフォローしている人 */
+const FollowStateContext = createContext<{ following: Set<string>; followers: Set<string> }>({ following: new Set(), followers: new Set() });
 
 /* ⚠️ 行の形（PersonRow）は 2026-10-20 に縦長のカード（下の PersonCard）へ置き換えて削除した。 */
 
@@ -86,6 +89,7 @@ function PersonCard({
   const avatarColor = AVATAR_COLOR;
   const viewerId = useContext(ViewerIdContext);
   const pageCompanyId = useContext(PageCompanyIdContext);
+  const follow = useContext(FollowStateContext);
   return (
     <div className="jpc-card" data-state="person-card">
       <a href={`/u/${employee.userId}`} target="_blank" className="jpc-link" title={[employee.name, title].filter(Boolean).join(" / ")}>
@@ -101,7 +105,14 @@ function PersonCard({
         <span className="jpc-role">{title ?? ""}</span>
       </a>
       {viewerId && viewerId !== employee.userId && (
-        <div className="jpc-act"><DMButton targetUserId={employee.userId} targetName={employee.name} variant="card" aboutCompanyId={pageCompanyId} /></div>
+        /* ★フォロー（文字）とメッセージ（アイコン）を横に並べる（2026-12-02 / 柴さんの指示）。
+              カードの幅（132px）に両方を文字で並べると2段になるので、メッセージはアイコンだけにした。
+              ⚠️ どちらもリンク（.jpc-link）の外に置く（中に入れると押したときにプロフィールへ飛ぶ） */
+        <div className="jpc-act emp-act" data-state="person-card-actions">
+          <FollowUserButton targetUserId={employee.userId} initialFollowed={follow.following.has(employee.userId)}
+            followsMe={follow.followers.has(employee.userId)} isAuthenticated card narrow cardHeight={34} />
+          <DMButton targetUserId={employee.userId} targetName={employee.name} variant="icon" aboutCompanyId={pageCompanyId} />
+        </div>
       )}
     </div>
   );
@@ -216,6 +227,7 @@ const EMPLOYEE_GRID_CSS = `
     padding: 2px 24px 4px; margin: 0 -24px; scroll-padding-inline: 24px; }
   .emp-row::-webkit-scrollbar { display: none; }
   .emp-row .jpc-card { flex: 0 0 132px; padding: 14px 8px 12px; }
+  .emp-act { gap: 6px; align-items: flex-start; }
   .emp-row-more { flex: 0 0 112px; scroll-snap-align: start; border: 1px dashed var(--line); border-radius: 12px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
     font-size: 13px; font-weight: 700; color: var(--royal); text-decoration: none; background: #fff; }
@@ -731,6 +743,9 @@ export type EmployeesResponse = {
   relation: ViewerRelation;
   /** 閲覧者自身の ow_users.id（ログイン中のみ。2026-10-17） */
   viewerUserId?: string | null;
+  /** 閲覧者がフォローしている人・閲覧者をフォローしている人（並んでいる人に限る。2026-12-02） */
+  followingIds?: string[];
+  followerIds?: string[];
 };
 
 /**
@@ -770,6 +785,7 @@ export function CompanyEmployeeSections({
 
   return (
     <ViewerIdContext.Provider value={data.viewerUserId ?? null}>
+    <FollowStateContext.Provider value={{ following: new Set(data.followingIds ?? []), followers: new Set(data.followerIds ?? []) }}>
     <PageCompanyIdContext.Provider value={companyId}>
       {/* ⚠️★掲載設定パネル（`ListingStatusPanel`）は 2026-09-12 に企業詳細から外した（柴さんの指示）。
              **部品と型は消していない** ——`/dev/preview/listing-status` が3状態を描くのに使う。
@@ -794,6 +810,23 @@ export function CompanyEmployeeSections({
         />
       )}
     </PageCompanyIdContext.Provider>
+    </FollowStateContext.Provider>
+    </ViewerIdContext.Provider>
+  );
+}
+
+/**
+ * ★見本（/dev/preview/company-employees）専用。ログイン中の閲覧者として描くための入れ物（2026-12-02）。
+ *   ⚠️ 本番の画面からは使わない（実際の閲覧者とフォローの状態は CompanyEmployeeSections が API から取る）
+ */
+export function EmployeePreviewViewer({ viewerId, following = [], followers = [], children }: {
+  viewerId: string; following?: string[]; followers?: string[]; children: React.ReactNode;
+}) {
+  return (
+    <ViewerIdContext.Provider value={viewerId}>
+      <FollowStateContext.Provider value={{ following: new Set(following), followers: new Set(followers) }}>
+        {children}
+      </FollowStateContext.Provider>
     </ViewerIdContext.Provider>
   );
 }

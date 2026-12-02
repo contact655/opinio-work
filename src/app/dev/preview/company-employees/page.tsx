@@ -1,4 +1,4 @@
-import { CurrentEmployeesSection, AlumniSection } from "@/app/(jobseeker)/companies/[id]/CompanyEmployeeSections";
+import { CurrentEmployeesSection, AlumniSection, EmployeePreviewViewer } from "@/app/(jobseeker)/companies/[id]/CompanyEmployeeSections";
 import { devOnly } from "../guard";
 import { Variant, PreviewHeader } from "../Variant";
 import { EMPLOYEES_1, EMPLOYEES_GROUPED, EMPLOYEES_SAME_ROLE, ALUMNI_3 } from "../fixtures";
@@ -70,6 +70,15 @@ export default function CompanyEmployeesPreview() {
         <CurrentEmployeesSection
           employees={EMPLOYEES_GROUPED} totalCount={EMPLOYEES_GROUPED.length} limit={12} moreHref="#list"
         />
+      </Variant>
+
+      <Variant label="ログイン中（フォローとメッセージ）" note="★フォロー（文字）とメッセージ（アイコン）が横に並ぶ。2人目はフォロー中、3人目は相手からフォローされている。1人目は閲覧者本人なので出さない">
+        <EmployeePreviewViewer viewerId={EMPLOYEES_GROUPED[0].userId}
+          following={[EMPLOYEES_GROUPED[1].userId]} followers={[EMPLOYEES_GROUPED[2].userId]}>
+          <CurrentEmployeesSection
+            employees={EMPLOYEES_GROUPED} totalCount={EMPLOYEES_GROUPED.length} limit={12} moreHref="#list"
+          />
+        </EmployeePreviewViewer>
       </Variant>
 
       <Variant label="企業ページの形（上限を超える：9名・上限4）" note="★行の最後に「すべて見る」のカード、行の下にリンク。どちらも一覧ページへ">
