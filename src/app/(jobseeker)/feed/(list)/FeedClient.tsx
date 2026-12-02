@@ -25,6 +25,7 @@ import { CareerUpdateBanner } from "@/components/feed/CareerUpdateBanner";
 import type { CareerUpdateView } from "@/lib/feed/careerUpdatePost";
 import { CAREER_COMMENT_MAX } from "@/lib/feed/careerUpdate";
 import { useMentionDraft, MentionPopup, MentionText } from "@/components/feed/MentionInput";
+import { PhotoViewer } from "@/components/feed/PhotoViewer";
 import type { MentionSpan } from "@/lib/feed/mentionText";
 /* ⚠️ NewCompaniesCarousel（新規掲載の帯）は 2026-12-01 にフィードから外した。.ncc の CSS は「新着の募集」の帯が使う */
 import { NEW_COMPANIES_CSS } from "@/components/feed/NewCompaniesCarousel";
@@ -386,7 +387,8 @@ const POST_AVATAR_SIZE = 48;
 const FEED_POST_CSS = `
   .feed-list { gap: 10px; }
   .fpc { padding: 18px 20px 6px; border: 1px solid var(--line); border-radius: 12px; }
-  .fpc-img { display: block; width: 100%; max-height: 400px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+  .fpc-img-btn { display: block; width: 100%; padding: 0; margin: 0; border: none; background: none; cursor: zoom-in; min-height: 0; }
+  .fpc-img { display: block; width: 100%; max-height: 300px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
   .fpc-clamp { max-height: calc(1.5em * ${POST_BODY_CLAMP_LINES}); overflow: hidden; }
   .fpc-actions { display: flex; align-items: center; flex-wrap: nowrap; gap: 2px; border-top: 1px solid var(--line-soft, #f1f5f9); padding: 2px 0; margin: 0 -8px; }
   .fpc-act { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 4px; background: none; border: none;
@@ -1713,6 +1715,8 @@ function PostCard({
   const [showComments, setShowComments] = useState(false);
   /* ★いいねした人の一覧（2026-10-21） */
   const [showLikers, setShowLikers] = useState(false);
+  /* ★写真を押すと全画面で開く（2026-12-03。components/feed/PhotoViewer） */
+  const [photoOpen, setPhotoOpen] = useState(false);
   const [liking, setLiking] = useState(false);
   const [commentCount, setCommentCount] = useState(post.comment_count);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -2306,8 +2310,13 @@ function PostCard({
       {/* 画像 */}
       {post.image_url && (
         /* ⚠️ 大きさ・角丸・枠は CSS（FEED_POST_CSS の .fpc-img）。スマホでは横幅いっぱいにするので、インラインに戻さないこと */
+        /* ★PC は高さ 300px まで（2026-12-03 / 柴さんの指示で 400 から下げた）。切れた分は押すと全画面で見られる */
         <div className="fpc-img-wrap" style={{ marginBottom: 14 }}>
-          <img src={post.image_url} alt="" className="fpc-img" />
+          <button type="button" className="fpc-img-btn" data-action="open-photo" aria-label="写真を大きく見る"
+            onClick={(e) => { e.stopPropagation(); setPhotoOpen(true); }}>
+            <img src={post.image_url} alt="" className="fpc-img" />
+          </button>
+          {photoOpen && <PhotoViewer src={post.image_url} onClose={() => setPhotoOpen(false)} />}
         </div>
       )}
 
