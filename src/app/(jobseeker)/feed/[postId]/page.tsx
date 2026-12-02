@@ -17,6 +17,8 @@ import { truncateAtBoundary } from "@/lib/utils/truncate";
 import { canSeeFollowersPost } from "@/lib/feed/followerAccess";
 import { CAREER_POST_SELECT, toCareerUpdateView, type CareerUpdateRaw } from "@/lib/feed/careerUpdatePost";
 import { CareerUpdateBanner } from "@/components/feed/CareerUpdateBanner";
+import { MentionText } from "@/components/feed/MentionInput";
+import { loadPostMentions } from "@/lib/feed/mentions";
 
 type ActorCompany = { id: string; slug: string | null; name: string; brand_name: string | null; logo_letter: string | null; logo_gradient: string | null; logo_url: string | null; /* ⚠️ isCompanyPostAlive で使う（2026-08-13） */ is_published: boolean | null; is_test: boolean | null } | null;
 
@@ -172,6 +174,8 @@ export default async function FeedPostPage({ params }: { params: { postId: strin
     ? stripActorPrefix(p.content, p.post_type, [actorName, actorCo.name])
     : p.content;
 
+  const postMentions = (await loadPostMentions([p.id])).get(p.id) ?? [];
+
   // 現職情報
   let roleTitle: string | null = null;
   let company: string | null = null;
@@ -291,7 +295,8 @@ export default async function FeedPostPage({ params }: { params: { postId: strin
             wordBreak: "break-word",
           }}
         >
-          {displayContent}
+          {/* ★メンション（2026-12-03）。本文に手を加えていない投稿だけ名前をリンクにする */}
+          {displayContent === p.content ? <MentionText text={p.content} mentions={postMentions} /> : displayContent}
         </p>}
 
         {/* 画像 */}

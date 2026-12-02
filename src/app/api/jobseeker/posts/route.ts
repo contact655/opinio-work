@@ -8,6 +8,7 @@ import { respondingCompanyIds } from "@/lib/jobs/respondingJobs";
 import { viewerIsTestByAuthId } from "@/lib/feed/viewerIsTest";
 import { canUserPost } from "@/lib/feed/canPost";
 import { followersAccessSet } from "@/lib/feed/followerAccess";
+import { saveMentions, withPostMentions } from "@/lib/feed/mentions";
 import { POST_SELECT, getLikedIds, getExpByUser, getTopLikers, formatPosts, loadFollowedFeedPage, type RawPost } from "@/lib/feed/postsQuery";
 
 export const dynamic = "force-dynamic";
@@ -93,7 +94,8 @@ export async function GET(req: Request) {
   ]);
 
   return NextResponse.json({
-    posts: formatPosts(posts, myOwUserId, viewerIsTest, likedIds, expByUser, topLikersMap, await respondingCompanyIds(jobPostCompanyIds(posts), "posts API"), access),
+    /* ★メンション（2026-12-03）。本文の名前をリンクにする */
+    posts: await withPostMentions(formatPosts(posts, myOwUserId, viewerIsTest, likedIds, expByUser, topLikersMap, await respondingCompanyIds(jobPostCompanyIds(posts), "posts API"), access)),
     /* ★続きは読んだ行で決める（見せない投稿を落としたあとの件数では決めない） */
     ...nextFeedPage(posts, limit),
   });
@@ -127,6 +129,8 @@ export async function POST(req: NextRequest) {
     link_image_url?: unknown;
     link_description?: unknown;
     link_domain?: unknown;
+    /** ★メンション（2026-12-03）。[{ userId, start, length }]。保存の可否は lib/feed/mentions.ts が確かめる */
+    mentions?: unknown;
     /* ⚠️★`visibility` は**受け取らない**（2026-09-18）。下の注記を参照。
           ここに戻すと、呼び出し側が公開範囲を決められる形に逆戻りする。 */
   };
@@ -208,9 +212,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 
+  const mentions = await saveMentions({
+    postId: (inserted as unknown as { id: string }).id, commentId: null,
+    authorOwUserId: owUserId, content, raw: body.mentions,
+  });
+
   return NextResponse.json({
     post: {
       ...(inserted as unknown as Record<string, unknown>),
+      mentions,
       like_count: 0,
       comment_count: 0,
       liked_by_me: false,

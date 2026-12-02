@@ -6,6 +6,7 @@ import { PUBLIC_JOB_MATCH } from "@/lib/jobs/publicJobs";
 import { keepJobsAtRespondingCompanies, respondingCompanyIds } from "@/lib/jobs/respondingJobs";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { loadPostMentions } from "@/lib/feed/mentions";
 import { fetchAllRows } from "@/lib/supabase/paging";
 import { resolveExperienceCompanyName, EXPERIENCE_COMPANY_COLS } from "@/lib/experiences/companyName";
 import { isPostVisibleTo, isJobPostAlive, isCompanyPostAlive, isArticlePostAlive, jobPostCompanyIds, postRefersToTest } from "@/lib/feed/visibility";
@@ -257,6 +258,8 @@ export async function loadFeedProps() {
     }
   }
 
+  /* ★メンション（2026-12-03）。本文の名前をリンクにする。失敗したら空（ただの文字で出る） */
+  const mentionMap = await loadPostMentions(visiblePosts.map((p) => p.id));
   const formattedPosts = visiblePosts.map((p) => {
     const exp = p.user ? expByUser.get(p.user.id) : undefined;
     return {
@@ -287,6 +290,7 @@ export async function loadFeedProps() {
       comment_count: p.comments?.[0]?.count ?? 0,
       liked_by_me: likedPostIds.has(p.id),
       top_likers: topLikersMap.get(p.id) ?? [],
+      mentions: mentionMap.get(p.id) ?? [],
     };
   });
   const initialPosts = formattedPosts.filter((p) => mainIds.has(p.id));

@@ -24,6 +24,8 @@ import { LikersDialog } from "@/components/feed/LikersDialog";
 import { CareerUpdateBanner } from "@/components/feed/CareerUpdateBanner";
 import type { CareerUpdateView } from "@/lib/feed/careerUpdatePost";
 import { CAREER_COMMENT_MAX } from "@/lib/feed/careerUpdate";
+import { useMentionDraft, MentionPopup, MentionText } from "@/components/feed/MentionInput";
+import type { MentionSpan } from "@/lib/feed/mentionText";
 /* ⚠️ NewCompaniesCarousel（新規掲載の帯）は 2026-12-01 にフィードから外した。.ncc の CSS は「新着の募集」の帯が使う */
 import { NEW_COMPANIES_CSS } from "@/components/feed/NewCompaniesCarousel";
 import { CareerMovesSection, CAREER_MOVES_CSS, moveLineText } from "@/components/people/CareerMovesSection";
@@ -153,11 +155,15 @@ type PostItem = {
   ref_article?: RefArticle;
   /** ★転職・役職変更・異動のお知らせ（career_update。2026-11-30）。それ以外は null */
   career_update?: CareerUpdateView | null;
+  /** ★メンション（2026-12-03）。本文の名前をリンクにする。人の投稿（user_post）だけで使う */
+  mentions?: MentionSpan[];
 };
 
 type CommentItem = {
   id: string;
   content: string;
+  /** ★メンション（2026-12-03）。本文の名前をリンクにする */
+  mentions?: MentionSpan[];
   created_at: string;
   /** ★返信先の親コメント（2026-10-20）。null ＝ 投稿へのコメント */
   parent_comment_id: string | null;
@@ -538,6 +544,8 @@ function PostComposer({
   const fileRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [focused, setFocused] = useState(false);
+  /* ★メンション（2026-12-03）。「@」に続けて名前を打つと候補が出る */
+  const mention = useMentionDraft(content, setContent, textareaRef);
   /* ★書き出しの例を押したら、本文の先頭に入れて続きから書けるようにする（lib/feed/mobileFeed の POST_STARTERS） */
   /* ⚠️ 書き出しだけ（続きを書いていない）では送れないようにする */
   const onlyStarter = POST_STARTERS.some((st) => content.trim() === st.text.trim());
@@ -670,7 +678,11 @@ function PostComposer({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         /* ⚠️ `visibility` を送らない。サーバーが login_only 固定で決める */
-        body: JSON.stringify({ content: content.trim(), image_url: imageUrl, ...linkPayload }),
+        body: JSON.stringify({
+          content: content.trim(), image_url: imageUrl, ...linkPayload,
+          /* ★メンション。送る本文は前後を削るので、前から削った文字数ぶん位置をずらす */
+          mentions: mention.spansFor(content.trim(), content.length - content.trimStart().length),
+        }),
       });
       if (!res.ok) {
         const j = await res.json();
@@ -690,6 +702,7 @@ function PostComposer({
         link_domain: linkPayload.link_domain,
       });
       setContent("");
+      mention.reset();
       setImageUrl(null);
       setImagePreview(null);
       setOgpPreview(null);
@@ -706,7 +719,7 @@ function PostComposer({
   const ogpDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const val = e.target.value;
-    setContent(val);
+    mention.onChange(e);
     if (ogpDebounceRef.current) clearTimeout(ogpDebounceRef.current);
     ogpDebounceRef.current = setTimeout(async () => {
       const url = extractFirstUrl(val);
@@ -793,12 +806,14 @@ function PostComposer({
           size={40}
         />
         <div style={{ flex: 1 }}>
+          <div style={{ position: "relative" }}>
           <textarea
             ref={textareaRef}
             value={content}
             onChange={handleContentChange}
+            onKeyDown={(e) => { mention.onKeyDown(e); }}
             onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
+            onBlur={() => { setFocused(false); mention.close(); }}
             placeholder="今日のキャリアの気づきをシェアしよう…"
             maxLength={MAX_CHARS}
             rows={3}
@@ -816,6 +831,8 @@ function PostComposer({
               minHeight: 80,
             }}
           />
+          <MentionPopup {...mention.popup} />
+          </div>
 
           {/* ★書き出しの例（2026-12-01 / 柴さんの指示）。本文が空のときだけ。押すと先頭に入り、続きは本人が書く */}
           {content.trim() === "" && (
@@ -1039,7 +1056,7 @@ function CommentBubble({
             </span>
           </div>
           <p style={{ margin: 0, fontFamily: COMMENT_FONT, fontSize: small ? 13.5 : 14, color: "var(--ink)", lineHeight: 1.65, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
-            {c.content}
+            <MentionText text={c.content} mentions={c.mentions} />
           </p>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 2, marginTop: 2 }}>
@@ -1067,25 +1084,38 @@ function CommentBubble({
 function CommentInput({
   value, onChange, onSubmit, submitting, placeholder, me, autoFocus, small,
 }: {
-  value: string; onChange: (v: string) => void; onSubmit: () => void; submitting: boolean;
+  value: string; onChange: (v: string) => void;
+  /** ★送る本文（前後を削ったもの）に合わせたメンションを渡す（2026-12-03） */
+  onSubmit: (mentions: MentionSpan[]) => void; submitting: boolean;
   placeholder: string; me: PostUser; autoFocus?: boolean; small?: boolean;
 }) {
   const ready = !!value.trim() && !submitting;
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const mention = useMentionDraft(value, onChange, ref);
+  const submit = () => onSubmit(mention.spansFor(value.trim(), value.length - value.trimStart().length));
   return (
     <div style={{ display: "flex", gap: 10, alignItems: "flex-end" }}>
       <Avatar user={me} size={small ? 26 : 32} />
       <div style={{ flex: 1, display: "flex", gap: 8, alignItems: "flex-end", minWidth: 0 }}>
+        <div style={{ position: "relative", flex: 1, minWidth: 0, display: "flex" }}>
         <textarea
+          ref={ref}
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={mention.onChange}
+          onBlur={mention.close}
           placeholder={placeholder}
           maxLength={300}
           rows={small ? 1 : 2}
           autoFocus={autoFocus}
-          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); onSubmit(); } }}
+          onKeyDown={(e) => {
+            if (mention.onKeyDown(e)) return;
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); }
+          }}
           style={{ flex: 1, minWidth: 0, border: "1px solid var(--line)", borderRadius: 10, padding: "10px 14px", fontFamily: COMMENT_FONT, fontSize: 14, color: "var(--ink)", background: "var(--bg-tint)", outline: "none", resize: "none", lineHeight: 1.6, boxSizing: "border-box" }}
         />
-        <button type="button" onClick={onSubmit} disabled={!ready}
+        <MentionPopup {...mention.popup} />
+        </div>
+        <button type="button" onClick={submit} disabled={!ready}
           style={{ background: ready ? "var(--royal)" : "var(--line)", color: ready ? "#fff" : "var(--ink-mute)", border: "none", borderRadius: 8, padding: "10px 16px", fontFamily: COMMENT_FONT, fontWeight: 700, fontSize: 13, cursor: ready ? "pointer" : "not-allowed", whiteSpace: "nowrap", transition: "background 0.2s" }}>
           {submitting ? "送信中" : "送信"}
         </button>
@@ -1146,13 +1176,13 @@ export function CommentSection({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const send = async (content: string, parentCommentId: string | null): Promise<boolean> => {
+  const send = async (content: string, parentCommentId: string | null, mentions: MentionSpan[] = []): Promise<boolean> => {
     setError(null);
     try {
       const res = await fetch(`/api/jobseeker/posts/${postId}/comments`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(parentCommentId ? { content, parentCommentId } : { content }),
+        body: JSON.stringify(parentCommentId ? { content, parentCommentId, mentions } : { content, mentions }),
       });
       if (!res.ok) {
         const j = await res.json().catch(() => ({}));
@@ -1168,17 +1198,17 @@ export function CommentSection({
     }
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (mentions: MentionSpan[] = []) => {
     if (!input.trim() || submitting || !myUserId) return;
     setSubmitting(true);
-    if (await send(input.trim(), null)) setInput("");
+    if (await send(input.trim(), null, mentions)) setInput("");
     setSubmitting(false);
   };
 
-  const handleReply = async () => {
+  const handleReply = async (mentions: MentionSpan[] = []) => {
     if (!replyTo || !replyInput.trim() || replying || !myUserId) return;
     setReplying(true);
-    if (await send(replyInput.trim(), replyTo.targetId)) { setReplyInput(""); setReplyTo(null); }
+    if (await send(replyInput.trim(), replyTo.targetId, mentions)) { setReplyInput(""); setReplyTo(null); }
     setReplying(false);
   };
 
@@ -2105,7 +2135,8 @@ function PostCard({
           cursor: bodyOverflow ? "pointer" : undefined,
         }}
       >
-        {career ? careerText : displayContent}
+        {/* ★メンション（2026-12-03）。本文に手を加えていない人の投稿だけ名前をリンクにする（位置は本文そのものに対して持っている） */}
+        {career ? careerText : displayContent === post.content ? <MentionText text={post.content} mentions={post.mentions} /> : displayContent}
       </p>
       {bodyOverflow && !bodyOpen && (
         /* ⚠️ 最後の行の右端に重ねる。背景は親（カード）の色をそのまま受け取る（ホバーで色が変わっても合う） */

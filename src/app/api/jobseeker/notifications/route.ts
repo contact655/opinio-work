@@ -123,6 +123,8 @@ export async function GET() {
       /* ★「話を聞いてみたい」（2026-10-27）。届いた → 会話へ（conversation_id が要る）／返事なし・もう一度押すか → 会社が要る */
       case "interest_no_reply": return !!(Array.isArray(r.actorCompany) ? r.actorCompany[0] : r.actorCompany);
       case "interest_company_joined": return !!(Array.isArray(r.actorCompany) ? r.actorCompany[0] : r.actorCompany);
+      /* ★メンション（2026-12-03）。投稿にぶら下がるので投稿と同じ（見られない・消えた投稿のものは落とす） */
+      case "mention": return !!r.post_id && postPreviews.has(r.post_id);
       default: return !!r.post_id && postPreviews.has(r.post_id);
     }
   };

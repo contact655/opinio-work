@@ -6,7 +6,9 @@ import Link from "next/link";
 
 type NotificationItem = {
   id: string;
-  type: "like" | "comment" | "reply" | "comment_like" | "message" | "proposal" | "introduction" | "message_request" | "message_request_accepted" | "company_approach" | "meeting_canceled" | "follow" | "interest_no_reply" | "interest_company_joined" | "career_consult";
+  type: "like" | "comment" | "reply" | "comment_like" | "message" | "proposal" | "introduction" | "message_request" | "message_request_accepted" | "company_approach" | "meeting_canceled" | "follow" | "interest_no_reply" | "interest_company_joined" | "career_consult" | "mention";
+  /** ★コメント・返信・メンションのときに入る（メンションがコメントの中か投稿の本文かの見分けに使う。2026-12-03） */
+  commentId?: string | null;
   /** フォロー通知のときだけ入る。自分がその人を既にフォローしているか（2026-10-20） */
   followingBack?: boolean;
   /** ⚠️ スカウト・メッセージの通知には投稿が無いので null になる */
@@ -117,6 +119,10 @@ function notifText(notif: NotificationItem): { who: string; what: string } {
   /* ★コメントへの返信・いいね（2026-10-20）。押すと元の投稿（/feed/[postId]）へ。⚠️ コメントの本文は出さない */
   if (notif.type === "follow") {
     return { who: notif.actor?.name ?? "ユーザー", what: " があなたをフォローしました" };
+  }
+  /* ★メンション（2026-12-03）。⚠️ 本文は出さない（ベルの決まり）。押すと元の投稿へ */
+  if (notif.type === "mention") {
+    return { who: notif.actor?.name ?? "誰か", what: notif.commentId ? " がコメントであなたをメンションしました" : " が投稿であなたをメンションしました" };
   }
   if (notif.type === "reply") {
     return { who: notif.actor?.name ?? "誰か", what: " があなたのコメントに返信しました" };

@@ -1,4 +1,5 @@
 import "server-only";
+import { withPostMentions } from "@/lib/feed/mentions";
 import { feedCursorOrFilter, nextFeedPage, type FeedCursor } from "@/lib/feed/cursor";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { resolveExperienceCompanyName, EXPERIENCE_COMPANY_COLS } from "@/lib/experiences/companyName";
@@ -241,5 +242,5 @@ export async function loadFollowedFeedPage(
   ]);
   const formatted = formatPosts(posts, myOwUserId, viewerIsTest, liked, exp, topLikers, await respondingCompanyIds(jobPostCompanyIds(posts), "posts API"), access);
   /* ★続きは読んだ行で決める（見せない投稿を落としたあとの件数では決めない。lib/feed/cursor.ts） */
-  return { ok: true, posts: formatted, ...nextFeedPage(posts, limit) };
+  return { ok: true, posts: await withPostMentions(formatted), ...nextFeedPage(posts, limit) };
 }
