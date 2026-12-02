@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { MAX_MENTIONS, findMentionQuery, realignMentions, splitByMentions, type MentionSpan } from "@/lib/feed/mentionText";
 
 /**
@@ -105,33 +106,70 @@ export function useMentionDraft(
   };
 }
 
-/** ★候補の一覧。textarea を包む position: relative の箱の中、textarea の直後に置く */
+/**
+ * ★候補の一覧。textarea を包む箱の中、textarea の直後に置く。
+ *   ⚠️ 一覧は body に直接出し、置いた箱（親要素）の位置に合わせて固定で出す（2026-12-03）。
+ *      投稿カード（.fpc）は overflow: hidden なので、カードの中に絶対配置で出すと、
+ *      コメント欄の下に開いた一覧が切れて見えなかった（本番で「メンションができない」と報告された）。
+ *   下に入りきらないときは箱の上に開く。スクロール・リサイズで追いかける
+ */
+const POPUP_WIDTH = 280;
+const POPUP_ROW = 40;
 export function MentionPopup({ open, full, candidates, active, onSelect, onHover }: {
   open: boolean; full: boolean; loading: boolean; candidates: Candidate[]; active: number;
   onSelect: (c: Candidate) => void; onHover: (i: number) => void;
 }) {
-  if (!open) return null;
+  const anchorRef = useRef<HTMLSpanElement>(null);
+  const [pos, setPos] = useState<{ left: number; top: number; width: number } | null>(null);
+  const rows = full ? 1 : candidates.length;
+
+  useLayoutEffect(() => {
+    if (!open) { setPos(null); return; }
+    const place = () => {
+      const box = anchorRef.current?.parentElement;
+      if (!box) return;
+      const r = box.getBoundingClientRect();
+      const width = Math.min(POPUP_WIDTH, r.width);
+      const height = rows * POPUP_ROW + 10;
+      const below = r.bottom + 4;
+      const top = below + height > window.innerHeight && r.top - 4 - height > 0 ? r.top - 4 - height : below;
+      setPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - width - 8)), top, width });
+    };
+    place();
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    return () => { window.removeEventListener("scroll", place, true); window.removeEventListener("resize", place); };
+  }, [open, rows]);
+
+  const anchor = <span ref={anchorRef} aria-hidden style={{ display: "none" }} />;
+  if (!open || !pos) return anchor;
   return (
-    <div role="listbox" data-state="mention-popup" className="mention-popup"
-      style={{ position: "absolute", left: 0, top: "100%", marginTop: 4, zIndex: 30, width: 280, maxWidth: "100%", background: "#fff", border: "1px solid var(--line)", borderRadius: 10, boxShadow: "0 8px 24px rgba(15,23,42,0.12)", padding: 4, boxSizing: "border-box" }}>
-      {full ? (
-        <div style={{ padding: "8px 10px", fontSize: 12.5, color: "var(--ink-mute)" }}>メンションは{MAX_MENTIONS}人までです</div>
-      ) : candidates.map((c, i) => (
-        <button key={c.id} type="button" role="option" aria-selected={i === active} data-action="mention-candidate"
-          /* ⚠️ onMouseDown で選ぶ（onClick だと先に textarea の blur が走って一覧が閉じる） */
-          onMouseDown={(e) => { e.preventDefault(); onSelect(c); }}
-          onMouseEnter={() => onHover(i)}
-          className="btn-fixed-size"
-          style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", minHeight: 40, padding: "6px 8px", border: "none", borderRadius: 8, background: i === active ? "var(--bg-tint)" : "transparent", cursor: "pointer", textAlign: "left", fontFamily: "inherit" }}>
-          <span style={{ width: 28, height: 28, borderRadius: "50%", flexShrink: 0, overflow: "hidden", display: "inline-flex", alignItems: "center", justifyContent: "center", background: "var(--royal-50)", color: "var(--royal)", fontSize: 12, fontWeight: 700 }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {c.avatarUrl ? <img src={c.avatarUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : c.name.charAt(0)}
-          </span>
-          <span style={{ minWidth: 0, flex: 1, fontSize: 14, fontWeight: 600, color: "var(--ink)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.name}</span>
-          {c.near && <span style={{ fontSize: 11, color: "var(--ink-mute)", flexShrink: 0 }}>フォロー</span>}
-        </button>
-      ))}
-    </div>
+    <>
+      {anchor}
+      {createPortal(
+        <div role="listbox" data-state="mention-popup" className="mention-popup"
+          style={{ position: "fixed", left: pos.left, top: pos.top, width: pos.width, zIndex: 1100, background: "#fff", border: "1px solid var(--line)", borderRadius: 10, boxShadow: "0 8px 24px rgba(15,23,42,0.12)", padding: 4, boxSizing: "border-box" }}>
+          {full ? (
+            <div style={{ padding: "8px 10px", fontSize: 12.5, color: "var(--ink-mute)" }}>メンションは{MAX_MENTIONS}人までです</div>
+          ) : candidates.map((c, i) => (
+            <button key={c.id} type="button" role="option" aria-selected={i === active} data-action="mention-candidate"
+              /* ⚠️ onMouseDown で選ぶ（onClick だと先に textarea の blur が走って一覧が閉じる） */
+              onMouseDown={(e) => { e.preventDefault(); onSelect(c); }}
+              onMouseEnter={() => onHover(i)}
+              className="btn-fixed-size"
+              style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", minHeight: POPUP_ROW, height: POPUP_ROW, padding: "6px 8px", border: "none", borderRadius: 8, background: i === active ? "var(--bg-tint)" : "transparent", cursor: "pointer", textAlign: "left", fontFamily: "inherit" }}>
+              <span style={{ width: 28, height: 28, borderRadius: "50%", flexShrink: 0, overflow: "hidden", display: "inline-flex", alignItems: "center", justifyContent: "center", background: "var(--royal-50)", color: "var(--royal)", fontSize: 12, fontWeight: 700 }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {c.avatarUrl ? <img src={c.avatarUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : c.name.charAt(0)}
+              </span>
+              <span style={{ minWidth: 0, flex: 1, fontSize: 14, fontWeight: 600, color: "var(--ink)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.name}</span>
+              {c.near && <span style={{ fontSize: 11, color: "var(--ink-mute)", flexShrink: 0 }}>フォロー</span>}
+            </button>
+          ))}
+        </div>,
+        document.body,
+      )}
+    </>
   );
 }
 
