@@ -32,8 +32,11 @@ export const PROFILE_CSS = `
   .cp-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
   .cp-tag { display: inline-block; padding: 3px 10px; border-radius: 999px; background: var(--bg-tint); border: 1px solid var(--line); font-size: 13px; line-height: 1.6; color: var(--ink); }
   .cp-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
-  .cp-prod-name { font-weight: 700; }
-  .cp-prod-sub { color: var(--ink-soft); margin-left: 10px; }
+  /* ★製品名と説明（括弧の中）を見分けられるようにする（2026-12-02 / 柴さんの指摘）。
+     説明は小さく薄い文字にし、製品ごとの間を空ける。同じ大きさ・濃さで縦に並べると、どれが製品名か分からなかった */
+  .cp-prods { gap: 10px; }
+  .cp-prod-name { font-weight: 700; color: var(--ink); }
+  .cp-prod-sub { color: var(--ink-mute); font-size: 13px; margin-left: 10px; }
   .cp-more summary { list-style: none; cursor: pointer; display: inline-block; margin-top: 6px; font-size: 14px; font-weight: 700; color: var(--royal); }
   .cp-more summary::-webkit-details-marker { display: none; }
   .cp-more[open] summary { display: none; }
@@ -72,7 +75,8 @@ export const PROFILE_CSS = `
   @media (max-width: 640px) {
     .cp-boxes { grid-template-columns: minmax(0, 1fr); }
     .cp-links { grid-template-columns: minmax(0, 1fr); }
-    .cp-prod-sub { display: block; margin-left: 0; }
+    .cp-prods { gap: 14px; }
+    .cp-prod-sub { display: block; margin-left: 0; margin-top: 1px; line-height: 1.5; }
     .cp-tl-item { grid-template-columns: minmax(0, 1fr); }
   }
 `;
@@ -111,11 +115,11 @@ export function BusinessSection({ company, detail, photos }: { company: Company;
         { label: "事業領域", value: domains.length > 0 ? <Tags items={domains} /> : null },
         { label: "主な製品", value: products.length > 0 ? (
           <>
-            <ul className="cp-list">{products.slice(0, PRODUCTS_VISIBLE).map(productLine)}</ul>
+            <ul className="cp-list cp-prods">{products.slice(0, PRODUCTS_VISIBLE).map(productLine)}</ul>
             {products.length > PRODUCTS_VISIBLE && (
               <details className="cp-more">
                 <summary>ほか{products.length - PRODUCTS_VISIBLE}製品を見る →</summary>
-                <ul className="cp-list" style={{ marginTop: 6 }}>{products.slice(PRODUCTS_VISIBLE).map((p, i) => productLine(p, i + PRODUCTS_VISIBLE))}</ul>
+                <ul className="cp-list cp-prods" style={{ marginTop: 6 }}>{products.slice(PRODUCTS_VISIBLE).map((p, i) => productLine(p, i + PRODUCTS_VISIBLE))}</ul>
               </details>
             )}
           </>
