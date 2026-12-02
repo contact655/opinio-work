@@ -31,7 +31,7 @@ import { NewJobsCarousel, ArticlesBlock, FEED_BLOCKS_CSS, type FeedJobItem, type
 import type { CareerMoveBlock } from "@/lib/feed/careerMoves";
 import { openComposeInPlace } from "@/components/jobseeker/MobileBottomNav";
 import { useFeedChromeHide } from "@/lib/hooks/useFeedChromeHide";
-import { authorByline, reactionSummary, isRecentJobPost, initialFeedTab, POST_BODY_CLAMP_LINES, POST_STARTERS, type FeedTab } from "@/lib/feed/mobileFeed";
+import { authorByline, reactionSummary, isRecentJobPost, mergeFollowFirst, POST_BODY_CLAMP_LINES, POST_STARTERS } from "@/lib/feed/mobileFeed";
 
 // ─── 型定義 ──────────────────────────────────────────────────────────────────
 
@@ -208,10 +208,8 @@ type Props = {
   careerPrompt?: boolean;
   /** ★前の会社・学歴の案内（2026-11-12）。職歴0件の案内が出ているときは出さない */
   careerNudge?: CareerNudge | null;
-  /** ★「フォロー中」タブの1ページ目（2026-12-01。lib/feed/postsQuery の loadFollowedFeedPage）。null ならタブを出さない（未ログイン・/search など） */
+  /** ★フォローしている人・企業の投稿の1ページ目（2026-12-01。lib/feed/postsQuery の loadFollowedFeedPage）。フィードの先頭に出す。null なら無し（未ログイン・/search など） */
   initialFollowed?: { posts: PostItem[]; nextCursor: string | null; hasMore: boolean } | null;
-  /** ★「フォロー中」が0件のときに案内の下へ出すもの（/home の「おすすめのユーザー」） */
-  followedEmptyExtra?: React.ReactNode;
   /** ★サーバーで描いた時刻（loadFeedProps）。新着の募集を公開から30日以内に絞る基準 */
   renderedAt?: string;
 };
@@ -367,7 +365,7 @@ function CharCountRing({ remaining, max }: { remaining: number; max: number }) {
 }
 
 // ─── モバイルのフィードの見た目（2026-12-01） ────────────────────────────────────
-/* ★投稿カード（.fpc）・アクション欄（.fpc-actions）・タブ（.feed-tabs）の見た目。
+/* ★投稿カード（.fpc）・アクション欄（.fpc-actions）の見た目。
      スマホ（767px 以下）では、投稿カードを画面幅いっぱい・枠と角丸なしにし、細い隙間で区切る（LinkedIn のモバイルと同じ形）。
    ⚠️ この style の中に不等号・山かっこ・アンパサンド・二重引用符を書かないこと（サーバーが置き換えて、ハイドレーションが食い違う。
       2026-12-01 に属性セレクタの二重引用符で実際に踏んだ）
@@ -393,16 +391,6 @@ const FEED_POST_CSS = `
   .fpc-act span { overflow: hidden; text-overflow: ellipsis; }
   .fpc-act:hover { background: var(--bg-tint); }
   .fpc-dm { flex: 1 1 0; min-width: 0; display: inline-flex; justify-content: center; }
-  .feed-tabs { display: flex; gap: 0; border-bottom: 1px solid var(--line); margin: 0 0 12px; }
-  .feed-tab { flex: 1 1 0; padding: 10px 0 9px; min-height: 0; background: none; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px;
-    font-family: var(--font-inter), var(--font-noto); font-size: 14px; font-weight: 600; color: var(--ink-soft); cursor: pointer; }
-  .feed-tab[aria-selected=true] { color: var(--royal); font-weight: 700; border-bottom-color: var(--royal); }
-  /* ★選択中の見た目は下線だけ（2026-12-01 / 柴さんの指示）。タップしたあとに「おすすめ」だけ四角い枠が出ていた。
-       枠はキーボードで動かしたとき（:focus-visible）だけ出し、タブの内側に描く（外に出すと下線とぶつかり、端で切れる）。
-     ⚠️ globals.css の button:focus-visible が !important なので、ここも !important で上書きする */
-  .feed-tab { -webkit-tap-highlight-color: transparent; }
-  .feed-tab:focus:not(:focus-visible) { outline: none !important; }
-  .feed-tab:focus-visible { outline-offset: -3px !important; border-radius: 6px; }
   /* ★スマホの基準（2026-12-01 / 柴さんの指示）: カードは画面幅いっぱい・角丸と枠なし・中の余白は上下12px左右16px、
        カードどうしは 8px の薄いグレーの帯で区切る（.feed-list の背景を帯の色にし、外側の余白16pxを打ち消して全幅にする）。
        脇役の差し込み（.feed-insert）も白い全幅の帯にする */
@@ -424,13 +412,10 @@ const FEED_POST_CSS = `
          縦長の画像は 4:5（高さ＝横幅の1.25倍）まで見せ、それより長い分は切る。横幅は画面幅なので 125vw */
     .fpc-img-wrap { margin-left: -16px; margin-right: -16px; }
     .fpc-img { max-height: 125vw; border: none; border-radius: 0; }
-    .feed-tabs { margin: -12px -16px 8px; background: #fff; }
-    /* ★下へスクロールしたらヘッダーとタブを上へ隠し、少しでも上へ戻したら出す（2026-12-01 / 柴さんの指示。lib/hooks/useFeedChromeHide）。
-         タブはヘッダーの下（60px）に貼り付く。隠すときはヘッダーの分も上へ動かす */
+    /* ★下へスクロールしたらヘッダーを上へ隠し、少しでも上へ戻したら出す（2026-12-01 / 柴さんの指示。lib/hooks/useFeedChromeHide）。
+         タブは同日に外した（1本のフィード） */
     .jsh-bar { transition: transform 0.2s ease; }
     html.feed-chrome-hidden .jsh-bar { transform: translateY(-100%); }
-    .feed-tabs { position: sticky; top: 60px; z-index: 40; transition: transform 0.2s ease; }
-    .feed-tabs.feed-tabs--hidden { transform: translateY(calc(-100% - 60px)); }
     /* ★職歴の案内は投稿の3件目の後ろに差し込むカード（2026-12-01）。右の列の箱（RailBox）の枠を外して帯に合わせる */
     .feed-insert [data-rail-box] { border: none !important; border-radius: 0 !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; background: transparent !important; }
     .feed-insert [data-rail-box] h2 { padding: 0 32px 0 0 !important; border-bottom: none !important; margin: 0 0 10px !important; font-size: 14px !important; color: var(--ink) !important; }
@@ -442,13 +427,12 @@ const FEED_POST_CSS = `
  * ★フィードの終わりの「次にできること」（2026-12-01 / 柴さんの指示）。
  *   人の投稿がまだ少なく数件で読み終わるので、「すべての投稿を読み込みました」で行き止まりにしない。
  *   出すもの: 近況を書く（投稿できる人だけ）／「◯◯から次に進んだ人」を見る（あるときだけ）／ユーザーを探してフォローする
- *   フォロー中タブでは「おすすめの投稿を見る」も出す。
+ *   ★フォロー中／おすすめのタブを外したので「おすすめの投稿を見る」も外した（2026-12-01）
  * ⚠️ 新しい記録や経路は作らない（どれも既にある画面へのリンク）
  */
-function FeedEndCard({ canPost, careerMove, onShowRecommended }: {
+function FeedEndCard({ canPost, careerMove }: {
   canPost: boolean;
   careerMove: CareerMoveBlock | null;
-  onShowRecommended: (() => void) | null;
 }) {
   /* ⚠️ border を先に消してから borderTop を書く（逆にすると区切り線が消える） */
   const row: React.CSSProperties = { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "11px 2px", border: "none", borderTop: "1px solid var(--line-soft, #f1f5f9)", textDecoration: "none", color: "var(--ink)", fontSize: 14, fontWeight: 600, background: "none", width: "100%", textAlign: "left", cursor: "pointer", fontFamily: "inherit", minHeight: 0 };
@@ -472,11 +456,6 @@ function FeedEndCard({ canPost, careerMove, onShowRecommended }: {
         <Link href="/people" data-action="feed-end-people" style={row}>
           <span>ユーザーを探してフォローする</span>{arrow}
         </Link>
-        {onShowRecommended && (
-          <button type="button" onClick={onShowRecommended} data-action="feed-end-recommended" className="btn-fixed-size" style={row}>
-            <span>おすすめの投稿を見る</span>{arrow}
-          </button>
-        )}
       </div>
     </section>
   );
@@ -1690,8 +1669,11 @@ function PostCard({
   onDelete,
   onLikeToggle,
   jobGroup,
+  recommended = false,
 }: {
   post: PostItem;
+  /** ★おすすめ枠から出た投稿（フォローしていない人・企業の投稿）。投稿者名の上に「おすすめ」と1行出す（2026-12-01） */
+  recommended?: boolean;
   /** ★同じ会社の「新着の募集」が続いたときのまとまり（先頭がこの post。2026-11-25）。2件以上のときだけまとめて出す */
   jobGroup?: PostItem[];
   myUserId: string | null;
@@ -1886,6 +1868,12 @@ function PostCard({
         (e.currentTarget as HTMLDivElement).style.background = "#fff";
       }}
     >
+      {/* ★おすすめ枠の投稿だけ、投稿者名の上に「おすすめ」（12px・グレー・1行。2026-12-01 / 柴さんの指示） */}
+      {recommended && (
+        <div data-state="post-recommended" style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontSize: 12, fontWeight: 400, color: "var(--ink-mute)", margin: "0 0 8px", lineHeight: 1.4 }}>
+          おすすめ
+        </div>
+      )}
       {/* ヘッダー: アバター + 名前 + 時刻 + 削除 */}
       <div
         style={{
@@ -2506,7 +2494,6 @@ export default function FeedClient({
   careerPrompt = false,
   careerNudge = null,
   initialFollowed = null,
-  followedEmptyExtra,
   renderedAt,
 }: Props) {
   /* ★新着の募集の「30日以内」の基準。サーバーが描いた時刻を使い、ブラウザでも同じ結果にする（無ければ描いた時点の時刻） */
@@ -2514,17 +2501,13 @@ export default function FeedClient({
   /* ★職歴の案内（×で7日間出さない）。出している間は左の列の「職歴を追加する」を隠す（2026-11-04） */
   const [careerVisible, closeCareer] = useCareerPrompt(careerPrompt);
   const [nudgeVisible, closeNudge] = useCareerNudge(careerPrompt ? null : careerNudge);
-  /* ★「フォロー中／おすすめ」のタブ（2026-12-01 / 柴さんの指示。LinkedIn の「ネットワーク／おすすめ」に相当）。
-        2026-10-20 に一度なくした「すべて／フォロー中」を、中身を変えて戻した:
-          フォロー中 … フォローしているユーザーの投稿と、フォローしている企業の新着の募集だけ（lib/feed/postsQuery の loadFollowedFeedPage）。差し込みは出さない
-          おすすめ   … これまでのフィード
-        初めに開くタブは、人か企業を1件以上フォローしていればフォロー中、0件ならおすすめ（lib/feed/mobileFeed の initialFeedTab。2026-12-01）
-     ⚠️ 内部の値は "all"（おすすめ）／"followed"。initialFollowed が無い（未ログイン・/search）ときはタブを出さず、おすすめだけ */
-  const hasTabs = initialFollowed !== null;
-  const [tab, setTab] = useState<"all" | "followed">(
-    hasTabs && initialFeedTab(sidebarFollows.length + sidebarUserFollows.length) === "followed" ? "followed" : "all",
-  );
-  const selectTab = (t: FeedTab) => setTab(t === "followed" ? "followed" : "all");
+  /* ★★タブ（フォロー中／おすすめ）は外し、1本のフィードにした（2026-12-01 / 柴さんの指示。LinkedIn と同じ）。
+        並び: ① フォローしている人・企業の投稿（自分の投稿も含む）を新しい順に全部 → ② そのあとにおすすめ（これまでのおすすめと同じ並び）。同じ投稿は2回出さない。
+        ②の投稿にだけ、投稿者名の上に「おすすめ」を出す。見たかどうかは記録しない（柴さんの判断 A）。
+        フォローしている企業の新着の募集は①に入れる（同 判断）。
+     ⚠️ ①は lib/feed/postsQuery の loadFollowedFeedPage（続きは /api/jobseeker/posts?tab=followed）。①を最後まで読んでから②を読む。
+     ⚠️ initialFollowed が無い（未ログイン・/search）ときは①が無く、②だけ（「おすすめ」の表示も出さない） */
+  const hasFollowSection = initialFollowed !== null;
   // レスポンシブ: ≥768px で右サイドバー表示、≥1024px で左カラムも表示
   const [isDesktop, setIsDesktop] = useState(false);
   const [isWide, setIsWide] = useState(false);
@@ -2548,7 +2531,6 @@ export default function FeedClient({
 
   // フォロー中タブの状態（2026-12-01。1ページ目はサーバーが渡す）
   const [followedPosts, setFollowedPosts] = useState<PostItem[] | null>(initialFollowed?.posts ?? null); // null = 未ロード
-  const followedLoading = false;
   const [followedHasMore, setFollowedHasMore] = useState(!!initialFollowed?.hasMore && !!initialFollowed?.nextCursor);
   const [followedCursor, setFollowedCursor] = useState<string | null>(initialFollowed?.nextCursor ?? null);
   /* ★職歴の案内。PC は右の列の一番上の箱 */
@@ -2566,7 +2548,8 @@ export default function FeedClient({
   /* ★スマホでスクロールしたらヘッダーとタブを隠す（2026-12-01） */
   const tabsRef = useRef<HTMLDivElement>(null);
   const tabsMarkerRef = useRef<HTMLDivElement>(null);
-  useFeedChromeHide(!isDesktop && hasTabs, tabsRef, tabsMarkerRef);
+  /* ⚠️ タブは外したので、隠すのはヘッダーだけ（tabsRef・tabsMarkerRef はどこにも付けていない） */
+  useFeedChromeHide(!isDesktop && hasFollowSection, tabsRef, tabsMarkerRef);
   const searchParams = useSearchParams();
   const composeRequested = searchParams?.get("compose") === "1";
   /* ★閉じるのはこの画面の中だけで済ませ、アドレスだけ書き換える（router.replace だとホームをサーバーから作り直して遅い。2026-12-01）。
@@ -2578,7 +2561,6 @@ export default function FeedClient({
     try { window.history.replaceState(null, "", "/home"); } catch { /* 書き換えられなくても画面は閉じる */ }
   }, []);
 
-  const activePosts = tab === "all" ? posts : (followedPosts ?? []);
   /* ★企業の新規掲載・募集の開始・記事の公開は、見出し付きの枠にまとめる（企業は 2026-10-19、募集と記事は 2026-10-20 / 柴さんの指示）。
         それまでは同じ形のカードが1件ずつ縦に続いていた。投稿の流れに残すのは人の投稿だけ。
      ★並びは「フォローしている人・企業の投稿」が先、そのあとは新しい順（2026-10-20）。⚠️ sort は安定なので、同じ組の中は新しい順のまま */
@@ -2595,14 +2577,20 @@ export default function FeedClient({
      ⚠️ フォロー中タブは並べ替えない（新しい順のまま） */
   /* ★新着の募集は公開から30日以内だけ（2026-12-01 / 柴さんの指示）。どちらのタブでも同じ */
   const keepPost = (p: PostItem) => p.post_type !== "company_joined" && (p.post_type !== "job_posted" || isRecentJobPost(p.created_at, nowMs));
-  const streamPosts = tab === "followed"
-    ? activePosts.filter(keepPost)
-    : activePosts
-      .filter((p) => keepPost(p) && (announcementsInStream || !BLOCK_TYPES.has(p.post_type)))
-      .sort((a, b) => Number(isFollowedPost(b)) - Number(isFollowedPost(a)));
+  /* ① フォローしている人・企業の投稿（＋自分の投稿）→ ② おすすめ。並べ方は lib/feed/mobileFeed の mergeFollowFirst（テストあり） */
+  const recommendedPool = posts.filter((p) => keepPost(p) && (announcementsInStream || !BLOCK_TYPES.has(p.post_type)));
+  const merged = hasFollowSection
+    ? mergeFollowFirst(
+        [...(followedPosts ?? []), ...posts.filter((x) => !!myUserId && x.user?.id === myUserId && !x.user.is_system)].filter(keepPost),
+        recommendedPool,
+        { firstComplete: !followedHasMore, isFollowed: isFollowedPost },
+      )
+    : { posts: recommendedPool, recommendedIds: new Set<string>() };
+  const streamPosts = merged.posts;
+  const recommendedIds = merged.recommendedIds;
 
   const { newJobs, newArticles } = buildHomeRailItems(posts, blockPosts, nowMs);
-  const showInserts = tab === "all";
+  const showInserts = true;
   /* ★投稿のあいだに差し込むもの（何件目の投稿の後ろか）。投稿が足りなければ最後にまとめて出す。
         ★2026-10-20: **スマホ（768px 未満）だけ**、投稿の5件おき（5・10・15・20・25件目の後ろ）に挟む（柴さんの指示）。
         PC は右の列に置く（下の railNode）。⚠️ isDesktop の境界は右の列と同じ 768。別々に書かないこと */
@@ -2688,8 +2676,9 @@ export default function FeedClient({
   );
 
   const handleLoadMore = useCallback(async () => {
-    if (tab === "followed") {
-      if (loadingMore || !followedHasMore || !followedCursor) return;
+    /* ★①（フォロー）を最後まで読んでから、②（おすすめ）を読む */
+    if (hasFollowSection && followedHasMore) {
+      if (loadingMore || !followedCursor) return;
       setLoadingMore(true);
       try {
         const res = await fetch(`/api/jobseeker/posts?tab=followed&limit=20&cursor=${encodeURIComponent(followedCursor)}`);
@@ -2718,10 +2707,10 @@ export default function FeedClient({
       setLoadingMore(false);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, loadingMore, hasMore, followedHasMore, followedCursor, cursor]);
+  }, [hasFollowSection, loadingMore, hasMore, followedHasMore, followedCursor, cursor]);
 
   /* ⚠️ 見せた件数が0でも、読んだ行が上限まであれば続きはある（hasMore はサーバーが読んだ行から決める。2026-10-28） */
-  const showLoadMore = tab === "all" ? hasMore : followedHasMore;
+  const showLoadMore = (hasFollowSection && followedHasMore) || hasMore;
 
   // 無限スクロール: センチネル要素が画面内に入ったら自動ロード
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -2781,31 +2770,9 @@ export default function FeedClient({
             myAvatarColor={myAvatarColor}
             myAvatarUrl={myAvatarUrl}
             initialExpanded
-            onPostCreated={(p) => { handlePostCreated(p); setTab("all"); closeCompose(); }}
+            onPostCreated={(p) => { handlePostCreated(p); closeCompose(); }}
           />
         </ComposeSheet>
-      )}
-
-      {/* ★フォロー中／おすすめ（2026-12-01） */}
-      {hasTabs && (
-        <>
-        {/* ⚠️ タブが上に貼り付いたかを見る目印（高さ0）。消さないこと（useFeedChromeHide） */}
-        <div ref={tabsMarkerRef} aria-hidden style={{ height: 0 }} />
-        <div ref={tabsRef} role="tablist" aria-label="フィードの表示" className="feed-tabs" data-state="feed-tabs">
-          {([["followed", "フォロー中"], ["recommended", "おすすめ"]] as const).map(([key, label]) => {
-            const active = (key === "followed") === (tab === "followed");
-            return (
-              <button key={key} type="button" role="tab" aria-selected={active} data-state={active ? "active" : "idle"}
-                data-action={`feed-tab-${key}`}
-                /* ★指やマウスで押したときはフォーカスを外す（端末によってはタップでも :focus-visible が付き、四角い枠が残るため。2026-12-01）。
-                     ⚠️ キーボード（Enter・Space）で押したときは e.detail が 0 なので外さない */
-                onClick={(e) => { selectTab(key); if (e.detail > 0) e.currentTarget.blur(); }} className="feed-tab btn-fixed-size">
-                {label}
-              </button>
-            );
-          })}
-        </div>
-        </>
       )}
 
       {/* 未ログイン時の誘導 */}
@@ -2840,41 +2807,7 @@ export default function FeedClient({
       )}
 
       {/* 投稿リスト */}
-      {tab === "followed" && followedLoading ? (
-        <div style={{ textAlign: "center", padding: "48px 0", color: "var(--ink-mute)", fontFamily: "var(--font-inter), var(--font-noto)", fontSize: 14 }}>
-          読み込み中…
-        </div>
-      ) : tab === "followed" && followedPosts !== null && followedPosts.length === 0 ? (
-        /*
-          フォロー中タブの空状態。
-          ⚠️ 当面ほぼ必ずここに来る。user_post が0件（2026-08-05 実測。過去の2件は
-             migration 20260803124115 でテスト投稿として削除済み）で、
-             システム投稿は ref_company_id が埋まっているものしか拾えないため。
-             「投稿がありません」だけだと壊れているように見えるので、
-             次にやることを示す。フォロー数を煽る文言は入れないこと。
-        */
-        <div style={{ textAlign: "center", padding: "48px 20px", fontFamily: "var(--font-inter), var(--font-noto)" }}>
-          <p data-state="followed-empty" style={{ fontSize: 15, fontWeight: 700, margin: 0, color: "var(--ink)" }}>
-            フォローすると、ここに近況が届きます
-          </p>
-          {/* ★「おすすめのユーザーを見る」「おすすめを見る」の2つのボタンは外した（2026-12-01 / 柴さんの指示）。
-                 見出しと、下のおすすめのユーザー（followedEmptyExtra）だけにする。おすすめのタブは上のタブから選べる
-              ★見出しの下の説明文（フォローした人の投稿と〜だけが並びます）も外した（同日 / 柴さんの指示）。
-                 見出しとおすすめのユーザーの間は 24px（下の marginTop） */}
-          {followedEmptyExtra && <div style={{ marginTop: 24, textAlign: "left" }}>{followedEmptyExtra}</div>}
-          {/* ★未ログインには登録パネルも出す（2026-09-17）。
-                 この空状態は**投稿リストごと入れ替わる**ので、
-                 リストの途中に差し込んだパネルが**ここだけ出なかった**。
-              ⚠️★**`!isDesktop` のときだけ**。768px 以上は右レールに同じものが出ている。
-              ⚠️ 未ログインの人は**そもそもフォローできない**ので、
-                 上の「フォローすると〜」だけだと、どうすればよいかが結局示されていない。
-              ⚠️ 親が `textAlign: center` なので `left` に戻す。戻さないと
-                 パネルの見出しと本文だけ中央寄せになり、他の2箱所と見た目が割れる。 */}
-          {!isDesktop && myUserId === null && (
-            <GuestSignupPanel style={{ marginTop: 28, marginBottom: 0, textAlign: "left" }} />
-          )}
-        </div>
-      ) : activePosts.length === 0 ? (
+      {streamPosts.length === 0 && !showLoadMore ? (
         <div style={{ textAlign: "center", padding: "64px 0", color: "var(--ink-mute)", fontFamily: "var(--font-inter), var(--font-noto)" }}>
           <div style={{ fontSize: 40, marginBottom: 12 }}>📝</div>
           <p style={{ fontSize: 15, margin: 0 }}>まだ投稿がありません</p>
@@ -2916,6 +2849,7 @@ export default function FeedClient({
                 myAvatarUrl={myAvatarUrl}
                 onDelete={handleDelete}
                 onLikeToggle={handleLikeToggle}
+                recommended={recommendedIds.has(post.id)}
               />
               {/* ★登録パネルを投稿の途中に差し込む（2026-09-17）。
                      **出すのは `!isDesktop` のときだけ** —— 768px 以上では
@@ -2958,7 +2892,6 @@ export default function FeedClient({
         <FeedEndCard
           canPost={canPost}
           careerMove={careerMoveBlocks[0] ?? null}
-          onShowRecommended={tab === "followed" ? () => { selectTab("recommended"); window.scrollTo({ top: 0, behavior: "auto" }); } : null}
         />
       )}
       {!showLoadMore && (streamPosts.length > 0) && !myUserId && (

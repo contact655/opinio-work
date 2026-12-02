@@ -175,7 +175,6 @@ export default async function HomePage() {
   ];
 
   const initialFollowed = followedPage.ok ? { posts: followedPage.posts, nextCursor: followedPage.nextCursor, hasMore: followedPage.hasMore } : null;
-  const followedEmptyExtra = hasSuggestions ? <SuggestedUsers users={suggestions.users} companyGroups={suggestions.companyGroups} layout="scroll" /> : null;
 
-  return <FeedClient {...feed} initialFollowed={initialFollowed} followedEmptyExtra={followedEmptyExtra} top={top} railTop={railTop} railAfterUsers={railAfterUsers} railSuggestions={railSuggestions} mobileInserts={mobileInserts} careerPrompt={noExperience} careerNudge={careerNudge} />;
+  return <FeedClient {...feed} initialFollowed={initialFollowed} top={top} railTop={railTop} railAfterUsers={railAfterUsers} railSuggestions={railSuggestions} mobileInserts={mobileInserts} careerPrompt={noExperience} careerNudge={careerNudge} />;
 }

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isRecentJobPost, authorByline, reactionSummary, initialFeedTab, RECENT_JOB_POST_DAYS } from "./mobileFeed.ts";
+import { isRecentJobPost, authorByline, reactionSummary, mergeFollowFirst, RECENT_JOB_POST_DAYS } from "./mobileFeed.ts";
 
 const NOW = Date.parse("2026-12-01T00:00:00Z");
 
@@ -32,12 +32,27 @@ test("反応のまとめ", () => {
   assert.ok(!/さん/.test(JSON.stringify(reactionSummary({ likeCount: 5, commentCount: 1 }))));
 });
 
-test("初めに開くタブ", () => {
-  assert.equal(initialFeedTab(1), "followed");
-  assert.equal(initialFeedTab(12), "followed");
-  assert.equal(initialFeedTab(undefined), "recommended");
-  assert.equal(initialFeedTab(0), "recommended");
-  assert.equal(initialFeedTab(null), "recommended");
+test("1本のフィード: フォローの投稿が新しい順で先、おすすめはそのあと・重ねない", () => {
+  const p = (id, t, by = "x") => ({ id, created_at: `2026-11-${t}T00:00:00Z`, by });
+  const first = [p("f1", "10", "fol"), p("own", "20", "me"), p("f2", "15", "fol")];
+  const rec = [p("r1", "25"), p("f2", "15", "fol"), p("own", "20", "me"), p("r2", "05"), p("fol-old", "01", "fol")];
+  const r = mergeFollowFirst(first, rec, { firstComplete: true, isFollowed: (x) => x.by === "fol" });
+  assert.deepEqual(r.posts.map((x) => x.id), ["own", "f2", "f1", "r1", "r2"]);
+  assert.deepEqual([...r.recommendedIds], ["r1", "r2"]);
+});
+
+test("1本のフィード: フォローの続きがあるあいだは、おすすめを出さない", () => {
+  const p = (id, t) => ({ id, created_at: `2026-11-${t}T00:00:00Z` });
+  const r = mergeFollowFirst([p("f1", "10")], [p("r1", "25")], { firstComplete: false, isFollowed: () => false });
+  assert.deepEqual(r.posts.map((x) => x.id), ["f1"]);
+  assert.equal(r.recommendedIds.size, 0);
+});
+
+test("1本のフィード: フォローが0件ならおすすめだけ（「おすすめ」の印が付く）", () => {
+  const p = (id, t) => ({ id, created_at: `2026-11-${t}T00:00:00Z` });
+  const r = mergeFollowFirst([], [p("r1", "25"), p("r2", "20")], { firstComplete: true, isFollowed: () => false });
+  assert.deepEqual(r.posts.map((x) => x.id), ["r1", "r2"]);
+  assert.deepEqual([...r.recommendedIds], ["r1", "r2"]);
 });
 
 test("書き出しの例は2〜3個で、空でない", async () => {
