@@ -13,8 +13,8 @@
  */
 
 import type React from "react";
-import { createContext, useContext, useState } from "react";
-import { Lock, Users } from "lucide-react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Lock, Users } from "lucide-react";
 import { DMButton } from "@/components/profile/DMButton";
 import { useCompanyEmployees } from "@/lib/companies/useCompanyEmployees";
 import { SecTitle } from "./SecTitle";
@@ -116,17 +116,72 @@ function EmployeeCard({ employee }: { employee: CompanyEmployee; showEndedAt?: b
 }
 
 /**
- * ★カードの並べ方（2026-11-26）。`limit` があれば先頭からその人数だけ出し、残りは `moreHref` への「すべて見る」。
+ * ★カードの並べ方（2026-12-02 / 柴さんの指示）。
+ *   ・企業ページ（`limit` あり）… **1行の横スクロール**。先頭から `limit` 人まで並べ、残りは行の最後の「すべて見る」カードと、
+ *     行の下のリンクから一覧ページ（`moreHref`）へ。768px 以上は左右の矢印ボタンでも送れる。
+ *   ・一覧ページ（`limit` なし）… 全員をグリッドで。
+ *   ⚠️ 2026-11-26 の「6名までのグリッド（狭い幅で3×2）」をやめた。2行に折り返さないこと。
  *   ⚠️ 人数は絞り込み後の人数（職種で絞っているときはその職種の人数）。
  */
 function EmployeeGrid({ count, limit, moreHref, moreLabel, children }: {
   count: number; limit?: number; moreHref?: string; moreLabel: string; children: React.ReactNode[];
 }) {
-  const shown = limit ? children.slice(0, limit) : children;
+  if (!limit) return <div className="emp-grid">{children}</div>;
+  return <EmployeeRow count={count} limit={limit} moreHref={moreHref} moreLabel={moreLabel}>{children}</EmployeeRow>;
+}
+
+function EmployeeRow({ count, limit, moreHref, moreLabel, children }: {
+  count: number; limit: number; moreHref?: string; moreLabel: string; children: React.ReactNode[];
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [edge, setEdge] = useState({ start: true, end: true });
+  const shown = children.slice(0, limit);
+  const hasMore = !!moreHref && count > shown.length;
+
+  const update = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    setEdge({ start: el.scrollLeft <= 2, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 2 });
+  }, []);
+  useEffect(() => {
+    update();
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [update, count]);
+
+  const page = (dir: 1 | -1) => {
+    const el = ref.current;
+    if (el) el.scrollBy({ left: dir * Math.max(el.clientWidth - 80, 140), behavior: "smooth" });
+  };
+
   return (
     <>
-      <div className="emp-grid">{shown}</div>
-      {limit && moreHref && count > limit && (
+      <div className="emp-row-wrap">
+        <div ref={ref} className="emp-row" data-state="employees-row" onScroll={update}>
+          {shown}
+          {hasMore && (
+            <a href={moreHref} className="emp-row-more" data-state="employees-row-more">
+              <span className="emp-row-more-icon" aria-hidden="true"><ChevronRight size={22} /></span>
+              すべて見る
+              <span className="emp-row-more-count">{count}名</span>
+            </a>
+          )}
+        </div>
+        {!edge.start && (
+          <button type="button" className="emp-row-btn emp-row-btn--prev" aria-label="前へ" onClick={() => page(-1)}>
+            <ChevronLeft size={18} />
+          </button>
+        )}
+        {!edge.end && (
+          <button type="button" className="emp-row-btn emp-row-btn--next" aria-label="次へ" onClick={() => page(1)}>
+            <ChevronRight size={18} />
+          </button>
+        )}
+      </div>
+      {hasMore && (
         <a href={moreHref} className="emp-more" data-state="employees-more">{moreLabel}（{count}名）→</a>
       )}
     </>
@@ -148,12 +203,34 @@ const EMPLOYEE_GRID_CSS = `
   @media (max-width: 767px) {
     .person-card-grid { grid-template-columns: minmax(0, 1fr); }
   }
-  /* ★企業ページの現役社員・OB/OG（2026-11-26 / 柴さんの指示）。1280px 以上は1行に6名、それ未満は3列（6名なら3×2）。
-     ⚠️ 横スクロール（PeopleCardRow）はやめた。企業ページでは最大6名だけ出し、残りは一覧ページ（/companies/[id]/people）へ。 */
+  /* ★一覧ページ（/companies/[id]/people）の全員。1280px 以上は1行に6名、それ未満は3列 */
   .emp-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
   .emp-grid .jpc-card { padding: 14px 8px 12px; }
   @media (max-width: 1279px) {
     .emp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  /* ★企業ページは1行の横スクロール（2026-12-02 / 柴さんの指示）。端のカードを少し見せて続きがあると分かるようにする。
+     ⚠️ 折り返さない（flex-wrap を足さない）。scroll-padding は左右の余白と同じ（無いと左端のカードが切れる） */
+  .emp-row-wrap { position: relative; }
+  .emp-row { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+    padding: 2px 24px 4px; margin: 0 -24px; scroll-padding-inline: 24px; }
+  .emp-row::-webkit-scrollbar { display: none; }
+  .emp-row .jpc-card { flex: 0 0 132px; padding: 14px 8px 12px; }
+  .emp-row-more { flex: 0 0 112px; scroll-snap-align: start; border: 1px dashed var(--line); border-radius: 12px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    font-size: 13px; font-weight: 700; color: var(--royal); text-decoration: none; background: #fff; }
+  .emp-row-more-icon { width: 44px; height: 44px; border-radius: 50%; background: var(--royal-50); display: flex; align-items: center; justify-content: center; }
+  .emp-row-more-count { font-size: 12px; font-weight: 500; color: var(--ink-mute); }
+  .emp-row-btn { display: none; position: absolute; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border-radius: 50%;
+    border: 1px solid var(--line); background: #fff; color: var(--ink); box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    align-items: center; justify-content: center; cursor: pointer; z-index: 1; }
+  .emp-row-btn--prev { left: -14px; }
+  .emp-row-btn--next { right: -14px; }
+  @media (min-width: 768px) {
+    .emp-row-btn { display: flex; }
+  }
+  @media (max-width: 767px) {
+    .emp-row { padding: 2px 14px 4px; margin: 0 -14px; scroll-padding-inline: 14px; }
   }
   .emp-more { display: inline-block; margin-top: 14px; font-size: 14px; font-weight: 700; color: var(--royal); text-decoration: none; }
   /* ⚠️ .employee-grid / .alumni-grid は 2026-10-03 に廃止した（区切り線のリストへ）。
@@ -212,7 +289,7 @@ export function CurrentEmployeesSection({
   employees: CompanyEmployee[];
   hiddenCount?: number;
   totalCount?: number;
-  /** ★企業ページでは6。一覧ページでは渡さない（全員） */
+  /** ★企業ページでは12（1行の横スクロール）。一覧ページでは渡さない（全員） */
   limit?: number;
   moreHref?: string;
 }) {
@@ -551,7 +628,7 @@ export function ListingStatusPanel({
 
 export function AlumniSection({ alumni, hiddenCount = 0, totalCount, limit, moreHref }: {
   alumni: CompanyEmployee[]; hiddenCount?: number; totalCount?: number;
-  /** ★企業ページでは6。一覧ページでは渡さない（全員） */
+  /** ★企業ページでは12（1行の横スクロール）。一覧ページでは渡さない（全員） */
   limit?: number; moreHref?: string;
 }) {
   /* ★職種で絞る（2026-10-21。現役社員と同じ。3名以上・職種が2種類以上のときだけ） */
@@ -669,7 +746,7 @@ export function CompanyEmployeeSections({
   listHref,
 }: {
   companyId: string;
-  /** ★企業ページでは6（2026-11-26）。一覧ページ（/companies/[id]/people）では渡さない */
+  /** ★企業ページでは12（横スクロールの1行に並べる人数。2026-12-02）。一覧ページ（/companies/[id]/people）では渡さない */
   limit?: number;
   /** 「すべて見る」の行き先（一覧ページ） */
   listHref?: string;
