@@ -566,6 +566,8 @@ export default function MypageClient({
                   likedPostIds={likedPostIds}
                   viewerIsOwner
                   displayName={userName}
+                  /* ★コメント欄（2026-12-03。ホームと同じ部品） */
+                  viewer={owUser ? { myUserId: owUser.id, myName: owUser.name ?? null, myAvatarColor: owUser.avatar_color ?? null, myAvatarUrl: owUser.avatar_url ?? null } : null}
                   /* ⚠️ 投稿できない人にはフォームを渡さない。
                         セクション自体は出す——0件でも「まだ投稿していません」と
                         書くのが `/u/[id]` の作り（消すと置き場所が無いのか

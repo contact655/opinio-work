@@ -20,7 +20,7 @@ import { PLATFORM_META, ARTICLE_TYPE_LABEL } from "@/lib/profile/platformMeta";
 import { languageProficiencyLabel } from "@/lib/constants/languageProficiency";
 import { SKILL_CATEGORIES } from "@/lib/constants/skills";
 import type { AutoSkill } from "@/lib/profile/autoSkills";
-import { PostCard } from "@/components/profile/PostCard";
+import { PostCard, type PostViewer } from "@/components/profile/PostCard";
 import { CollapsibleList } from "@/app/(jobseeker)/companies/[id]/CollapsibleList";
 /* ⚠️ `SocialIcon.tsx` は `"use client"` を**持たない**素のモジュール。
       サーバーコンポーネントからも `SOCIAL_META[x].label` と読めるので、
@@ -1226,6 +1226,8 @@ const ACTIVITY_PREVIEW_LIMIT = 3;
 type ActivityPost = {
   id: string; content: string; image_url: string | null; created_at: string;
   likes: { count: number }[];
+  /** ★コメントの件数（2026-12-03）。無ければ 0 */
+  comments?: { count: number }[];
   /** ★メンション（2026-12-03）。無ければ本文はただの文字 */
   mentions?: { userId: string; start: number; length: number }[];
 };
@@ -1251,7 +1253,7 @@ type ActivityPost = {
  * ⚠️ 取得は `.limit(6)` なので「すべて」も最大6件。展開しても長くなりすぎない。
  */
 export function ActivitySection({
-  posts, likedPostIds, viewerIsOwner, displayName, composer,
+  posts, likedPostIds, viewerIsOwner, displayName, composer, viewer = null,
 }: {
   posts: ActivityPost[];
   /* ⚠️ **配列で受ける。`Set` にしないこと**（2026-08-25）。この部品は
@@ -1265,6 +1267,8 @@ export function ActivitySection({
       ⚠️ `/u/[id]` には渡さない。公開プロフィールに投稿導線は置かない
          （2026-08-16/17 の判断）。**ここで `viewerIsOwner` から生やさないこと。** */
   composer?: React.ReactNode;
+  /** ★見ている人（コメント欄に使う。2026-12-03）。未ログインなら null（コメント欄を出さない） */
+  viewer?: PostViewer | null;
 }) {
   return (
     <section id="activity" className="pf-card">
@@ -1311,7 +1315,9 @@ export function ActivitySection({
                 isLiked: likedPostIds.includes(post.id),
                 isOwner: viewerIsOwner,
                 mentions: post.mentions,
+                commentCount: post.comments?.[0]?.count ?? 0,
               }}
+              viewer={viewer}
             />
           ))}
           limit={ACTIVITY_PREVIEW_LIMIT}

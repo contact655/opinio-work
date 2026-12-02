@@ -114,6 +114,7 @@ export default async function MypagePage({
   let recentPosts: {
     id: string; content: string; image_url: string | null; created_at: string;
     likes: { count: number }[];
+    comments?: { count: number }[];
     /** ★メンション（2026-12-03） */
     mentions?: { userId: string; start: number; length: number }[];
   }[] = [];
@@ -217,7 +218,7 @@ export default async function MypagePage({
             ⚠️ `.limit(6)` は `/u/[id]` と同じ。片方だけ変えると件数がズレる。 */
       supabase
         .from("ow_posts_visible")
-        .select("id, content, image_url, created_at, likes:ow_post_likes(count)")
+        .select("id, content, image_url, created_at, likes:ow_post_likes(count), comments:ow_post_comments(count)")
         .eq("user_id", owUser.id)
         .order("created_at", { ascending: false }).order("id", { ascending: false })
         .limit(6),
