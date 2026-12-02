@@ -68,7 +68,8 @@ export function SuggestedUsers({ users, companyGroups = [], layout }: { users: U
   const css = (
     <style>{`
       .sgu-x { width: 18px; height: 22px; min-height: 0; padding: 0; border: none; background: none; color: var(--ink-mute); font-size: 16px; line-height: 1; cursor: pointer; border-radius: 6px; flex-shrink: 0; font-family: inherit; }
-      .sgu-x-rail { width: 28px; height: 28px; font-size: 17px; }
+      .sgu-x-rail { width: 28px; height: 28px; font-size: 17px; margin-left: 4px; color: var(--ink-mute); opacity: 0.6; }
+      .sgu-x-rail:hover { opacity: 1; }
       .sgu-x:hover { background: var(--bg-tint); color: var(--ink); }
       .sgu-wrap { margin: 4px 0 20px; }
       .sgu-group + .sgu-group { margin-top: 20px; }
@@ -139,8 +140,11 @@ export function SuggestedUsers({ users, companyGroups = [], layout }: { users: U
                 <RailRow href={`/u/${u.userId}`} title={u.reason ? `${u.name}：${u.reason}` : u.name}
                   thumb={<Avatar u={u} size={RAIL_THUMB} />}
                   name={u.name} sub={(sec.key === "general" ? u.reason : u.headline) ?? undefined}
+                  /* ★職種が1行に収まらず切れていたので2行まで見せる（2026-12-03 / 柴さんの指示） */
+                  subLines={2}
                   action={<>
-                    <FollowUserButton targetUserId={u.userId} initialFollowed={false} isAuthenticated rail />
+                    {/* ★「フォロー」の短い形（2026-12-03 / 柴さんの指示）。「＋ フォローする」だと幅を取り、肩書きが途中で切れていた */}
+                    <FollowUserButton targetUserId={u.userId} initialFollowed={false} isAuthenticated rail narrow />
                     <DismissButton name={u.name} onClick={() => dismiss(u.userId)} rail />
                   </>} />
                 {errorOf(u.userId)}

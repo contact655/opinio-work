@@ -26,7 +26,8 @@ const USERS: UserSuggestionView[] = [
 const g = (i: number, name: string, headline: string | null): UserSuggestionView => ({ ...u(i, name, headline, { reason: "" }), reason: null });
 const GROUPS: SavedCompanyGroupView[] = [
   { companyId: "c1", companyName: "Salesforce", moreHref: "/companies/salesforce/people", users: [
-    g(11, "伊藤 健", "アカウントエグゼクティブ・Salesforce"), g(12, "中村 さくら", "カスタマーサクセス・Salesforce"), g(13, "小林 大輔", "ソリューションエンジニア・Salesforce"),
+    /* ★見出しと同じ会社名は肩書きから外す（2026-12-03。suggestServer の omitCompany） */
+    g(11, "伊藤 健", "アカウントエグゼクティブ"), g(12, "中村 さくら", "カスタマーサクセス"), g(13, "小林 大輔", "ソリューションエンジニア・インサイドセールス"),
   ] },
   { companyId: "c2", companyName: "とても長い会社名のエンタープライズソリューションズジャパン", moreHref: null, users: [g(14, "加藤 翔", "営業")] },
 ];
