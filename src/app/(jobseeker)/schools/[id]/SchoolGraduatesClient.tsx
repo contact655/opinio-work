@@ -7,6 +7,7 @@ import { LinkPreviewCard } from "@/components/feed/LinkPreviewCard";
 import { PeopleCardRow, JOB_PEOPLE_CSS } from "@/components/jobs/JobPeopleCards";
 import { AVATAR_COLOR } from "@/lib/avatarColor";
 import { FollowUserButton } from "../../u/[id]/FollowUserButton";
+import { DMButton } from "@/components/profile/DMButton";
 
 // ─── 型定義 ───────────────────────────────────────────────────────────────────
 
@@ -198,7 +199,7 @@ function PostsEmptyState() {
 /**
  * ★会社ページの現役社員・OB/OG と同じカード（JOB_PEOPLE_CSS の .jpc-*）。3人以上は横スクロール（PeopleCardRow）。
  *   2行目は、卒業生ならいまの会社と職種、在学中なら学部。
- * ⚠️ 「メッセージ」ボタンは付けない（JobPeopleCards の注記と同じ理由）
+ * ★フォロー（文字）とメッセージ（アイコン）を横に並べる（2026-12-03 / 柴さんの指示。企業ページの社員カードと同じ形）
  */
 type FollowState = { viewerId: string | null; following: Set<string>; followers: Set<string> };
 
@@ -217,8 +218,9 @@ function SchoolPersonCard({ g, f }: { g: Graduate; f: FollowState }) {
         <span className="jpc-role">{second}</span>
       </a>
       {f.viewerId && f.viewerId !== g.userId && (
-        <div className="jpc-act" style={{ justifyContent: "center" }}>
-          <FollowUserButton targetUserId={g.userId} initialFollowed={f.following.has(g.userId)} followsMe={f.followers.has(g.userId)} isAuthenticated compact />
+        <div className="jpc-act" data-state="school-person-card-actions" style={{ gap: 6, alignItems: "flex-start" }}>
+          <FollowUserButton targetUserId={g.userId} initialFollowed={f.following.has(g.userId)} followsMe={f.followers.has(g.userId)} isAuthenticated card narrow cardHeight={34} />
+          <DMButton targetUserId={g.userId} targetName={g.name} variant="icon" />
         </div>
       )}
     </div>
