@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { followCardView, FOLLOW_SAVE_ERROR } from "@/lib/people/followButton";
+import { followCardView, FOLLOW_SAVE_ERROR, FOLLOW_SHORT_LABEL } from "@/lib/people/followButton";
 
 /**
  * ユーザーのフォローボタン。
@@ -28,7 +28,13 @@ export function FollowUserButton({
   card = false,
   cardHeight,
   rail = false,
+  narrow = false,
 }: {
+  /**
+   * ★card のときだけ効く。幅の狭いカード（企業ページの社員カード。横にメッセージのアイコンが並ぶ。2026-12-02）用。
+   *   アイコンを出さず、フォロー前の文言を「フォロー」に縮める（「フォロー中」は同じ）。高さは cardHeight（既定 34px）
+   */
+  narrow?: boolean;
   /**
    * ★ホームの右の列の行の操作（2026-11-04 / 柴さんの指示。フォロー中のユーザーは行の右端、おすすめのユーザーは3行目）。見た目は card と同じ（枠線「フォローする」／グレー「フォロー中」・アイコン付き）で、
    *   高さ 28px・幅は「フォローする」が収まる固定幅（押して文言が変わっても行がずれない）。
@@ -112,23 +118,24 @@ export function FollowUserButton({
 
   if (card || rail) {
     const v = followCardView(followed, followsMe);
+    const label = narrow && !followed ? FOLLOW_SHORT_LABEL : v.label;
     return (
       <span style={{ display: "flex", flexDirection: "column", alignItems: "stretch", width: rail ? FOLLOW_BTN_WIDTH_RAIL : "100%", minWidth: 0, flexShrink: rail ? 0 : undefined }}>
         <button type="button" onClick={toggle} disabled={loading} aria-pressed={followed} title={v.title} aria-label={v.title}
           data-state={followed ? "card-following" : "card-not-following"}
           style={{
             display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 4,
-            width: "100%", minWidth: 0, boxSizing: "border-box", height: rail ? 28 : (cardHeight ?? 34), ...(rail || cardHeight ? { minHeight: 0 } : {}), padding: rail ? "0 4px" : "0 8px", borderRadius: 100,
+            width: "100%", minWidth: 0, boxSizing: "border-box", height: rail ? 28 : (cardHeight ?? 34), ...(rail || cardHeight ? { minHeight: 0 } : {}), padding: rail || narrow ? "0 4px" : "0 8px", borderRadius: 100,
             fontSize: 12, fontWeight: 700, whiteSpace: "nowrap", fontFamily: "inherit",
             border: `1.5px solid ${v.tone === "outline" ? "var(--royal)" : "var(--line)"}`,
             background: v.tone === "outline" ? "#fff" : "var(--line-soft)",
             color: v.tone === "outline" ? "var(--royal)" : "var(--ink-soft)",
             cursor: loading ? "default" : "pointer", opacity: loading ? 0.7 : 1, transition: "all 0.15s",
           }}>
-          <svg width={rail ? 11 : 12} height={rail ? 11 : 12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flexShrink: 0 }}>
+          {!narrow && <svg width={rail ? 11 : 12} height={rail ? 11 : 12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flexShrink: 0 }}>
             {followed ? <polyline points="20 6 9 17 4 12" /> : <><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></>}
-          </svg>
-          {v.label}
+          </svg>}
+          {label}
         </button>
         {saveError && (
           <span role="alert" data-state="follow-save-error" style={{ marginTop: 4, fontSize: 11.5, lineHeight: 1.4, color: "var(--error, #b91c1c)", textAlign: "center" }}>

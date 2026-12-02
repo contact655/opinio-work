@@ -55,6 +55,10 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   /* ★閲覧者自身の ow_users.id（2026-10-17）。社員の行の「メッセージ」を自分の行に出さないためだけに使う。
         ⚠️ 返すのは本人の id だけ（このルートは force-dynamic で閲覧者ごとに作る） */
   let viewerUserId: string | null = null;
+  /* ★カードのフォローボタンの初期状態（2026-12-02）。閲覧者が並んでいる人をフォローしているか／されているか。
+        ⚠️ 返すのは閲覧者自身の関係だけで、しかもこの応答に並ぶ人の id に限る */
+  let followingIds: string[] = [];
+  let followerIds: string[] = [];
 
   if (user) {
     relation = { kind: "unrelated" };
@@ -69,6 +73,18 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       console.error("[companies/employees] viewer lookup", viewerErr.message);
     } else if (viewerRow) {
       viewerUserId = viewerRow.id as string;
+      const others = Array.from(new Set([...visibleCurrent, ...visibleAlumni].map((e) => e.userId)))
+        .filter((id) => id !== viewerUserId);
+      if (others.length > 0) {
+        const [fwing, fwers] = await Promise.all([
+          admin.from("ow_user_follows").select("target_user_id").eq("follower_user_id", viewerUserId).in("target_user_id", others),
+          admin.from("ow_user_follows").select("follower_user_id").eq("target_user_id", viewerUserId).in("follower_user_id", others),
+        ]);
+        if (fwing.error) console.error("[companies/employees] following", fwing.error.message);
+        else followingIds = (fwing.data ?? []).map((r) => r.target_user_id as string);
+        if (fwers.error) console.error("[companies/employees] followers", fwers.error.message);
+        else followerIds = (fwers.data ?? []).map((r) => r.follower_user_id as string);
+      }
       const { data: ownExps, error: ownErr } = await admin
         .from("ow_experiences")
         .select("id, visibility_company")
@@ -107,5 +123,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
     totalAlumniCount: employees.alumni.length,
     relation,
     viewerUserId,
+    followingIds,
+    followerIds,
   });
 }

@@ -7,6 +7,8 @@
  */
 export const FOLLOW_LABEL = "フォローする";
 export const FOLLOWING_LABEL = "フォロー中";
+/** ★幅の狭いカード（企業ページの社員カード。2026-12-02）では「する」を外す。アイコンも出さない */
+export const FOLLOW_SHORT_LABEL = "フォロー";
 export const FOLLOW_SAVE_ERROR = "保存できませんでした。もう一度お試しください。";
 
 export type FollowCardView = {
