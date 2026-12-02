@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ElapsedLabel } from "@/components/business/ElapsedLabel";
 import type { HomeActions } from "@/lib/business/homeTypes";
 import { BizSectionTitle } from "@/components/business/BizSectionTitle";
 
@@ -25,7 +26,13 @@ export function HomeActionList({ actions }: { actions: HomeActions }) {
             <li key={`${t.kind}-${i}`} className="biz-home-row" data-action-kind={t.kind}>
               <div style={{ flex: "1 1 240px", minWidth: 0 }}>
                 <div style={{ fontSize: 14, fontWeight: 600, color: "var(--ink)", overflowWrap: "anywhere" }}>{t.title}</div>
-                {t.sub && <div style={{ fontSize: 12.5, color: "var(--ink-mute)", marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={t.sub}>{t.sub}</div>}
+                {(t.sub || t.elapsedDays != null) && (
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, color: "var(--ink-mute)", marginTop: 2, minWidth: 0 }}>
+                    {/* ★面談の申込・応募は受付からの経過日数（2026-11-30） */}
+                    <ElapsedLabel days={t.elapsedDays} />
+                    {t.sub && <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={t.sub}>{t.sub}</span>}
+                  </div>
+                )}
               </div>
               <Link href={t.href} className="btn-fixed-size" style={BTN}>{t.action}</Link>
             </li>

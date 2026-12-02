@@ -19,6 +19,7 @@ import { getRecentlyApproached, listApproachableJobs, unseenRepliedConversationI
 import { unreadMessageCounts } from "@/lib/conversations/unread";
 import { isCandidateNotesEnabled, listCandidateNoteCounts, listCandidateStages } from "@/lib/candidateNotes/server";
 import { getCompanyContacts } from "@/lib/business/candidates/companyContacts";
+import { getCompanyContactStates } from "@/lib/business/candidates/contactFacts";
 import { getCompanyPositionFits } from "@/lib/business/candidates/positionFit";
 import type { PositionFits, PositionOption } from "@/lib/business/candidates/positionFitModel";
 import type { Candidate, CandidateTestMismatch } from "@/lib/business/candidates/model";
@@ -235,10 +236,12 @@ export async function loadCompanyCandidates(params: {
            右欄のタブ「メッセージ（n）」と一覧の「返信あり」が同じ値を見る */
   const starred = new Set<string>();
   const hasConversation = Array.from(recentlyApproached?.values() ?? []).some((a) => !!a.conversationId);
-  const [starsR, unreadCounts, unseenConvs] = await Promise.all([
+  const [starsR, unreadCounts, unseenConvs, contactStates] = await Promise.all([
     inChunks(userIds, (part, from, to) => adminClient.from("ow_candidate_stars").select("candidate_user_id").eq("company_id", companyId).in("candidate_user_id", part).order("candidate_user_id").range(from, to), "candidates stars"),
     approachAllowed && hasConversation ? unreadMessageCounts(params.viewerOwUserId, { companyId }) : Promise.resolve(new Map<string, number>()),
     approachAllowed && hasConversation ? unseenRepliedConversationIds(companyId) : Promise.resolve(new Set<string>()),
+    /* ★連絡状態（全期間。2026-11-30）。⚠️ 取れなければ null（画面は直近の送信から推す） */
+    getCompanyContactStates(companyId, userIds),
   ]);
   if (starsR.error) console.error("[candidates] ow_candidate_stars:", starsR.error);
   for (const r of starsR.data ?? []) starred.add(r.candidate_user_id as string);
@@ -313,6 +316,7 @@ export async function loadCompanyCandidates(params: {
             };
           })()
         : undefined,
+      contactState: contactStates ? contactStates.get(u.id as string) : undefined,
       stage: stages ? (stages.get(u.id as string) ?? null) : undefined,
       noteCount: noteCounts ? (noteCounts.get(u.id as string) ?? 0) : undefined,
       /* ★自社との接点（2026-10-28）。⚠️ 取れなければ undefined（画面は「—」） */

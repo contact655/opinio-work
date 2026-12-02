@@ -2,6 +2,7 @@ import { can, canOpenBizPath } from "@/lib/auth/roles";
 import Link from "next/link";
 import { BusinessLayout } from "@/components/business/BusinessLayout";
 import { HomeActionList } from "@/components/business/home/HomeActionList";
+import { HomeTodayCounts, type TodayCount } from "@/components/business/home/HomeTodayCounts";
 import { HomeChecklist } from "@/components/business/home/HomeChecklist";
 import { HomeSideColumn } from "@/components/business/home/HomeSideColumn";
 import { getTenantContext, getJobStatusCounts } from "@/lib/business/dashboard";
@@ -173,8 +174,22 @@ export default async function BizDashboardPage({
     }
   }
 
+  /* ★一番上の件数（2026-11-30）。⚠️ 役割で開けない画面の件数は出さない */
+  const todayCounts: TodayCount[] = [];
+  if (canOpenBizPath(ctx.currentPermission, "/biz/meetings")) {
+    todayCounts.push({ key: "unhandled", label: "未対応の申込", value: actions.counts?.unhandled ?? null, unit: "件", href: "/biz/meetings?filter=unhandled" });
+  }
+  if (can(ctx.currentPermission, "messages.use")) {
+    todayCounts.push({ key: "replies", label: "返信が来たメッセージ", value: actions.counts?.replies ?? null, unit: "件", href: "/biz/messages?tab=unread" });
+  }
+  if (candidates !== undefined) {
+    todayCounts.push({ key: "newCandidates", label: "新着の候補者", value: candidates ? candidates.recent : null, unit: "名",
+      href: `/biz/candidates?f=${encodeURIComponent(JSON.stringify({ sort: "updated" }))}` });
+  }
+
   const side: HomeSide = {
-    candidates,
+    /* ★右の列の「候補者」は上の件数と重なるので出さない（2026-11-30） */
+    candidates: undefined,
     canCreateJob: can(ctx.currentPermission, "jobs.edit"),
     show: { jobs: can(ctx.currentPermission, "jobs.view"), company: can(ctx.currentPermission, "company.page") },
     quota: !quotaAllowed || !can(ctx.currentPermission, "messages.use") ? undefined : quota ? {
@@ -245,7 +260,7 @@ export default async function BizDashboardPage({
                 background: "#fff", color: "#001233",
                 fontSize: 12, fontWeight: 700, textDecoration: "none",
               }}>
-                企業情報を入力する →
+                企業情報を入力する
               </Link>)}
 {can(ctx.currentPermission, "members.manage") && (
               <Link href="/biz/members" style={{
@@ -277,7 +292,7 @@ export default async function BizDashboardPage({
           </div>
           {!ctx.unsuspendRequestedAt && canOpenBizPath(ctx.currentPermission, "/biz/company") && (
             <Link href="/biz/company" style={{ display: "inline-block", marginTop: 8, fontSize: 12.5, fontWeight: 700, color: "var(--warm-ink)" }}>
-              企業ページの編集画面を開く →
+              企業ページの編集画面を開く
             </Link>
           )}
         </div>
@@ -287,9 +302,10 @@ export default async function BizDashboardPage({
 
       <div className="biz-home-grid">
         <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
+          <HomeTodayCounts counts={todayCounts} />
           <HomeActionList actions={actions} />
-          {/* ★役割で開けない画面へのリンクは出さない（2026-10-12） */}
-          <HomeChecklist items={checklist.filter((it) => canOpenBizPath(ctx.currentPermission, it.href))} />
+          {/* ★役割で開けない画面へのリンクは出さない（2026-10-12）。畳んだ状態は担当者ごとに覚える（2026-11-30） */}
+          <HomeChecklist items={checklist.filter((it) => canOpenBizPath(ctx.currentPermission, it.href))} storageKey={`biz-home-checklist:${ctx.currentOwnId}`} />
         </div>
         <HomeSideColumn side={side} />
       </div>

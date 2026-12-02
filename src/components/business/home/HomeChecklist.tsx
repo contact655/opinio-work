@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { HomeChecklistItem } from "@/lib/business/homeTypes";
-import { BizSectionTitle } from "@/components/business/BizSectionTitle";
+import { CollapsibleSection } from "@/components/business/home/CollapsibleSection";
 
 /**
  * ★ホームの「はじめにやること（済んだ数 / 全体）」（2026-10-12。旧スタートガイド・企業ページの充実度・
@@ -9,16 +9,15 @@ import { BizSectionTitle } from "@/components/business/BizSectionTitle";
  * ★2026-10-30（柴さんの指示）: 済んだ項目は「完了した N つ」にたたむ（押すと開く）。残りの項目を探しやすくするため。
  *   ⚠️ JS を使わない（details）。サーバーで描く部品のまま
  */
-export function HomeChecklist({ items }: { items: HomeChecklistItem[] }) {
+export function HomeChecklist({ items, storageKey }: { items: HomeChecklistItem[]; storageKey: string }) {
   const done = items.filter((i) => i.done).length;
   if (items.length === 0 || done === items.length) return null;
   const todo = items.filter((i) => !i.done);
   const finished = items.filter((i) => i.done);
   return (
-    <section data-state="home-checklist" style={{ background: "#fff", border: "1px solid var(--line)", borderRadius: 14, minWidth: 0, overflow: "hidden" }}>
-      <BizSectionTitle style={{ padding: "16px 20px 10px" }}>
-        初期設定（<span data-state="checklist-done">{done}</span> / {items.length} 完了）
-      </BizSectionTitle>
+    /* ★2026-11-30: 件数の帯の下に小さく置き、畳めるようにした（畳んだ状態は担当者ごとに覚える） */
+    <CollapsibleSection storageKey={storageKey} state="home-checklist"
+      title={<>初期設定（<span data-state="checklist-done">{done}</span> / {items.length} 完了）</>}>
       <ul style={{ listStyle: "none", margin: 0, padding: finished.length > 0 ? 0 : "0 0 6px" }}>
         {todo.map((it) => (
           <li key={it.key} data-check={it.key} data-done={it.done ? "1" : "0"}>
@@ -60,6 +59,6 @@ export function HomeChecklist({ items }: { items: HomeChecklistItem[] }) {
           </ul>
         </details>
       )}
-    </section>
+    </CollapsibleSection>
   );
 }
