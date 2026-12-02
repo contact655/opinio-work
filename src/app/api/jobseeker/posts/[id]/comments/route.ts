@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { NextResponse } from "next/server";
+import { saveMentions, loadCommentMentions } from "@/lib/feed/mentions";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -83,10 +84,12 @@ export async function GET(
     for (const r of mine ?? []) liked.add(r.comment_id as string);
   }
 
+  const mentionMap = await loadCommentMentions(rows.map((r) => r.id));
   return NextResponse.json({
     comments: rows.map((r) => ({
       id: r.id, content: r.content, created_at: r.created_at, parent_comment_id: r.parent_comment_id,
       user: r.user, like_count: r.likes?.[0]?.count ?? 0, liked_by_me: liked.has(r.id),
+      mentions: mentionMap.get(r.id) ?? [],
     })),
   });
 }
@@ -121,7 +124,7 @@ export async function POST(
     }
   }
 
-  let body: { content?: unknown; parentCommentId?: unknown };
+  let body: { content?: unknown; parentCommentId?: unknown; mentions?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -211,5 +214,8 @@ export async function POST(
     console.error("[comments notify]", notifErr);
   }
 
-  return NextResponse.json({ comment: inserted }, { status: 201 });
+  /* ★メンション（2026-12-03）。⚠️ 通知は「コメント」「返信」とは別に「メンション」で届く（同じ人に2通届くことがある） */
+  const mentions = await saveMentions({ postId, commentId: inserted.id as string, authorOwUserId: owUserId, content, raw: body.mentions });
+
+  return NextResponse.json({ comment: { ...inserted, mentions } }, { status: 201 });
 }
