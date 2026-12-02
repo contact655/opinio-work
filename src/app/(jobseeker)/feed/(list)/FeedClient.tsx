@@ -1061,11 +1061,21 @@ function CommentInput({
   const ref = useRef<HTMLTextAreaElement>(null);
   const mention = useMentionDraft(value, onChange, ref);
   const submit = () => onSubmit(mention.spansFor(value.trim(), value.length - value.trimStart().length));
+  /* ★書いた分だけ高くする（1行から、160px まで） */
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  }, [value]);
+  /* ★2026-12-03（柴さんの指示）: 投稿欄と同じく見やすくした。
+       枠は外側の丸い箱1つ（本文の欄に2つ目の枠を出さない。globals.css の .comment-input）。
+       「送信」は箱の中の右端に置き、書き始めてから出す（Enter でも送れる） */
   return (
-    <div style={{ display: "flex", gap: 10, alignItems: "flex-end" }}>
-      <Avatar user={me} size={small ? 26 : 32} />
-      <div style={{ flex: 1, display: "flex", gap: 8, alignItems: "flex-end", minWidth: 0 }}>
-        <div style={{ position: "relative", flex: 1, minWidth: 0, display: "flex" }}>
+    <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+      {/* 1行のときの箱（44px）の真ん中にそろえる */}
+      <div style={{ paddingTop: small ? 8 : 6, flexShrink: 0 }}><Avatar user={me} size={small ? 28 : 32} /></div>
+      <div className="comment-input" data-state="comment-input" style={{ position: "relative", flex: 1, minWidth: 0 }}>
         <textarea
           ref={ref}
           value={value}
@@ -1073,20 +1083,21 @@ function CommentInput({
           onBlur={mention.close}
           placeholder={placeholder}
           maxLength={300}
-          rows={small ? 1 : 2}
+          rows={1}
           autoFocus={autoFocus}
           onKeyDown={(e) => {
             if (mention.onKeyDown(e)) return;
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); }
           }}
-          style={{ flex: 1, minWidth: 0, border: "1px solid var(--line)", borderRadius: 10, padding: "10px 14px", fontFamily: COMMENT_FONT, fontSize: 14, color: "var(--ink)", background: "var(--bg-tint)", outline: "none", resize: "none", lineHeight: 1.6, boxSizing: "border-box" }}
+          style={{ flex: 1, minWidth: 0, border: "none", padding: "6px 0", fontFamily: COMMENT_FONT, fontSize: 14, color: "var(--ink)", background: "transparent", resize: "none", lineHeight: 1.6, boxSizing: "border-box", overflowY: "auto" }}
         />
+        {value.trim() !== "" && (
+          <button type="button" onClick={submit} disabled={!ready} data-action="comment-send" className="btn-fixed-size"
+            style={{ flexShrink: 0, height: 32, background: "var(--royal)", color: "#fff", border: "none", borderRadius: 999, padding: "0 14px", fontFamily: COMMENT_FONT, fontWeight: 600, fontSize: 13, cursor: ready ? "pointer" : "not-allowed", opacity: ready ? 1 : 0.6, whiteSpace: "nowrap" }}>
+            {submitting ? "送信中" : "送信"}
+          </button>
+        )}
         <MentionPopup {...mention.popup} />
-        </div>
-        <button type="button" onClick={submit} disabled={!ready}
-          style={{ background: ready ? "var(--royal)" : "var(--line)", color: ready ? "#fff" : "var(--ink-mute)", border: "none", borderRadius: 8, padding: "10px 16px", fontFamily: COMMENT_FONT, fontWeight: 700, fontSize: 13, cursor: ready ? "pointer" : "not-allowed", whiteSpace: "nowrap", transition: "background 0.2s" }}>
-          {submitting ? "送信中" : "送信"}
-        </button>
       </div>
     </div>
   );

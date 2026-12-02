@@ -1143,6 +1143,27 @@ textarea:focus-visible {
   box-shadow: none;
 }
 
+/* ── ★コメント欄（2026-12-03）。丸い箱が入力欄で、フォーカスも箱が示す（本文の欄に2つ目の枠を出さない） ── */
+.comment-input {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 4px 4px 4px 16px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: #fff;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.comment-input:focus-within {
+  border-color: var(--royal);
+  box-shadow: 0 0 0 3px rgba(0,35,102,0.08);
+}
+.comment-input textarea:focus-visible {
+  outline: none !important;
+  box-shadow: none;
+  border-color: transparent !important;
+}
+
 /* ── ★検索バーは「丸い枠そのもの」が入力欄（2026-09-09）────────────────────
    ⚠️★上の `input:focus-visible { outline: ... !important }` は**残す**。
       キーボード操作で焦点が見えなくなるので、消してはいけない。
