@@ -1136,6 +1136,13 @@ textarea:focus-visible {
   box-shadow: 0 0 0 3px rgba(0,35,102,0.08);
 }
 
+/* ── ★投稿欄（2026-12-03）。カードの枠がフォーカスを表すので、本文の欄に2つ目の枠を出さない
+   ⚠️ キーボードでの焦点はカードの枠（focused で色が変わる）が示す ── */
+.feed-composer textarea:focus-visible {
+  outline: none !important;
+  box-shadow: none;
+}
+
 /* ── ★検索バーは「丸い枠そのもの」が入力欄（2026-09-09）────────────────────
    ⚠️★上の `input:focus-visible { outline: ... !important }` は**残す**。
       キーボード操作で焦点が見えなくなるので、消してはいけない。
