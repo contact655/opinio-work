@@ -181,8 +181,8 @@ export async function UserProfileContent({ resolvedId, profileUsername, embed = 
     getFollowCounts(owUser.id),
     // 閲覧者自身の ow_users.id（本人の行なので admin で引いても見える範囲は広がらない）
     authUser
-      ? adminSupabase.from("ow_users").select("id").eq("auth_id", authUser.id).maybeSingle()
-      : Promise.resolve({ data: null as { id: string } | null }),
+      ? adminSupabase.from("ow_users").select("id, name, avatar_color, avatar_url").eq("auth_id", authUser.id).maybeSingle()
+      : Promise.resolve({ data: null as { id: string; name: string | null; avatar_color: string | null; avatar_url: string | null } | null }),
     /* ★持ち主が検証用か（未ログインに「メッセージ（無料登録）」を出すかの判定。2026-11-05） */
     adminSupabase.from("ow_users").select("is_test").eq("id", owUser.id).maybeSingle(),
     /* ★`birth_date` の取得は 2026-08-29 に外した（年齢を画面から消したため）。
@@ -341,7 +341,7 @@ export async function UserProfileContent({ resolvedId, profileUsername, embed = 
       .from("ow_posts_visible")
       /* ★転職などのお知らせ（2026-11-30）はひとことが空でも見出しを出すので、その列も引く。
             ⚠️ session クライアントのまま（フォロワー限定の投稿は RLS が本人とフォロワーにだけ返す） */
-      .select("id, content, image_url, created_at, post_type, career_change_kind, career_company_name, career_role, career_department, likes:ow_post_likes(count)")
+      .select("id, content, image_url, created_at, post_type, career_change_kind, career_company_name, career_role, career_department, likes:ow_post_likes(count), comments:ow_post_comments(count)")
       .eq("user_id", owUser.id)
       .order("created_at", { ascending: false }).order("id", { ascending: false })
       .limit(6),
@@ -394,6 +394,7 @@ export async function UserProfileContent({ resolvedId, profileUsername, embed = 
   const recentPostsBase = ((recentPostsRaw ?? []) as Array<{
     id: string; content: string; image_url: string | null; created_at: string;
     likes: Array<{ count: number }>;
+    comments?: Array<{ count: number }>;
   } & CareerUpdateRaw>).map(({ post_type, career_change_kind, career_company_name, career_role, career_department, ...p }) => {
     const career = toCareerUpdateView({ post_type, career_change_kind, career_company_name, career_role, career_department });
     /* ★お知らせは「見出し＋ひとこと」を本文として渡す（受け手の一覧は本文しか出さないため） */
@@ -841,6 +842,8 @@ export async function UserProfileContent({ resolvedId, profileUsername, embed = 
                 likedPostIds={likedPostIds}
                 viewerIsOwner={viewerIsOwner}
                 displayName={owUser.name}
+                /* ★コメント欄（2026-12-03 / 柴さんの指示。ホームと同じ部品） */
+                viewer={viewerRowRes.data ? { myUserId: viewerRowRes.data.id, myName: viewerRowRes.data.name ?? null, myAvatarColor: viewerRowRes.data.avatar_color ?? null, myAvatarUrl: viewerRowRes.data.avatar_url ?? null } : null}
               />
             )}
 

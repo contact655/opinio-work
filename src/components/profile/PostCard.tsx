@@ -4,6 +4,11 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { MentionText } from "@/components/feed/MentionInput";
 import type { MentionSpan } from "@/lib/feed/mentionText";
+/* ⚠️ コメント欄はホームと同じ部品（2026-12-03 / 柴さんの指示）。別の経路を作らない（検索の SearchPostCard と同じ使い方） */
+import { CommentSection } from "@/app/(jobseeker)/feed/(list)/FeedClient";
+
+/** ★見ている人（コメント欄の自分のアイコンと送信に使う） */
+export type PostViewer = { myUserId: string; myName: string | null; myAvatarColor: string | null; myAvatarUrl: string | null };
 
 type Post = {
   id: string;
@@ -15,6 +20,8 @@ type Post = {
   isOwner: boolean;
   /** ★メンション（2026-12-03）。本文の名前をプロフィールへのリンクにする */
   mentions?: MentionSpan[];
+  /** ★コメントの件数（2026-12-03） */
+  commentCount?: number;
 };
 
 function relativeTime(dateStr: string): string {
@@ -29,13 +36,15 @@ function relativeTime(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString("ja-JP", { month: "long", day: "numeric" });
 }
 
-export function PostCard({ post }: { post: Post }) {
+export function PostCard({ post, viewer = null }: { post: Post; viewer?: PostViewer | null }) {
   const router = useRouter();
   const [liked, setLiked] = useState(post.isLiked);
   const [likeCount, setLikeCount] = useState(post.likeCount);
   const [liking, setLiking] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [showComments, setShowComments] = useState(false);
+  const [commentCount, setCommentCount] = useState(post.commentCount ?? 0);
 
   const TRUNCATE = 200;
   const isTruncatable = post.content.length > TRUNCATE;
@@ -131,6 +140,30 @@ export function PostCard({ post }: { post: Post }) {
           {likeCount > 0 ? likeCount : "いいね"}
         </button>
 
+        {/* ★コメント（2026-12-03）。押すとホームと同じコメント欄が開く。⚠️ 未ログインでは出さない（viewer が null） */}
+        {viewer && (
+          <button
+            type="button"
+            onClick={() => setShowComments((v) => !v)}
+            aria-expanded={showComments}
+            data-action="profile-post-comments"
+            style={{
+              display: "flex", alignItems: "center", gap: 5,
+              background: showComments ? "var(--royal-50)" : "var(--bg-tint)",
+              border: `1.5px solid ${showComments ? "var(--royal-100)" : "var(--line)"}`,
+              borderRadius: 100, padding: "4px 12px",
+              cursor: "pointer", fontSize: 12, fontWeight: 600,
+              color: showComments ? "var(--royal)" : "var(--ink-mute)",
+              transition: "all 0.15s", fontFamily: "inherit",
+            }}
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+            {commentCount > 0 ? commentCount : "コメント"}
+          </button>
+        )}
+
         {/* 投稿時間 */}
         <span style={{
           fontSize: 12, fontWeight: 500, color: "var(--ink-mute)",
@@ -157,6 +190,13 @@ export function PostCard({ post }: { post: Post }) {
           </button>
         )}
       </div>
+      {viewer && showComments && (
+        <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid var(--line-soft, #f1f5f9)" }}>
+          <CommentSection postId={post.id} myUserId={viewer.myUserId} myName={viewer.myName}
+            myAvatarColor={viewer.myAvatarColor} myAvatarUrl={viewer.myAvatarUrl}
+            onCommentCountChange={(d) => setCommentCount((c) => Math.max(0, c + d))} />
+        </div>
+      )}
     </div>
   );
 }
