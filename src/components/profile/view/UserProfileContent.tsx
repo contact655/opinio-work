@@ -51,6 +51,7 @@ import { ProfileSchoolmatesSection } from "@/components/profile/view/ProfileScho
 import { ProfileRoutesSection } from "@/components/careerRoutes/ProfileRoutesSection";
 import { getProfileRoutes } from "@/lib/careerRoutes/server";
 import { getSchoolmates } from "@/lib/schools/schoolmates";
+import { loadPostMentions } from "@/lib/feed/mentions";
 import { messageButtonVisible } from "@/lib/constants/messageButton";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -390,14 +391,17 @@ export async function UserProfileContent({ resolvedId, profileUsername, embed = 
     id: string; skill_id: string;
     skill: { id: string; label: string; category: string } | null;
   }>;
-  const recentPostsTyped = ((recentPostsRaw ?? []) as Array<{
+  const recentPostsBase = ((recentPostsRaw ?? []) as Array<{
     id: string; content: string; image_url: string | null; created_at: string;
     likes: Array<{ count: number }>;
   } & CareerUpdateRaw>).map(({ post_type, career_change_kind, career_company_name, career_role, career_department, ...p }) => {
     const career = toCareerUpdateView({ post_type, career_change_kind, career_company_name, career_role, career_department });
     /* ★お知らせは「見出し＋ひとこと」を本文として渡す（受け手の一覧は本文しか出さないため） */
-    return career ? { ...p, content: [career.headline, p.content].filter((x) => x && x.trim()).join("\n") } : p;
+    return career ? { ...p, content: [career.headline, p.content].filter((x) => x && x.trim()).join("\n"), isCareer: true } : { ...p, isCareer: false };
   });
+  /* ★メンション（2026-12-03）。⚠️ お知らせは本文に見出しを足して位置がずれるので付けない（お知らせにメンションは無い） */
+  const recentMentionMap = await loadPostMentions(recentPostsBase.filter((p) => !p.isCareer).map((p) => p.id));
+  const recentPostsTyped = recentPostsBase.map(({ isCareer, ...p }) => ({ ...p, mentions: isCareer ? [] : (recentMentionMap.get(p.id) ?? []) }));
   /* ログインユーザーがいいねしている投稿ID一覧。
      ⚠️ 閲覧者の ow_users.id は上で1回引いたものを使い回す。
         ここで auth_id から引き直さないこと（2026-08-09 まで同じ行を2回引いていた）。 */

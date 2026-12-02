@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { MentionText } from "@/components/feed/MentionInput";
+import type { MentionSpan } from "@/lib/feed/mentionText";
 
 type Post = {
   id: string;
@@ -11,6 +13,8 @@ type Post = {
   likeCount: number;
   isLiked: boolean;
   isOwner: boolean;
+  /** ★メンション（2026-12-03）。本文の名前をプロフィールへのリンクにする */
+  mentions?: MentionSpan[];
 };
 
 function relativeTime(dateStr: string): string {
@@ -35,9 +39,11 @@ export function PostCard({ post }: { post: Post }) {
 
   const TRUNCATE = 200;
   const isTruncatable = post.content.length > TRUNCATE;
-  const displayContent = isTruncatable && !expanded
-    ? post.content.slice(0, TRUNCATE) + "…"
-    : post.content;
+  const cut = isTruncatable && !expanded;
+  /* ★メンション（2026-12-03）。切った位置より後ろにかかるメンションは、ただの文字になる（splitByMentions が範囲外を捨てる） */
+  const displayContent = (
+    <><MentionText text={cut ? post.content.slice(0, TRUNCATE) : post.content} mentions={post.mentions} />{cut ? "…" : null}</>
+  );
 
   async function handleLike() {
     if (liking) return;
