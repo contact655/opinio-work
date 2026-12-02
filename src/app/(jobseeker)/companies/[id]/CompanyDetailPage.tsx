@@ -1102,7 +1102,7 @@ export async function renderCompanyDetailPage(params: { id: string }, mode: bool
                   </div>
                 )}
                 {/* ★最大6名。残りは一覧ページ（2026-11-26） */}
-                <CompanyEmployeeSections companyId={company.id} limit={6} listHref={`${companyPath(companySlug ?? companyId)}/people`} />
+                <CompanyEmployeeSections companyId={company.id} limit={12} listHref={`${companyPath(companySlug ?? companyId)}/people`} />
               </div>
 
               {/* 記事・更新情報（企業からの投稿・取材記事・募集開始などを日付順に1本） */}

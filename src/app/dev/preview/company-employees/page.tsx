@@ -66,6 +66,18 @@ export default function CompanyEmployeesPreview() {
         />
       </Variant>
 
+      <Variant label="企業ページの形（1行・9名・上限12）" note="★1行の横スクロールで全員。2行に折り返さない。768px 以上は矢印で送れる">
+        <CurrentEmployeesSection
+          employees={EMPLOYEES_GROUPED} totalCount={EMPLOYEES_GROUPED.length} limit={12} moreHref="#list"
+        />
+      </Variant>
+
+      <Variant label="企業ページの形（上限を超える：9名・上限4）" note="★行の最後に「すべて見る」のカード、行の下にリンク。どちらも一覧ページへ">
+        <CurrentEmployeesSection
+          employees={EMPLOYEES_GROUPED} totalCount={EMPLOYEES_GROUPED.length} limit={4} moreHref="#list"
+        />
+      </Variant>
+
       <Variant label="写真あり・なし・長い職種" note="★行の高さがそろうか／職種は2行で省略か">
         <CurrentEmployeesSection employees={MIXED} totalCount={MIXED.length} />
       </Variant>
