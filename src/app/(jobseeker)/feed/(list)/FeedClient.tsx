@@ -33,7 +33,7 @@ import { NewJobsCarousel, ArticlesBlock, FEED_BLOCKS_CSS, type FeedJobItem, type
 import type { CareerMoveBlock } from "@/lib/feed/careerMoves";
 import { openComposeInPlace } from "@/components/jobseeker/MobileBottomNav";
 import { useFeedChromeHide } from "@/lib/hooks/useFeedChromeHide";
-import { authorByline, reactionSummary, isRecentJobPost, initialFeedTab, POST_BODY_CLAMP_LINES, POST_STARTERS, type FeedTab } from "@/lib/feed/mobileFeed";
+import { authorByline, reactionSummary, isRecentJobPost, initialFeedTab, POST_BODY_CLAMP_LINES, type FeedTab } from "@/lib/feed/mobileFeed";
 
 // ─── 型定義 ──────────────────────────────────────────────────────────────────
 
@@ -546,19 +546,6 @@ function PostComposer({
   const [focused, setFocused] = useState(false);
   /* ★メンション（2026-12-03）。「@」に続けて名前を打つと候補が出る */
   const mention = useMentionDraft(content, setContent, textareaRef);
-  /* ★書き出しの例を押したら、本文の先頭に入れて続きから書けるようにする（lib/feed/mobileFeed の POST_STARTERS） */
-  /* ⚠️ 書き出しだけ（続きを書いていない）では送れないようにする */
-  const onlyStarter = POST_STARTERS.some((st) => content.trim() === st.text.trim());
-  const applyStarter = (text: string) => {
-    setContent(text);
-    requestAnimationFrame(() => {
-      const el = textareaRef.current;
-      if (!el) return;
-      el.focus();
-      el.setSelectionRange(text.length, text.length);
-    });
-  };
-
   // リンクプレビュー
   type OgpPreview = { linkUrl: string; linkTitle: string | null; linkImageUrl: string | null; linkDescription: string | null; linkDomain: string | null };
   const [ogpPreview, setOgpPreview] = useState<OgpPreview | null>(null);
@@ -619,7 +606,7 @@ function PostComposer({
   };
 
   const handleSubmit = async () => {
-    if (!content.trim() || onlyStarter || posting) return;
+    if (!content.trim() || posting) return;
     setPosting(true);
     setError(null);
 
@@ -786,6 +773,8 @@ function PostComposer({
 
   return (
     <div
+      className="feed-composer"
+      data-state="post-composer"
       style={{
         background: "#fff",
         border: focused
@@ -833,18 +822,6 @@ function PostComposer({
           />
           <MentionPopup {...mention.popup} />
           </div>
-
-          {/* ★書き出しの例（2026-12-01 / 柴さんの指示）。本文が空のときだけ。押すと先頭に入り、続きは本人が書く */}
-          {content.trim() === "" && (
-            <div data-state="post-starters" style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 4 }}>
-              {POST_STARTERS.map((st) => (
-                <button key={st.label} type="button" data-action="post-starter" onClick={() => applyStarter(st.text)} className="btn-fixed-size"
-                  style={{ minHeight: 0, height: 30, padding: "0 12px", borderRadius: 999, border: "1px solid var(--line)", background: "#fff", color: "var(--ink-soft)", fontSize: 12.5, fontWeight: 600, cursor: "pointer", fontFamily: "var(--font-inter), var(--font-noto)", whiteSpace: "nowrap" }}>
-                  {st.label}
-                </button>
-              ))}
-            </div>
-          )}
 
           {/* リンクプレビュー（OGP先読み） */}
           {ogpFetching && (
@@ -933,34 +910,6 @@ function PostComposer({
             </p>
           )}
 
-          {/* 投稿タイプボタン行 */}
-          <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              disabled={uploading}
-              style={{
-                display: "flex", alignItems: "center", gap: 5,
-                padding: "5px 13px",
-                borderRadius: 20,
-                border: `1px solid ${imagePreview ? "var(--royal-100)" : "var(--line)"}`,
-                background: imagePreview ? "var(--royal-50)" : "#fff",
-                color: imagePreview ? "var(--royal)" : "var(--ink-soft)",
-                fontFamily: "var(--font-inter), var(--font-noto)",
-                fontSize: 12, fontWeight: 600,
-                cursor: uploading ? "not-allowed" : "pointer",
-                opacity: uploading ? 0.6 : 1,
-                transition: "all 0.15s",
-              }}
-            >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="3" width="18" height="18" rx="2"/>
-                <circle cx="8.5" cy="8.5" r="1.5"/>
-                <polyline points="21 15 16 10 5 21"/>
-              </svg>
-              {uploading ? "アップロード中…" : "写真"}
-            </button>
-          </div>
           <input
             ref={fileRef}
             type="file"
@@ -969,36 +918,55 @@ function PostComposer({
             onChange={handleFileChange}
           />
 
+          {/* ★下の操作の行（2026-12-03 / 柴さんの指示）。左に写真（アイコンだけ）、右に文字数と投稿。
+                 ⚠️ 書き出しの例と「ログインした人だけに表示されます」は外した（柴さんの判断） */}
           <div
+            data-state="composer-actions"
             style={{
               display: "flex",
               alignItems: "center",
-              justifyContent: "flex-end",
-              marginTop: 10,
+              marginTop: 12,
+              paddingTop: 10,
+              borderTop: "1px solid var(--line)",
               gap: 8,
             }}
           >
-            {/* ⚠️★公開範囲の選択肢は 2026-09-18 に外した（`login_only` 固定）。
-                   ⚠️★**この一文は消さないこと。** 選択肢を消したぶん、
-                      どこまで出るかを**書いて伝える責任のほうが増える**
-                      （カジュアル面談の「プロフィールを共有する」チェックを
-                       外したときと同じ判断。CLAUDE.md）。 */}
-            <span
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              disabled={uploading}
+              aria-label={imagePreview ? "写真を変える" : "写真を追加"}
+              title={imagePreview ? "写真を変える" : "写真を追加"}
+              data-action="composer-photo"
+              className="btn-fixed-size"
               style={{
-                fontFamily: "var(--font-inter), var(--font-noto)",
-                fontSize: 12, color: "var(--ink-mute)", marginRight: "auto",
+                width: 36, height: 36, borderRadius: "50%",
+                display: "inline-flex", alignItems: "center", justifyContent: "center",
+                border: "none",
+                background: imagePreview ? "var(--royal-50)" : "transparent",
+                color: imagePreview ? "var(--royal)" : "var(--ink-soft)",
+                cursor: uploading ? "not-allowed" : "pointer",
+                opacity: uploading ? 0.5 : 1,
+                transition: "background 0.15s",
+                marginRight: "auto",
               }}
+              onMouseEnter={(e) => { if (!imagePreview) e.currentTarget.style.background = "var(--bg-tint)"; }}
+              onMouseLeave={(e) => { if (!imagePreview) e.currentTarget.style.background = "transparent"; }}
             >
-              ログインした人だけに表示されます
-            </span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="2"/>
+                <circle cx="8.5" cy="8.5" r="1.5"/>
+                <polyline points="21 15 16 10 5 21"/>
+              </svg>
+            </button>
 
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
               {/* 文字数カウンター: 円形プログレスリング */}
-              <CharCountRing remaining={remaining} max={MAX_CHARS} />
+              {content.length > 0 && <CharCountRing remaining={remaining} max={MAX_CHARS} />}
               {/* 投稿ボタン */}
               <button
                 onClick={handleSubmit}
-                disabled={!content.trim() || onlyStarter || posting || uploading}
+                disabled={!content.trim() || posting || uploading}
                 style={{
                   background: "var(--royal)",
                   color: "#fff",
@@ -1009,11 +977,11 @@ function PostComposer({
                   fontWeight: 500,
                   fontSize: 14,
                   cursor:
-                    content.trim() && !onlyStarter && !posting && !uploading
+                    content.trim() && !posting && !uploading
                       ? "pointer"
                       : "not-allowed",
                   opacity:
-                    content.trim() && !onlyStarter && !posting && !uploading ? 1 : 0.4,
+                    content.trim() && !posting && !uploading ? 1 : 0.4,
                   transition: "opacity 0.2s",
                 }}
               >

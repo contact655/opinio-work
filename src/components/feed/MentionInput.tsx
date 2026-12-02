@@ -27,7 +27,7 @@ export function useMentionDraft(
   const [loading, setLoading] = useState(false);
   const reqId = useRef(0);
 
-  /* 本文が外から変わった（送信後に空にした・書き出しの例を入れた）ときも位置を合わせ直す */
+  /* 本文が外から変わった（送信後に空にした）ときも位置を合わせ直す */
   useEffect(() => {
     setMentions((prev) => (prev.length === 0 ? prev : realignMentions(value, prev)));
   }, [value]);
