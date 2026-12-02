@@ -17,6 +17,8 @@ const FOLLOW_BTN_MIN_WIDTH = 116;
 /** ★右の列の行の操作（rail）。「フォローする」（12px・アイコン付き・左右の余白4px）が収まる固定幅（2026-11-04 に実測。中身は93px）。
  *   押して「フォロー中」に変わっても幅が変わらず、隣の「×」がずれない */
 const FOLLOW_BTN_WIDTH_RAIL = 94;
+/** ★rail と narrow を一緒に使うとき（「フォロー」「フォロー中」・アイコンなし。2026-12-03）。「フォロー中」が収まる幅 */
+const FOLLOW_BTN_WIDTH_RAIL_NARROW = 74;
 
 export function FollowUserButton({
   targetUserId,
@@ -120,7 +122,7 @@ export function FollowUserButton({
     const v = followCardView(followed, followsMe);
     const label = narrow && !followed ? FOLLOW_SHORT_LABEL : v.label;
     return (
-      <span style={{ display: "flex", flexDirection: "column", alignItems: "stretch", width: rail ? FOLLOW_BTN_WIDTH_RAIL : "100%", minWidth: 0, flexShrink: rail ? 0 : undefined }}>
+      <span style={{ display: "flex", flexDirection: "column", alignItems: "stretch", width: rail ? (narrow ? FOLLOW_BTN_WIDTH_RAIL_NARROW : FOLLOW_BTN_WIDTH_RAIL) : "100%", minWidth: 0, flexShrink: rail ? 0 : undefined }}>
         <button type="button" onClick={toggle} disabled={loading} aria-pressed={followed} title={v.title} aria-label={v.title}
           data-state={followed ? "card-following" : "card-not-following"}
           style={{

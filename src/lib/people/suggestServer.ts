@@ -162,17 +162,18 @@ export async function getUserSuggestions(viewer: { owUserId: string; isTest: boo
   const groups = pickSavedCompanyGroups(input);
   const picked = pickUserSuggestions(input, new Set(groups.flatMap((g) => g.userIds)));
   const byId = new Map(users.map((u) => [u.id, u]));
-  const headlineOf = (userId: string): string | null => {
+  /* ⚠️ omitCompany … 「〇〇で働く人」のまとまりでは、見出しと同じ会社名を肩書きから外す（2026-12-03 / 柴さんの指示。同じ社名が2回並んで詰まって見えた） */
+  const headlineOf = (userId: string, omitCompany?: string): string | null => {
     const rep = representative(expsByUser.get(userId) ?? []);
     if (!rep) return null;
     const role = rep.role_category_id ? roleName.get(rep.role_category_id) ?? null : null;
     const co = rep.is_current === true && rep.visibility_company === "real" && rep.ow_companies?.is_test !== true && rep.ow_companies?.name
       ? companyBrandName({ name: rep.ow_companies.name, name_en: rep.ow_companies.name_en, brand_name: rep.ow_companies.brand_name })
       : null;
-    const parts = [role, co].map((s) => (s ?? "").trim()).filter(Boolean);
+    const parts = [role, co && co === omitCompany ? null : co].map((s) => (s ?? "").trim()).filter(Boolean);
     return parts.length > 0 ? parts.join("・") : null;
   };
-  const viewOf = (userId: string, reason: string | null): UserSuggestionView => {
+  const viewOf = (userId: string, reason: string | null, omitCompany?: string): UserSuggestionView => {
     const u = byId.get(userId)!;
     const name = (u.name ?? "").trim();
     return {
@@ -181,7 +182,7 @@ export async function getUserSuggestions(viewer: { owUserId: string; isTest: boo
       avatarUrl: u.avatar_url,
       gradient: typeof u.avatar_color === "string" && u.avatar_color.startsWith("linear-gradient") ? u.avatar_color : FALLBACK_GRADIENT,
       initial: name.charAt(0),
-      headline: headlineOf(u.id),
+      headline: headlineOf(u.id, omitCompany),
       reason,
     };
   };
@@ -204,7 +205,7 @@ export async function getUserSuggestions(viewer: { owUserId: string; isTest: boo
       companyId: g.companyId,
       companyName: g.companyName,
       moreHref: hrefByCompany.get(g.companyId) ?? null,
-      users: g.userIds.map((id) => viewOf(id, null)),
+      users: g.userIds.map((id) => viewOf(id, null, g.companyName)),
     })),
   };
 }

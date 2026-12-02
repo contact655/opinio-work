@@ -58,6 +58,10 @@ export const RAIL_SUB_STYLE: React.CSSProperties = {
   fontFamily: "var(--font-inter), var(--font-noto)", fontSize: 12, fontWeight: 500, color: "var(--ink-mute)",
   overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", lineHeight: 1.45,
 };
+/** ★補足を2行まで（RailRow の subLines=2） */
+const RAIL_SUB_STYLE_2: React.CSSProperties = {
+  ...RAIL_SUB_STYLE, whiteSpace: "normal", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", wordBreak: "break-word",
+};
 
 /**
  * ★箱の中の説明の文（2026-11-12 / 柴さんの指示「文字の大きさをそろえる」）。補足（RAIL_SUB_STYLE）と同じ 12px で、折り返す。
@@ -100,10 +104,12 @@ export function RailBox({ title, moreHref, moreLabel = RAIL_MORE_LABEL, state, c
  * 1行。左に画像（40px）・真ん中に名前と補足（どちらも1行で省略）・右に操作。
  * ⚠️ href があれば画像と文字の部分がリンクになる。操作（action）はリンクの外に置く（ボタンをリンクの中に入れない）
  */
-export function RailRow({ thumb, name, sub, href, action, title, state }: {
+export function RailRow({ thumb, name, sub, subLines = 1, href, action, title, state }: {
   thumb: React.ReactNode;
   name: React.ReactNode;
   sub?: React.ReactNode;
+  /** ★補足を何行まで見せるか（既定 1。2 にすると2行まで折り返し、それより長い分は省略。2026-12-03） */
+  subLines?: 1 | 2;
   href?: string | null;
   action?: React.ReactNode;
   /** 省略された全文（マウスを重ねたとき） */
@@ -115,7 +121,7 @@ export function RailRow({ thumb, name, sub, href, action, title, state }: {
       <span style={{ width: RAIL_THUMB, height: RAIL_THUMB, flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>{thumb}</span>
       <span style={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <span style={RAIL_NAME_STYLE}>{name}</span>
-        {sub && <span style={RAIL_SUB_STYLE}>{sub}</span>}
+        {sub && <span style={subLines === 2 ? RAIL_SUB_STYLE_2 : RAIL_SUB_STYLE}>{sub}</span>}
       </span>
     </>
   );
