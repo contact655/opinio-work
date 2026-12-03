@@ -78,7 +78,7 @@ import { companyBrandName, companyLegalName } from "@/lib/companies/displayName"
       `orderedBusinessDomains` を持つ。混同しないこと。 */
 import { primaryBusinessDomain } from "@/types/genre";
 import { Markdown } from "@/components/common/Markdown";
-import { MEETING_CTA_BG, MEETING_CTA_FG, MEETING_CTA_SHADOW_RGB } from "@/lib/constants/meetingCta";
+import { MEETING_CTA_BG, MEETING_CTA_FG } from "@/lib/constants/meetingCta";
 import { getPublicMaterialItemsCached, type PublicMaterialItem } from "@/lib/companyMaterials/server";
 import { MATERIAL_CATEGORIES, MATERIAL_CATEGORY_LABELS } from "@/lib/constants/companyMaterials";
 import { getOwnCompanyId } from "@/lib/companies/ownCompany";
@@ -734,7 +734,6 @@ function MobileBottomCTA({ company }: { company: Company }) {
             style={{
               background: MEETING_CTA_BG,
               color: MEETING_CTA_FG,
-              boxShadow: `0 3px 12px rgba(${MEETING_CTA_SHADOW_RGB},0.35)`,
             }}
           >
             <span
@@ -1131,7 +1130,7 @@ export async function renderCompanyDetailPage(params: { id: string }, mode: bool
                     <p style={{ margin: "6px 0 0", fontSize: 14, color: "var(--ink-soft)" }}>選考とは別の、カジュアルな面談です</p>
                     <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 10, marginTop: 16 }}>
                       <Link href={`/companies/${company.id}/casual-meeting`} data-state="cta-meeting"
-                        style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 44, padding: "10px 22px", borderRadius: 10, fontSize: 15, fontWeight: 700, background: MEETING_CTA_BG, color: MEETING_CTA_FG, textDecoration: "none", whiteSpace: "nowrap", boxShadow: `0 3px 10px rgba(${MEETING_CTA_SHADOW_RGB},0.3)` }}>
+                        style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 44, padding: "10px 22px", borderRadius: 10, fontSize: 15, fontWeight: 700, background: MEETING_CTA_BG, color: MEETING_CTA_FG, textDecoration: "none", whiteSpace: "nowrap" }}>
                         話を聞く
                       </Link>
                       {/* ⚠️ ここはページ内の募集セクションへの錨（一覧ページへの遷移は募集セクションの「すべての募集を見る」） */}

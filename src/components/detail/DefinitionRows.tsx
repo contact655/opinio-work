@@ -35,7 +35,7 @@ export function DefinitionRows({ rows, ariaLabel, compact = false }: {
         .def-rows { margin: 0; }
         .def-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); column-gap: 16px; padding: 12px 0; }
         .def-row + .def-row { border-top: 1px solid var(--line); }
-        .def-row dt { font-size: 13px; font-weight: 700; color: var(--ink-soft); line-height: 1.8; }
+        .def-row dt { font-size: 13px; font-weight: 600; color: var(--ink-mute); line-height: 1.8; }
         .def-row dd { margin: 0; font-size: 15px; line-height: 1.85; color: var(--ink); min-width: 0; overflow-wrap: anywhere; white-space: pre-line; }
         .def-rows--compact .def-row { grid-template-columns: 96px minmax(0, 1fr); column-gap: 12px; padding: 10px 0; }
         .def-rows--compact .def-row dt { font-size: 12.5px; }

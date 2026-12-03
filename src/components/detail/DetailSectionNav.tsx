@@ -17,7 +17,8 @@ export type DetailNavItem = { id: string; label: string };
 
 const NO_ALIASES: Record<string, string> = {};
 
-export function DetailSectionNav({ items, aliases = NO_ALIASES }: { items: DetailNavItem[]; aliases?: Record<string, string> }) {
+/** @param right タブの右端に置くもの（求人ページの「話を聞いてみたい」「応募する」。2026-12-03） */
+export function DetailSectionNav({ items, aliases = NO_ALIASES, right }: { items: DetailNavItem[]; aliases?: Record<string, string>; right?: React.ReactNode }) {
   const [activeId, setActiveId] = useState<string>("");
   const navRef = useRef<HTMLElement>(null);
   const btnRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
@@ -149,6 +150,7 @@ export function DetailSectionNav({ items, aliases = NO_ALIASES }: { items: Detai
             </button>
           );
         })}
+        {right}
       </div>
     </nav>
   );

@@ -42,6 +42,7 @@ import { DefinitionRows, specLines } from "@/components/detail/DefinitionRows";
 import { DetailHero, HeroChip } from "@/components/detail/DetailHero";
 import { SectionCard } from "@/components/detail/SectionCard";
 import { DetailSectionNav } from "@/components/detail/DetailSectionNav";
+import { JobNavActions } from "@/components/jobs/JobNavActions";
 import { JobSidePeople } from "@/components/jobs/JobSidePeople";
 import { getSalesSegmentLabel, getHunterFarmerLabel } from "@/lib/constants/salesFields";
 import { isBusinessRole } from "@/lib/roles/jobRoles";
@@ -50,7 +51,7 @@ import { SCHEMA_EMPLOYMENT_TYPE } from "@/lib/constants/schemaEmploymentType";
 import { formatEmployeeSize } from "@/lib/constants/employeeBand";
 import { Markdown } from "@/components/common/Markdown";
 import { jobPointLines } from "@/lib/jobs/jobPoints";
-import { MEETING_CTA_BG, MEETING_CTA_FG, MEETING_CTA_SHADOW_RGB } from "@/lib/constants/meetingCta";
+import { MEETING_CTA_BG, MEETING_CTA_FG } from "@/lib/constants/meetingCta";
 import ViewBeacon from "@/components/views/ViewBeacon";
 import { getOwnCompanyId } from "@/lib/companies/ownCompany";
 import { OwnCompanyNote } from "@/components/companies/OwnCompanyNote";
@@ -97,7 +98,8 @@ function MainActions({ casualHref, applyHref }: { casualHref?: string; applyHref
       {/* ⚠️ カジュアル面談の色はサイト全体の決まり（ui-conventions「色の役割」: オレンジはカジュアル面談だけ）。
              色は lib/constants/meetingCta.ts から取る。呼び出し側に直書きしない */}
       {casualHref && (
-        <Link href={casualHref} data-state="cta-meeting" style={{ ...base, background: MEETING_CTA_BG, color: MEETING_CTA_FG, boxShadow: `0 3px 10px rgba(${MEETING_CTA_SHADOW_RGB},0.3)` }}>
+        /* ★2026-12-03: 光るような影を外した（ここだけ浮いて既製品の雰囲気が出ていたため）。色は決まりの橙のまま */
+        <Link href={casualHref} data-state="cta-meeting" style={{ ...base, background: MEETING_CTA_BG, color: MEETING_CTA_FG }}>
           話を聞いてみたい
         </Link>
       )}
@@ -413,11 +415,13 @@ export async function JobDetailView({
           />
         </div>
 
+        {/* ★ヘッダーカードの終わりの目印（上のタブの右端のボタンが見張る。JobNavActions） */}
+        <div data-job-hero-end aria-hidden="true" style={{ height: 1 }} />
         {/* 下の固定バー（1023px 以下）。冒頭のカードを過ぎたら出す */}
         <JobMobileStickyBar casualHref={casualHref} applyHref={applyHref} />
 
         {/* ★ページ内タブ（企業詳細と同じ部品。2026-11-26）。⚠️ 数字は入れない・中身の無いタブは出さない */}
-        <DetailSectionNav items={navItems} />
+        <DetailSectionNav items={navItems} right={hasActions ? <JobNavActions casualHref={casualHref} applyHref={applyHref} /> : undefined} />
 
         {/* ★`cd-body` は左右の余白（--cd-pad-x）と見出しの位置合わせ（scroll-margin）。企業詳細と共通 */}
         <div style={{ maxWidth: "var(--max-w-page)", margin: "0 auto" }} className="cd-body px-4 pt-5 pb-10 md:px-12 md:pb-12">
@@ -481,7 +485,9 @@ export async function JobDetailView({
             {/* ── サイドバー（1023px 以下は本文の下に同じ順で並ぶ） ── */}
             <DetailSide ariaLabel="この募集の条件と担当者">
               {/* ★行動カード（2026-11-26）。1024px 以上は欄全体（DetailSide）がヘッダーとタブの下に貼り付く */}
-              {(actionPay || actionFacts.length > 0 || hasActions) && (
+              {/* ★2026-12-03: 右の列のボタンを外した（ヘッダーと同じボタンが同じ画面に2組並び、読み進めると右の列ごと消えていたため）。
+                     読み進めたあとは上のタブの右端に出る（JobNavActions）。1023px 以下は下の固定バー */}
+              {(actionPay || actionFacts.length > 0) && (
                 <div className="jd-card jd-side-card dt-action" data-state="job-action-card">
                   {actionPay && (
                     <div>
@@ -496,11 +502,6 @@ export async function JobDetailView({
                         <li key={f} style={{ fontSize: 13.5, color: "var(--ink-soft)", lineHeight: 1.7, overflowWrap: "anywhere" }}>{f}</li>
                       ))}
                     </ul>
-                  )}
-                  {hasActions && (
-                    <div className="dt-action-btns">
-                      <MainActions casualHref={casualHref} applyHref={applyHref} />
-                    </div>
                   )}
                 </div>
               )}

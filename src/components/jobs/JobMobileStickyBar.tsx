@@ -12,7 +12,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { MEETING_CTA_BG, MEETING_CTA_FG, MEETING_CTA_SHADOW_RGB } from "@/lib/constants/meetingCta";
+import { MEETING_CTA_BG, MEETING_CTA_FG } from "@/lib/constants/meetingCta";
 
 type Props = {
   /** カジュアル面談の申込先。受け付けない企業では undefined */
@@ -60,7 +60,6 @@ export function JobMobileStickyBar({ casualHref, applyHref }: Props) {
             {casualHref && (
               <Link href={casualHref} tabIndex={visible ? 0 : -1} style={{
                 ...base, background: MEETING_CTA_BG, color: MEETING_CTA_FG,
-                boxShadow: `0 4px 14px rgba(${MEETING_CTA_SHADOW_RGB},0.35)`,
               }}>
                 話を聞いてみたい
               </Link>
