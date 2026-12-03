@@ -1,4 +1,5 @@
 "use client";
+import { WORK_STYLE_LABELS } from "@/lib/constants/workStyle";
 import { companyBrandName } from "@/lib/companies/displayName";
 
 import { ANNOUNCEMENT_POST_TYPES } from "@/lib/feed/streamMode";
@@ -1649,46 +1650,47 @@ function FeedSidebar({
  * ⚠️ 見た目は切り出す前と同じ。ここで変えると1件の投稿とまとめた投稿の両方が変わる
  */
 function FeedJobBox({ job }: { job: NonNullable<RefJob>; company?: RefCompany | null }) {
+  /* ★2026-12-03（柴さんの指示「もっと見やすく」）: 題名を太く大きく、年収と働き方を1行に、「募集を見る」は線のボタンにした。
+        ⚠️ 会社ロゴは出さない（2026-12-01。カードの見出しに会社のロゴと名前が既に出ている）
+        ⚠️ 年収が無いときは「年収は応相談」。働き方は求人の work_style（WORK_STYLE_LABELS）。無ければ出さない */
+  const mn = job.salary_min;
+  const mx = job.salary_max;
+  const hasMn = mn != null && mn > 0;
+  const hasMx = mx != null && mx > 0;
+  const salary = hasMn && hasMx ? `年収 ${fmtMan(mn)}〜${fmtMan(mx)}万円` : hasMn ? `年収 ${fmtMan(mn)}万円〜` : hasMx ? `年収 〜${fmtMan(mx)}万円` : "年収は応相談";
+  const style = job.work_style ? WORK_STYLE_LABELS[job.work_style] ?? null : null;
   return (
-        <Link
-          href={`/jobs/${job.slug ?? job.id}`}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-            /* ★緑の背景をやめ、白に細い枠線（2026-12-01 / デザインの基準。色は押せるもの＝紺、情報＝グレー） */
-            background: "#fff",
-            border: "1px solid var(--line)",
-            borderRadius: 10,
-            padding: "12px 14px",
-            marginBottom: 12,
-            textDecoration: "none",
-          }}
-        >
-          {/* ★会社ロゴは出さない（2026-12-01 / 柴さんの指示）。カードの見出しに会社のロゴと名前が既に出ているため */}
-          <div style={{ flex: 1, minWidth: 0 }}>
-            {/* ★募集名は2行まで（それ以上は省略。2026-12-01） */}
-            <div style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontWeight: 500, fontSize: 14, lineHeight: 1.45, color: "var(--ink)", overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflowWrap: "anywhere" }}>
-              {job.title}
-            </div>
-            {(() => {
-              const mn = job.salary_min;
-              const mx = job.salary_max;
-              const hasMn = mn != null && mn > 0;
-              const hasMx = mx != null && mx > 0;
-              return hasMn || hasMx ? (
-                <div style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontSize: 12, color: "var(--ink-soft)", fontWeight: 600, marginTop: 3 }}>
-                  {hasMn && hasMx ? `${fmtMan(mn)}〜${fmtMan(mx)}万円` : hasMn ? `${fmtMan(mn)}万円〜` : `〜${fmtMan(mx)}万円`}
-                </div>
-              ) : (
-                <div style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontSize: 12, fontWeight: 500, color: "var(--ink-mute)", marginTop: 3 }}>応相談</div>
-              );
-            })()}
-          </div>
-          <div style={{ fontFamily: "var(--font-inter), var(--font-noto)", fontSize: 12, color: "var(--royal)", fontWeight: 500, flexShrink: 0 }}>
-            募集を見る →
-          </div>
-        </Link>
+    <Link href={`/jobs/${job.slug ?? job.id}`} className="feed-job-box"
+      style={{
+        display: "flex", alignItems: "center", gap: 14,
+        background: "#fff", border: "1px solid var(--line)", borderRadius: 12,
+        padding: "14px 16px", marginBottom: 12, textDecoration: "none",
+      }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        {/* ★募集名は2行まで */}
+        <div style={{ fontWeight: 700, fontSize: 15, lineHeight: 1.5, color: "var(--ink)", overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflowWrap: "anywhere" }}>
+          {job.title}
+        </div>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 14px", marginTop: 6, fontSize: 13, color: "var(--ink-soft)" }}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 5, color: hasMn || hasMx ? "var(--ink)" : "var(--ink-mute)", fontWeight: hasMn || hasMx ? 600 : 400 }}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--ink-mute)" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /></svg>
+            {salary}
+          </span>
+          {style && (
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--ink-mute)" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" /></svg>
+              {style}
+            </span>
+          )}
+        </div>
+      </div>
+      <span style={{
+        flexShrink: 0, display: "inline-flex", alignItems: "center", minHeight: 34, padding: "0 14px",
+        border: "1.5px solid var(--royal)", borderRadius: 999, color: "var(--royal)", fontSize: 13, fontWeight: 700, whiteSpace: "nowrap",
+      }}>
+        募集を見る
+      </span>
+    </Link>
   );
 }
 
