@@ -7,7 +7,9 @@ import type { RelatedPerson } from "@/lib/jobs/relatedPeopleTypes";
 import { MEETING_CTA_BG, MEETING_CTA_FG } from "@/lib/constants/meetingCta";
 
 /**
- * ★企業ページのサイドバー「話せる人」（2026-11-26 / 柴さんの指示）。並び: 採用中のマネージャー → 採用担当。
+ * ★企業ページのサイドバー「話せる人」（2026-11-26 / 柴さんの指示）。
+ *   ★2026-12-03（柴さんの指示。求人ページと同じ決まり）: 並びは 採用担当 → 採用中のマネージャー。
+ *     マネージャーでない採用担当（人事の担当者）がいるときは、マネージャーに「採用担当」を付けない。
  *   見た目は求人ページの「この募集に関わる人」と同じ部品（JobRelatedPeopleCard）。
  *
  * ⚠️★人の情報はブラウザで取る（/api/jobseeker/companies/[id]/contacts）。ISR の HTML に入れない。
@@ -34,13 +36,19 @@ export function CompanyContactsCard({ companyId, meetingHref, jobsHref, staffEnt
   }, [companyId]);
 
   if (people === null) return null;
+  const isManager = (p: RelatedPerson) => p.roles.includes("manager");
+  const hasPureRecruiter = people.some((p) => p.roles.includes("recruiter") && !isManager(p));
+  const ordered = [
+    ...people.filter((p) => !isManager(p)),
+    ...people.filter(isManager).map((p) => (hasPureRecruiter ? { ...p, roles: p.roles.filter((r) => r !== "recruiter") } : p)),
+  ];
   const showCard = people.length > 0 && (meetingHref || jobsHref);
   /* ⚠️ カードが無いときは、担当者の入口だけをサイドバーの一番下へ回す（order。サイドバーは縦の flex） */
   if (!showCard) return staffEntry ? <div data-state="company-staff-entry-only" style={{ order: 10, padding: "0 4px" }}>{staffEntry}</div> : null;
 
   return (
     <JobRelatedPeopleCard
-      people={people}
+      people={ordered}
       preview={false}
       title="話せる人"
       state="company-contacts"
