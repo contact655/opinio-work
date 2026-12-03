@@ -6,7 +6,6 @@ import { CompanyLogo } from "@/components/common/CompanyLogo";
 import { CompanyInfoBox } from "@/components/companies/CompanyInfoBox";
 import { companyBrandNameParts } from "@/lib/companies/displayName";
 import { formatEmployeeSize } from "@/lib/constants/employeeBand";
-import { MEETING_CTA_BG, MEETING_CTA_FG } from "@/lib/constants/meetingCta";
 import { phaseLabel } from "@/lib/constants/phase";
 import { companyStageLabel } from "@/lib/companies/classification";
 import { BookmarkButton } from "@/components/jobseeker/BookmarkButton";
@@ -382,9 +381,9 @@ export function CompanyPane({
             <Link href={`/companies/${company.id}/casual-meeting`} style={{
               display: "inline-flex", alignItems: "center", gap: 6,
               padding: "11px 20px", borderRadius: 10, fontSize: 13, fontWeight: 700,
-              background: MEETING_CTA_BG, color: MEETING_CTA_FG, textDecoration: "none",
+              background: "var(--royal)", color: "#fff", textDecoration: "none",
               whiteSpace: "nowrap",
-            }}>話を聞いてみたい</Link>
+            }}>話を聞く</Link>
           )}
           {/* ★♡（2026-09-18）。⚠️ **自分で取りに行く設計**なので props を渡さない
                  （詳細ページ・JobPane と同じ使い方）。ここだけ別経路にしないこと。 */}
