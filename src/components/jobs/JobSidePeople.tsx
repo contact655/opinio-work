@@ -39,10 +39,16 @@ export function JobSidePeople({ jobId, companyId, companyHref, preview, peopleTi
   }, [jobId]);
 
   if (related === null) return null;
+  const team = related.filter(isTeamPerson);
+  const recruiters = related.filter((p) => !isTeamPerson(p));
+  const actions = casualHref || applyHref ? <SideActions casualHref={casualHref} applyHref={applyHref} /> : null;
   return (
     <>
-      {related.some(isTeamPerson) ? (
-        <JobRelatedPeopleCard people={related.filter(isTeamPerson)} preview={preview} title={TEAM_CARD_TITLE} state="job-team-people" />
+      {team.length > 0 ? (
+        /* ★採用担当が全員「一緒に働く人」にも入っていて採用担当の枠が出ないときは、ボタンをこちらの下に出す（2026-12-03）。
+              人ごとの「メッセージを送る」（配属先のマネージャー）はそのまま */
+        <JobRelatedPeopleCard people={team} preview={preview} title={TEAM_CARD_TITLE} state="job-team-people"
+          footer={recruiters.length === 0 ? actions : undefined} />
       ) : preview && (
         <div className="jd-card jd-side-card" data-state="job-team-people-empty">
           <h2 style={{ margin: "0 0 6px", fontSize: 15, fontWeight: 700, color: "var(--ink)" }}>{TEAM_CARD_TITLE}</h2>
@@ -54,8 +60,8 @@ export function JobSidePeople({ jobId, companyId, companyHref, preview, peopleTi
       {/* ★2026-12-03（柴さんの指示）: 採用担当の枠は、人ごとの「メッセージを送る」の代わりに［話を聞く］［応募する］を横に並べる
              （冒頭のカードと同じ色：話を聞く＝紺の塗り、応募する＝紺の線）。この時点で採用担当に送るより、申し込むほうが自然なため。
              ⚠️ 行き先が1つも無い募集は今までどおりメッセージのボタン。企業のプレビューでもボタンは出す（押すと申し込み画面へ） */}
-      <JobRelatedPeopleCard people={related.filter((p) => !isTeamPerson(p))} preview={preview}
-        {...(casualHref || applyHref ? { renderAction: () => null, footer: <SideActions casualHref={casualHref} applyHref={applyHref} /> } : {})} />
+      <JobRelatedPeopleCard people={recruiters} preview={preview}
+        {...(actions ? { renderAction: () => null, footer: actions } : {})} />
       <JobCompanyPeopleCard
         companyId={companyId}
         companyHref={companyHref}
@@ -73,7 +79,7 @@ function SideActions({ casualHref, applyHref }: { casualHref?: string; applyHref
     padding: "8px 10px", borderRadius: 10, fontSize: 14, fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap",
   };
   return (
-    <div data-state="job-side-actions" style={{ display: "flex", gap: 8, marginTop: 4 }}>
+    <div data-state="job-side-actions" style={{ display: "flex", gap: 8, marginTop: 10 }}>
       {casualHref && <Link href={casualHref} style={{ ...base, background: "var(--royal)", color: "#fff" }}>話を聞く</Link>}
       {applyHref && (
         <Link href={applyHref} style={casualHref
