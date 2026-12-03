@@ -10,7 +10,7 @@ import { TEAM_CARD_TITLE, isTeamPerson, type RelatedPerson } from "@/lib/jobs/re
  * 求人ページのサイドバーの人の枠（2026-11-26）。
  *   ①「この募集に関わる人」（/api/jobseeker/jobs/[id]/related-people）
  *     ★2026-12-03（柴さんの指示）: ①を「一緒に働く人」（配属先のマネージャー・チームメンバー）と「採用担当」の2枚に分けた。
- *       一緒に働く人が先。採用担当を兼ねる配属先のマネージャーは両方の枠に出す（2026-12-03 の続き）。
+ *       採用担当が先（2026-12-03 の続き）。採用担当を兼ねる配属先のマネージャーは、ほかに採用担当がいなければ両方の枠に出す。
  *       一緒に働く人が0人なら枠ごと出さない。⚠️ 企業のプレビュー（/biz）だけ、出し方の案内を出す
  *   ②「この会社で働く人」（①に出た人を除く。0人なら枠ごと出さない）
  *
@@ -44,10 +44,18 @@ export function JobSidePeople({ jobId, companyId, companyHref, preview, peopleTi
         ⚠️ どちらの枠も人ごとの「メッセージを送る」は出さない（「配属先のマネージャーとのメッセージは2人だけのもの…」の一文も出ない）。
            話し始める入口は採用担当の枠の下の［話を聞く］［応募する］。行き先が1つも無い募集だけ、採用担当にメッセージのボタンを出す */
   const team = related.filter(isTeamPerson).map((p) => ({ ...p, roles: p.roles.filter((r) => r !== "recruiter") }));
-  const recruiters = related.filter((p) => p.roles.includes("recruiter")).map((p) => ({ ...p, roles: ["recruiter" as const] }));
+  /* ★2026-12-03 の続き（柴さんの指示）: 配属先のマネージャーでない採用担当がいるときは、マネージャーを採用担当の枠に出さない
+        （人事の担当者がいる会社で、マネージャーが「採用担当」にも並ばないように）。いなければマネージャーを採用担当の枠にも出す */
+  const recruiterAll = related.filter((p) => p.roles.includes("recruiter"));
+  const pureRecruiters = recruiterAll.filter((p) => !isTeamPerson(p));
+  const recruiters = (pureRecruiters.length > 0 ? pureRecruiters : recruiterAll).map((p) => ({ ...p, roles: ["recruiter" as const] }));
   const actions = casualHref || applyHref ? <SideActions casualHref={casualHref} applyHref={applyHref} /> : null;
   return (
     <>
+      {/* 採用担当の枠（★2026-12-03: 「一緒に働く人」の上に移した）：［話を聞く］［応募する］を横に並べる
+             （冒頭のカードと同じ色：話を聞く＝紺の塗り、応募する＝紺の線） */}
+      <JobRelatedPeopleCard people={recruiters} preview={preview}
+        {...(actions ? { renderAction: () => null, footer: actions } : {})} />
       {team.length > 0 ? (
         <JobRelatedPeopleCard people={team} preview={preview} title={TEAM_CARD_TITLE} state="job-team-people"
           renderAction={() => null} />
@@ -59,9 +67,6 @@ export function JobSidePeople({ jobId, companyId, companyHref, preview, peopleTi
           </p>
         </div>
       )}
-      {/* 採用担当の枠：［話を聞く］［応募する］を横に並べる（冒頭のカードと同じ色：話を聞く＝紺の塗り、応募する＝紺の線） */}
-      <JobRelatedPeopleCard people={recruiters} preview={preview}
-        {...(actions ? { renderAction: () => null, footer: actions } : {})} />
       <JobCompanyPeopleCard
         companyId={companyId}
         companyHref={companyHref}
