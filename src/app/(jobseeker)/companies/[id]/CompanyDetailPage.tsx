@@ -382,7 +382,7 @@ function CompanyHeader({
   const actions = (
     <>
       {/* ★先頭のボタンは会社の状態で切り替える（2026-11-28 / 柴さんの指示）:
-             カジュアル面談を受け付けている → 「話を聞いてみたい」（紺の塗り・申込フォームへ）が先頭、フォローは2番目（線だけ）
+             カジュアル面談を受け付けている → 「話を聞いてみたい」（橙の塗り・申込フォームへ）が先頭、フォローは2番目（線だけ）
              受け付けていない           → 「フォロー」（紺の線）が先頭
           ⚠️ 条件は company.accepting_casual_meetings（isCasualMeetingOpen を通した値）だけ。右の行動カードと同じ値を見る */}
       {company.accepting_casual_meetings ? (
@@ -391,7 +391,8 @@ function CompanyHeader({
             style={{
               display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 40,
               padding: "8px 20px", borderRadius: 10, fontSize: 14, fontWeight: 700,
-              background: "var(--royal)", color: "#fff", textDecoration: "none", whiteSpace: "nowrap",
+              /* ★2026-12-03（柴さんの指示）: 「話を聞いてみたい」はどの画面でも決まりの橙（求人ページ・締めのブロック・下のバーと同じ） */
+              background: MEETING_CTA_BG, color: MEETING_CTA_FG, textDecoration: "none", whiteSpace: "nowrap",
             }}>
             話を聞いてみたい
           </Link>
@@ -1162,7 +1163,7 @@ export async function renderCompanyDetailPage(params: { id: string }, mode: bool
                   {/* ★募集があり、カジュアル面談も受け付けている会社（2026-11-28）。面談の入口も同じカードに置く */}
                   {company.accepting_casual_meetings && (
                     <Link href={`/companies/${company.id}/casual-meeting`} data-state="company-action-meeting-link"
-                      style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 44, marginTop: 10, padding: "10px 20px", borderRadius: 10, fontSize: 15, fontWeight: 700, background: "#fff", color: "var(--royal)", border: "1.5px solid var(--royal)", textDecoration: "none" }}>
+                      style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 44, marginTop: 10, padding: "10px 20px", borderRadius: 10, fontSize: 15, fontWeight: 700, background: MEETING_CTA_BG, color: MEETING_CTA_FG, textDecoration: "none" }}>
                       話を聞いてみたい
                     </Link>
                   )}
@@ -1174,7 +1175,7 @@ export async function renderCompanyDetailPage(params: { id: string }, mode: bool
                   <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: "var(--ink)" }}>カジュアル面談を受け付けています</p>
                   <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--ink-soft)" }}>選考とは別に、まずは話を聞けます</p>
                   <Link href={`/companies/${company.id}/casual-meeting`} data-state="company-action-meeting-link"
-                    style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 44, marginTop: 12, padding: "10px 20px", borderRadius: 10, fontSize: 15, fontWeight: 700, background: "var(--royal)", color: "#fff", textDecoration: "none" }}>
+                    style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 44, marginTop: 12, padding: "10px 20px", borderRadius: 10, fontSize: 15, fontWeight: 700, background: MEETING_CTA_BG, color: MEETING_CTA_FG, textDecoration: "none" }}>
                     話を聞いてみたい
                   </Link>
                   <div style={{ marginTop: 10 }}><FollowButton companyId={company.id} label="フォローして新着を受け取る" /></div>

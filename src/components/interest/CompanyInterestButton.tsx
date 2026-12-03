@@ -5,6 +5,7 @@ import Link from "next/link";
 import InterestConfirmDialog from "@/components/interest/InterestConfirmDialog";
 import { useCompanyViewerState } from "@/lib/companies/useCompanyViewerState";
 import { interestStatusText, type InterestStatus } from "@/lib/interest/constants";
+import { MEETING_CTA_BG, MEETING_CTA_FG } from "@/lib/constants/meetingCta";
 
 type State = {
   eligible: boolean;
@@ -15,9 +16,10 @@ type State = {
   conversationId: string | null;
 };
 
+/* ★2026-12-03（柴さんの指示）: 「話を聞いてみたい」はどの画面でも決まりの橙の塗り（企業ページの冒頭・求人ページと同じ形） */
 const pill = {
-  display: "inline-flex", alignItems: "center", padding: "10px 20px", borderRadius: 100, fontSize: 14, fontWeight: 700,
-  border: "1.5px solid var(--royal)", background: "#fff", color: "var(--royal)", cursor: "pointer",
+  display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 40, padding: "8px 20px", borderRadius: 10, fontSize: 14, fontWeight: 700,
+  border: "none", background: MEETING_CTA_BG, color: MEETING_CTA_FG, cursor: "pointer",
 } as const;
 
 /**
