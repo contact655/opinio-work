@@ -196,6 +196,10 @@ export function PeopleCardStyles() {
             .ppl-grid-icons { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; width: 100%; }
             .ppl-grid-follow { display: flex; flex: 1 1 96px; min-width: 0; }
             .ppl-grid-msg { display: flex; flex: 1 1 96px; min-width: 0; }
+            /* ★2026-12-03（柴さんの指示）: 一覧の［メッセージ］は紺の線（白地）。全カードに紺の塗りが並ぶと顔と名前より目立っていたため。
+                  紺の塗りはプロフィールページなど「この人に決めた」場面に残す */
+            .ppl-grid-icons .ppl-grid-msg button { background: #fff !important; color: var(--royal) !important; border: 1.5px solid var(--royal) !important; }
+            .ppl-grid-icons .ppl-grid-msg button:hover { background: var(--royal-50) !important; }
             /* ★2026-12-03（柴さんの指示「高さをもっと短く」）: 561px 以上は［メッセージ］［フォロー］を横1段に並べる（アイコンは外す）。
                   ⚠️ スマホ（560px 以下）の2列は今までどおり縦2段（カードが細いため。柴さんの指示で維持） */
             @media (min-width: 561px) {
@@ -433,6 +437,19 @@ export function PeopleCardStyles() {
           `}</style>
   );
 }
+const INITIAL_TONES = [
+  { bg: "#EEF2FB", fg: "#1F3A7A" },
+  { bg: "#E8F2F8", fg: "#1D4E6E" },
+  { bg: "#EFEDF8", fg: "#46397A" },
+  { bg: "#E9F2F1", fg: "#1F5650" },
+  { bg: "#F1F1F4", fg: "#3B4256" },
+] as const;
+function initialTone(userId: string) {
+  let h = 0;
+  for (let i = 0; i < userId.length; i++) h = (h * 31 + userId.charCodeAt(i)) >>> 0;
+  return INITIAL_TONES[h % INITIAL_TONES.length];
+}
+
 function Avatar({ card, size }: { card: AmbassadorCard; size: number }) {
   if (card.avatarUrl) {
     return (
@@ -450,11 +467,13 @@ function Avatar({ card, size }: { card: AmbassadorCard; size: number }) {
   return (
     /* ★2026-12-03（柴さんの指示）: 写真の無い人は淡い紺の背景に紺の文字（ホームの投稿と同じ）。
           濃い紺の丸に白い文字が何十個も並び、テンプレートの見本のように見えていたため。⚠️ 濃い塗りに戻さないこと */
+    /* ★2026-12-03（柴さんの指示）: 淡い色を人ごとに5色から選ぶ（同じ色の丸が並んで見分けにくかったため）。
+          ⚠️ 濃い塗りにしない・橙と緑は使わない（橙はカジュアル面談、緑は採用中の印） */
     <div style={{
       width: size, height: size, borderRadius: "50%",
-      background: "var(--royal-50)",
+      background: initialTone(card.userId).bg,
       display: "flex", alignItems: "center", justifyContent: "center",
-      fontSize: size * 0.36, fontWeight: 700, color: "var(--royal)",
+      fontSize: size * 0.36, fontWeight: 700, color: initialTone(card.userId).fg,
       flexShrink: 0,
     }}>
       {card.initial}
@@ -583,7 +602,7 @@ function HiringAvatarBadge({ hiring }: { hiring: HiringBadge }) {
   const pill: React.CSSProperties = {
     /* ★2026-12-03 の続き（柴さんの指示「顔と重なる」）: カードの右上の角にぴったり付けたタブの形にした（顔の円にかからない） */
     display: "inline-flex", alignItems: "center", gap: 3, padding: "2px 8px", borderRadius: "0 12px 0 10px", border: "none",
-    background: "#E3F3EA", color: "#17633F", fontSize: 10.5, fontWeight: 700, lineHeight: 1.3, whiteSpace: "nowrap", fontFamily: "inherit",
+    background: "#17633F", color: "#fff", fontSize: 10.5, fontWeight: 700, lineHeight: 1.3, whiteSpace: "nowrap", fontFamily: "inherit",
   };
   return (
     <span data-state="ppl-hiring-badge" style={{ position: "absolute", top: 0, right: 0, zIndex: 2, display: "block", lineHeight: 0 }}>
