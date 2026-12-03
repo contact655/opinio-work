@@ -1785,8 +1785,13 @@ function PostCard({
         post.post_type, [actor.kind === "company" ? actor.name : null, post.ref_company?.name, post.ref_job?.company?.name],
       )
     : null;
+  /* ★2026-12-03（柴さんの指示「本文を短く」）: 1件の募集の投稿は、すぐ下の募集カードに題名が出るので本文は「新しい募集を開始しました。」だけにする。
+        ⚠️ 表示だけ（DB の content は変えない）。募集カードが出ない（ref_job が無い）ときは今までどおり題名入りの本文。
+        ⚠️ パーマリンク（/feed/[postId]）は変えていない */
+  const jobPostedContent = post.post_type === "job_posted" && post.ref_job ? "新しい募集を開始しました。" : null;
   const displayContent =
     groupContent ??
+    jobPostedContent ??
     (post.post_type === "company_joined" && post.ref_company?.tagline?.trim()
       ? post.ref_company.tagline.trim()
       : strippedContent);
