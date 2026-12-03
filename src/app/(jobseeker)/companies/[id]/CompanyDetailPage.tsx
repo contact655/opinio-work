@@ -366,14 +366,17 @@ function CompanyHeader({
     isFresh ? formatUpdated(company.updated_days_ago) : null,
   ].filter((v): v is string => !!v);
   const siteHref = detail.url ? (detail.url.startsWith("http") ? detail.url : `https://${detail.url}`) : null;
+  /* ★2026-12-03（柴さんの指示）: 公式サイト・採用情報・X・LinkedIn は枠なしの文字とアイコンにした。
+        フォロー・保存・共有・公式サイト・X・in がすべて同じ枠付きの丸で並び、どれが主な操作か分からなかったため。
+        ⚠️ 枠付きにするのは主な操作（話を聞く・フォロー・保存）だけ */
   const ghost: React.CSSProperties = {
-    display: "inline-flex", alignItems: "center", gap: 5, minHeight: 34,
-    padding: "6px 14px", borderRadius: 100, fontSize: 12.5, fontWeight: 700,
-    border: "1px solid var(--line)", background: "#fff", color: "var(--ink-soft)", textDecoration: "none", whiteSpace: "nowrap",
+    display: "inline-flex", alignItems: "center", gap: 4, minHeight: 34,
+    padding: "6px 6px", fontSize: 12.5, fontWeight: 600,
+    color: "var(--ink-soft)", textDecoration: "none", whiteSpace: "nowrap",
   };
   const iconLink: React.CSSProperties = {
-    width: 34, height: 34, borderRadius: "50%", display: "inline-flex", alignItems: "center", justifyContent: "center",
-    border: "1px solid var(--line)", background: "#fff", color: "var(--ink-soft)", textDecoration: "none", flexShrink: 0,
+    width: 30, height: 34, display: "inline-flex", alignItems: "center", justifyContent: "center",
+    color: "var(--ink-mute)", textDecoration: "none", flexShrink: 0,
   };
 
   const actions = (

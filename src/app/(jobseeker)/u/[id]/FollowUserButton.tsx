@@ -128,8 +128,9 @@ export function FollowUserButton({
           style={{
             display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 4,
             width: "100%", minWidth: 0, boxSizing: "border-box", height: rail ? 28 : (cardHeight ?? 34), ...(rail || cardHeight ? { minHeight: 0 } : {}), padding: rail || narrow ? "0 4px" : "0 8px", borderRadius: 100,
-            fontSize: 12, fontWeight: 700, whiteSpace: "nowrap", fontFamily: "inherit",
-            border: `1.5px solid ${v.tone === "outline" ? "var(--royal)" : "var(--line)"}`,
+            fontSize: 12, fontWeight: 600, whiteSpace: "nowrap", fontFamily: "inherit",
+            /* ★2026-12-03: 枠を細く淡くした（カードごとに紺の太い枠のボタンが並び、下半分がボタンの列に見えていたため） */
+            border: `1px solid ${v.tone === "outline" ? "var(--royal-100)" : "var(--line)"}`,
             background: v.tone === "outline" ? "#fff" : "var(--line-soft)",
             color: v.tone === "outline" ? "var(--royal)" : "var(--ink-soft)",
             cursor: loading ? "default" : "pointer", opacity: loading ? 0.7 : 1, transition: "all 0.15s",

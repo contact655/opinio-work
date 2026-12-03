@@ -392,16 +392,18 @@ export default function MypageClient({
       {/* ★「あなたに合う会社」への入口（2026-10-15） */}
       {/* ⚠️★モバイルでは出さない（2026-10-17 / 柴さんの指示）。すぐ上のタブ「合う会社」と同じ行き先で、
              1画面目で同じ入口が2つ並んでいた（ui-debugging ⑧）。デスクトップの右の列には残す */}
+      {/* ★2026-12-03（柴さんの指示）: 「あなたに合う会社」と「職務経歴書」を1枚の中の2行にした（小さな箱が縦に並び、既製品の雰囲気が出ていたため）。
+             ⚠️ 1行ずつ枠を戻さないこと */}
+      <div className="mypage-hide-mobile" style={{ border: "1px solid var(--line)", borderRadius: 10, background: "#fff", overflow: "hidden" }}>
       <a
         href="/mypage/proposals"
         data-state="for-you-entry"
-        className="mypage-hide-mobile"
         style={{
           display: "block", textDecoration: "none", color: "var(--ink)",
-          border: "1px solid var(--line)", borderRadius: 10, padding: "14px 16px", background: "#fff",
+          padding: "14px 16px",
         }}
       >
-        <span style={{ display: "block", fontSize: 15, fontWeight: 700 }}>あなたに合う会社</span>
+        <span style={{ display: "block", fontSize: 14, fontWeight: 700 }}>あなたに合う会社</span>
         <span style={{ display: "block", fontSize: 12, color: "var(--ink-soft)", marginTop: 2, lineHeight: 1.7 }}>
           掲載中の会社を、あなたの職歴や希望から合う順に並べています →
         </span>
@@ -411,17 +413,17 @@ export default function MypageClient({
       <a
         href="/mypage/resume"
         data-state="resume-entry"
-        className="mypage-hide-mobile"
         style={{
           display: "block", textDecoration: "none", color: "var(--ink)",
-          border: "1px solid var(--line)", borderRadius: 10, padding: "14px 16px", background: "#fff",
+          padding: "14px 16px", borderTop: "1px solid var(--line-soft)",
         }}
       >
-        <span style={{ display: "block", fontSize: 15, fontWeight: 700 }}>職務経歴書</span>
+        <span style={{ display: "block", fontSize: 14, fontWeight: 700 }}>職務経歴書</span>
         <span style={{ display: "block", fontSize: 12, color: "var(--ink-soft)", marginTop: 2, lineHeight: 1.7 }}>
           入れた職歴から職務経歴書を作ります。PDF で保存できます →
         </span>
       </a>
+      </div>
 
       {/* ★採用中のマネージャーへの入口（2026-11-19）。本体は /mypage/settings。⚠️ スマホは職歴の欄の下（ProfileTab）に置く */}
       <HiringEntryCard variant="rail" className="mypage-hide-mobile" />
@@ -443,10 +445,9 @@ export default function MypageClient({
         className="mypage-hide-mobile"
         style={{
           display: "flex", alignItems: "center", justifyContent: "space-between",
-          padding: "12px 16px",
-          background: "var(--royal-50)",
-          border: "1px solid var(--royal-100)",
-          borderRadius: 10, textDecoration: "none",
+          /* ★2026-12-03: 色付きの箱をやめ、文字のリンクにした（求職者には主な導線ではないため） */
+          padding: "4px 2px",
+          textDecoration: "none",
         }}
       >
         <span style={{ display: "flex", alignItems: "center", gap: 8 }}>

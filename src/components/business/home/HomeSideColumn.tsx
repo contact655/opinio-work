@@ -5,8 +5,10 @@ import type { HomeSide } from "@/lib/business/homeTypes";
  * ★ホームの右の細い列（2026-10-12）。今月のメッセージ／求人の数／企業ページの状態。
  * ⚠️ 状態はバッジにしない（文字だけ）。⚠️ 取れなかった数は「—」（0 と出さない）。
  */
-const CARD: React.CSSProperties = { background: "#fff", border: "1px solid var(--line)", borderRadius: 14, padding: "14px 16px" };
-const H: React.CSSProperties = { margin: "0 0 8px", fontSize: 14, fontWeight: 700, color: "var(--ink)" };
+/* ★2026-12-03（柴さんの指示）: 4つの小さな箱をやめ、1枚の中を区切り線で分ける形にした（箱の積み重ねが既製品の雰囲気を出していたため）。
+      枠は aside（.home-side）が持ち、各節は余白だけ持つ。区切り線は CSS（.home-side section + section。⚠️ style の中に不等号を書かない）。⚠️ 節ごとに枠を戻さないこと */
+const CARD: React.CSSProperties = { padding: "14px 16px" };
+const H: React.CSSProperties = { margin: "0 0 6px", fontSize: 12, fontWeight: 700, color: "var(--ink-mute)", letterSpacing: "0.02em" };
 const LINK: React.CSSProperties = { fontSize: 13, fontWeight: 600, color: "var(--royal)", textDecoration: "none" };
 
 /**
@@ -31,8 +33,8 @@ export function HomeSideColumn({ side }: { side: HomeSide }) {
     { label: "停止中", n: j?.stopped, href: "/biz/jobs?status=stopped" },
   ];
   return (
-    <aside style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
-      <style>{`.home-row:hover { background: var(--bg-tint, #f6f7f9); }`}</style>
+    <aside className="home-side" style={{ display: "flex", flexDirection: "column", minWidth: 0, alignSelf: "start", background: "#fff", border: "1px solid var(--line)", borderRadius: 14 }}>
+      <style>{`.home-row:hover { background: var(--bg-tint, #f6f7f9); } .home-side section + section { border-top: 1px solid var(--line-soft); }`}</style>
       {side.quota !== undefined && (
         <section data-state="home-quota" style={CARD}>
           <h2 style={H}>今月のメッセージ</h2>
