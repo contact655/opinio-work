@@ -105,13 +105,13 @@ function PersonCard({
         <span className="jpc-role">{title ?? ""}</span>
       </a>
       {viewerId && viewerId !== employee.userId && (
-        /* ★フォロー（文字）とメッセージ（アイコン）を横に並べる（2026-12-02 / 柴さんの指示）。
-              カードの幅（132px）に両方を文字で並べると2段になるので、メッセージはアイコンだけにした。
+        /* ★フォローとメッセージを、どちらも文字のボタンで縦に並べる（2026-12-03 / 柴さんの指示・A案）。
+              それまでは横に並べてメッセージをアイコンだけにしていたが、文字とアイコンが混ざって分かりにくかった。
               ⚠️ どちらもリンク（.jpc-link）の外に置く（中に入れると押したときにプロフィールへ飛ぶ） */
         <div className="jpc-act emp-act" data-state="person-card-actions">
           <FollowUserButton targetUserId={employee.userId} initialFollowed={follow.following.has(employee.userId)}
             followsMe={follow.followers.has(employee.userId)} isAuthenticated card narrow cardHeight={34} />
-          <DMButton targetUserId={employee.userId} targetName={employee.name} variant="icon" aboutCompanyId={pageCompanyId} />
+          <DMButton targetUserId={employee.userId} targetName={employee.name} variant="cardPill" aboutCompanyId={pageCompanyId} />
         </div>
       )}
     </div>
@@ -227,7 +227,7 @@ const EMPLOYEE_GRID_CSS = `
     padding: 2px 24px 4px; margin: 0 -24px; scroll-padding-inline: 24px; }
   .emp-row::-webkit-scrollbar { display: none; }
   .emp-row .jpc-card { flex: 0 0 132px; padding: 14px 8px 12px; }
-  .emp-act { gap: 6px; align-items: flex-start; }
+  .emp-act { gap: 6px; flex-direction: column; align-items: stretch; }
   .emp-row-more { flex: 0 0 112px; scroll-snap-align: start; border: 1px dashed var(--line); border-radius: 12px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
     font-size: 13px; font-weight: 700; color: var(--royal); text-decoration: none; background: #fff; }
@@ -431,7 +431,8 @@ export function CurrentEmployeesSection({
               ))}
             </div>}
             {/* ★凡例が絞り込みのボタンを兼ねる（2026-10-21） */}
-            <RoleFilterChips entries={entries} selected={roleSel} onSelect={setRoleSel} colored={showBar} />
+            {/* ★職種が1つだけなら出さない（2026-12-03。絞っても同じ人しか出ないため） */}
+            {entries.length >= 2 && <RoleFilterChips entries={entries} selected={roleSel} onSelect={setRoleSel} colored={showBar} />}
           </div>
         );
       })()}
