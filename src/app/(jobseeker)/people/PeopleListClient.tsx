@@ -564,7 +564,7 @@ export function HiringBadgeChip({ companyName, selfDeclared = false }: { company
   );
 }
 
-/** ★カードの顔の下に重ねる「採用中・N件」（2026-12-03）。押すとその人の募集の一覧が開く（募集が無ければ「採用中」だけで押せない）。
+/** ★カードの右上の「募集 N件」（2026-12-03）。押すとその人の募集の一覧が開く（募集が無ければ「採用中」だけで押せない）。
  *  ⚠️ 一覧はカードの上に重ねて出す（カードの高さを変えない）。⚠️ 押してもカード（プロフィールへの遷移）に伝えない */
 function HiringAvatarBadge({ hiring }: { hiring: HiringBadge }) {
   const [open, setOpen] = useState(false);
@@ -577,16 +577,16 @@ function HiringAvatarBadge({ hiring }: { hiring: HiringBadge }) {
   }, [open]);
   const title = `${hiring.companyName}で、自分のチームの仲間を探しています${hiring.selfDeclared ? `（${SELF_DECLARED_LABEL}）` : ""}${hiring.note ? `：${hiring.note}` : ""}`;
   const pill: React.CSSProperties = {
-    display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 8px", borderRadius: 999, border: "2px solid #fff",
+    display: "inline-flex", alignItems: "center", gap: 3, padding: "2px 8px", borderRadius: 999, border: "none",
     background: "#E3F3EA", color: "#17633F", fontSize: 11, fontWeight: 700, lineHeight: 1.5, whiteSpace: "nowrap", fontFamily: "inherit",
   };
   return (
-    <span data-state="ppl-hiring-badge" style={{ position: "absolute", left: "50%", bottom: -10, transform: "translateX(-50%)", zIndex: 2 }}>
+    <span data-state="ppl-hiring-badge" style={{ position: "absolute", top: 8, right: 8, zIndex: 2 }}>
       {jobs.length > 0 ? (
         <button type="button" aria-expanded={open} title={title}
           onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen((v) => !v); }}
           style={{ ...pill, cursor: "pointer" }}>
-          {HIRING_BADGE_LABEL}・{jobs.length}件
+          募集 {jobs.length}件
           <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
             style={{ transform: open ? "rotate(180deg)" : undefined }}><polyline points="6 9 12 15 18 9" /></svg>
         </button>
@@ -595,7 +595,7 @@ function HiringAvatarBadge({ hiring }: { hiring: HiringBadge }) {
       )}
       {open && (
         <div role="menu" onClick={(e) => e.stopPropagation()}
-          style={{ position: "absolute", top: "calc(100% + 6px)", left: "50%", transform: "translateX(-50%)", zIndex: 20, width: 240,
+          style={{ position: "absolute", top: "calc(100% + 6px)", right: 0, zIndex: 20, width: 240,
             background: "#fff", border: "1px solid var(--line)", borderRadius: 10, boxShadow: "0 8px 24px rgba(15,23,42,0.12)", padding: 6, textAlign: "left" }}>
           {jobs.map((j) => (
             <a key={j.id} role="menuitem" href={`/jobs/${j.slug ?? j.id}`}
@@ -689,15 +689,16 @@ export function GridCard({ card, myUserId, followedUserIds, followerUserIds = []
              名前の下に置いていたときは、会社名・職種の行数で上下の位置が人ごとにずれていた。
           ⚠️ カードが細い幅（1440px 以上の5列・560px 以下の2列）では顔と重なるので、
              CSS（.ppl-consult-corner）で文字を隠してアイコンだけにする。 */}
-      {consultable && <div className="ppl-consult-corner"><ConsultBadge /></div>}
+      {consultable && <div className="ppl-consult-corner" style={hiring ? { right: "auto", left: 10 } : undefined}><ConsultBadge /></div>}
+      {/* ★採用マネージャー（2026-12-03 / 柴さんの指示）: カードの右上に「募集 N件 ▾」（募集が無ければ「採用中」）。
+             名前の横に置くと名前が左に寄り、別の行にするとカードが伸び、顔に重ねると窮屈だったため。
+             ⚠️ 「相談可能」と両方ある人は、相談可能を左上に回す */}
+      {hiring && <HiringAvatarBadge hiring={hiring} />}
 
       {/* アバター */}
       {/* ★2026-12-03（柴さんの指示「縦が長い」）: カードの余白・会社と職種は1行にして詰めた。顔は 72px のまま（56px に縮めたら小さすぎた） */}
       <div style={{ marginBottom: 8, display: "flex", justifyContent: "center", position: "relative" }}>
         <Avatar card={card} size={narrow ? 56 : 72} />
-        {/* ★採用マネージャー（2026-12-03 / 柴さんの指示・A案）: 「採用中」と「募集中 N件」を1つのバッジにまとめ、顔の下端に重ねる。
-               名前の横に置くと名前が左に寄り、別の行にするとカードが伸びて全カードの高さも伸びたため */}
-        {hiring && <HiringAvatarBadge hiring={hiring} />}
       </div>
 
       {/* 名前・役職・所属 */}
