@@ -811,50 +811,13 @@ function PendingInvitesSection({
   const PERM_LABELS = PERMISSION_LABEL;
 
   return (
-    <div style={{ marginTop: 28 }}>
-      <div style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 8,
-        marginBottom: 12,
-      }}>
-        <div style={{
-          display: "flex", alignItems: "center", gap: 8,
-          padding: "5px 12px 5px 10px",
-          background: "var(--warm-soft)",
-          border: "1px solid #F59E0B44",
-          borderRadius: 100,
-        }}>
-          {/* envelope + clock icon */}
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--warm-ink)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
-            <polyline points="22,6 12,13 2,6"/>
-          </svg>
-          <span style={{ fontSize: 12, fontWeight: 700, color: "var(--warm-ink)", letterSpacing: "0.04em" }}>
-            招待中
-          </span>
-          <span style={{
-            fontFamily: "var(--font-inter), var(--font-noto)",
-            fontSize: 11,
-            fontWeight: 700,
-            padding: "0px 6px",
-            borderRadius: 100,
-            /* ⚠️ 白文字 on `--warm`(#F59E0B) は **2.15**（11px には 4.5 が要る）。
-                  塗りを `--warm-strong`(#92400E) にすると白で **7.09**。
-               ⚠️★**2026-09-21 まで、ここは `--warm-ink`(#B45309) と書いてあった。**
-                  `--warm-ink` は 2026-09-02 に #B45309 → #92400E へ変わっており、
-                  **コメントだけが古い値のまま残っていた**（5.02 は #B45309 のときの比）。
-               ⚠️ これは「文字色の移行」とは別の系統（白文字を塗りに載せている側）。
-                  塗り用のトークンは `--warm-strong` / `--success-strong`（globals.css）。 */
-            background: "var(--warm-strong)",
-            color: "#fff",
-          }}>
-            {invites.length}
-          </span>
-        </div>
-        <span style={{ fontSize: 11, color: "var(--ink-mute)" }}>
-          メールで招待済み・承認待ち
-        </span>
+    <div data-state="pending-invites" style={{ marginTop: 20 }}>
+      {/* ★2026-12-03（柴さんの指示）: 黄色の札と黄色の箱をやめ、見出しの文字と白い一覧にした（既製品の雰囲気が強かったため）。
+             期限切れなど注意が要る行だけ、行の中で色を使う */}
+      <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 8 }}>
+        <h3 style={{ margin: 0, fontSize: 13, fontWeight: 700, color: "var(--ink)" }}>招待中</h3>
+        <span style={{ fontSize: 12, color: "var(--ink-mute)", fontFamily: "var(--font-inter), var(--font-noto)" }}>{invites.length}</span>
+        <span style={{ fontSize: 12, color: "var(--ink-mute)" }}>・メールで招待済み・承認待ち</span>
       </div>
 
       {invites.length === 0 ? (
@@ -871,10 +834,9 @@ function PendingInvitesSection({
         </div>
       ) : (
         <div style={{
-          background: "#FFFBEB",
-          border: "1px solid #F59E0B44",
-          borderLeft: "3px solid var(--warm)",
-          borderRadius: 12,
+          background: "#fff",
+          border: "1px solid var(--line)",
+          borderRadius: 10,
           overflow: "hidden",
         }}>
           {invites.map((invite, index) => {
@@ -1070,6 +1032,22 @@ function PendingInvitesSection({
 }
 
 // ── MembersClient ───────────────────────────────────────────────────
+/** ★設定画面の1節（2026-12-03）。左に見出しと説明、右に中身。CSS は MembersClient の .set-sec */
+function SettingsSection({ title, description, count, link, children }: {
+  title: string; description: string; count?: number; link?: { href: string; label: string }; children: React.ReactNode;
+}) {
+  return (
+    <section className="set-sec" aria-label={title}>
+      <div className="set-sec-head">
+        <h2>{title}{typeof count === "number" && <span style={{ marginLeft: 6, fontWeight: 500, color: "var(--ink-mute)", fontFamily: "var(--font-inter), var(--font-noto)" }}>{count}</span>}</h2>
+        <p>{description}</p>
+        {link && <a href={link.href} style={{ display: "inline-block", marginTop: 8, fontSize: 12.5, fontWeight: 600, color: "var(--royal)", textDecoration: "none" }}>{link.label} →</a>}
+      </div>
+      <div className="set-sec-body">{children}</div>
+    </section>
+  );
+}
+
 export function MembersClient({ slackSettings = null, notificationMembers = [], notificationEmails = [], initialMembers, initialPendingInvites, joinRequests = [], currentUserId, isAdmin = true }: Props) {
   const router = useRouter();
 
@@ -1223,19 +1201,20 @@ export function MembersClient({ slackSettings = null, notificationMembers = [], 
 
 
   return (
-    <div>
+    /* ★広い画面で横に間延びしないよう、設定画面は幅を決める（2026-12-03） */
+    <div style={{ maxWidth: 1080 }}>
       {/* ページヘッダー */}
       <div style={{
         display: "flex",
         justifyContent: "space-between",
         alignItems: "flex-start",
-        marginBottom: 16,
+        marginBottom: 8,
       }}>
         <div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 4 }}>
             <h1 style={{
               fontWeight: 700,
-              fontSize: 18,
+              fontSize: 20,
               color: "var(--ink)",
               margin: 0,
             }}>
@@ -1267,7 +1246,6 @@ export function MembersClient({ slackSettings = null, notificationMembers = [], 
               padding: "9px 18px", background: "var(--royal)", color: "#fff",
               border: "none", borderRadius: 8, fontSize: 13, fontWeight: 600,
               cursor: "pointer", flexShrink: 0, marginLeft: 24,
-              boxShadow: "0 2px 6px rgba(0,35,102,0.2)",
             }}
           >
             メンバーを追加
@@ -1278,24 +1256,44 @@ export function MembersClient({ slackSettings = null, notificationMembers = [], 
       {/* ★参加の依頼（2026-10-18）。管理者だけ */}
       {isAdmin && <JoinRequestsCard requests={joinRequests} onToast={setToastMessage} />}
 
-      {/* ── 採用担当 ── */}
-      <>
+      {/* ★2026-12-03（柴さんの指示）: 設定画面の形にした。節ごとに左に見出しと説明、右に中身（Linear・Vercel・Stripe の設定画面と同じ読み方）。
+             ⚠️ 見た目は SettingsSection（このファイルの下）と .set-sec の CSS。⚠️ style の中に不等号・アンパサンドを書かない */}
+      <style>{`
+        .set-sec { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 32px; padding: 28px 0; border-top: 1px solid var(--line); }
+        .set-sec-head h2 { margin: 0; font-size: 14px; font-weight: 700; color: var(--ink); }
+        .set-sec-head p { margin: 6px 0 0; font-size: 12.5px; line-height: 1.7; color: var(--ink-mute); }
+        .set-sec-body { min-width: 0; }
+        .mem-head { display: flex; align-items: center; gap: 14px; padding: 9px 20px; background: var(--bg-tint); border-bottom: 1px solid var(--line); font-size: 11.5px; font-weight: 600; color: var(--ink-mute); }
+        @media (max-width: 900px) {
+          .set-sec { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 22px 0; }
+        }
+      `}</style>
+      <SettingsSection title="メンバー" count={activeMembers.length}
+        description="OPINIO Business を使う人と、その役割です。役割で使える機能が変わります。">
           {activeMembers.length === 0 ? (
-            <div style={{ padding: "32px 24px", textAlign: "center", color: "var(--ink-mute)", fontSize: 13, background: "var(--bg-tint)", border: "1px dashed var(--line)", borderRadius: 10, marginBottom: 24 }}>
+            <div style={{ padding: "32px 24px", textAlign: "center", color: "var(--ink-mute)", fontSize: 13, background: "#fff", border: "1px solid var(--line)", borderRadius: 10 }}>
               採用担当メンバーがいません
             </div>
           ) : (
             /* ★カードの格子をやめ、1人1行の一覧にした（2026-09-22）。
                   カードはメールと日付しか載っておらず、3列の格子だと空白ばかりだった。
                   他の /biz の一覧（求人・候補者）と同じ読み方にする。 */
-            <div style={{ background: "#fff", border: "1px solid var(--line)", borderRadius: 12, overflow: "hidden", marginBottom: 24 }}>
+            <div style={{ background: "#fff", border: "1px solid var(--line)", borderRadius: 10, overflow: "hidden" }}>
               <style>{`
                 .mem-row:hover { background: var(--bg-tint); }
                 @media (max-width: 720px) {
                   .mem-row { flex-wrap: wrap; }
                   .mem-row-meta { width: 100%; padding-left: 50px; }
+                  .mem-head { display: none; }
                 }
               `}</style>
+              {/* ★列の見出し（2026-12-03）。⚠️ 幅は .mem-row-meta の中身と合わせる（役割 / 追加日 / 操作） */}
+              <div className="mem-head" aria-hidden="true">
+                <span style={{ flex: 1, paddingLeft: 50 }}>名前</span>
+                <span style={{ width: 72 }}>役割</span>
+                <span style={{ width: 110 }}>追加日</span>
+                {isAdmin && <span style={{ width: 32 }} />}
+              </div>
               {activeMembers.map((member, idx) => {
                 const isSelf = member.user_id === currentUserId;
                 const perm = member.permission;
@@ -1306,13 +1304,13 @@ export function MembersClient({ slackSettings = null, notificationMembers = [], 
                     display: "flex", alignItems: "center", gap: 14, padding: "14px 20px",
                     borderTop: idx === 0 ? "none" : "1px solid var(--line-soft)",
                   }}>
-                    <div style={{ width: 36, height: 36, borderRadius: "50%", background: member.gradient, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 700, color: "#fff", flexShrink: 0 }}>
+                    <div style={{ width: 36, height: 36, borderRadius: "50%", background: "var(--royal-50)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 700, color: "var(--royal)", flexShrink: 0 }}>
                       {member.initial}
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                         <span style={{ fontSize: 14, fontWeight: 700, color: "var(--ink)" }}>{member.name}</span>
-                        {isSelf && <span style={{ fontSize: 11, fontWeight: 700, padding: "1px 7px", borderRadius: 100, background: "var(--royal)", color: "#fff" }}>あなた</span>}
+                        {isSelf && <span style={{ fontSize: 11, fontWeight: 600, padding: "1px 7px", borderRadius: 4, background: "var(--bg-tint)", color: "var(--ink-soft)" }}>あなた</span>}
                       </div>
                       <div style={{ fontSize: 12, color: "var(--ink-mute)", marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {/* ⚠️ 役職・部署が無いときは「未設定」で埋めない（行ごと出さず、メールだけ） */}
@@ -1330,10 +1328,10 @@ export function MembersClient({ slackSettings = null, notificationMembers = [], 
                     </div>
                     <div className="mem-row-meta" style={{ display: "flex", alignItems: "center", gap: 14, flexShrink: 0 }}>
                       {/* ★役割は灰色の文字で出す（色のバッジにしない。2026-10-12） */}
-                      <span title={PERMISSION_HINT[perm]} data-state={`role-${perm}`} style={{ fontSize: 12, color: "var(--ink-soft)", whiteSpace: "nowrap" }}>
+                      <span title={PERMISSION_HINT[perm]} data-state={`role-${perm}`} style={{ fontSize: 12.5, color: "var(--ink-soft)", whiteSpace: "nowrap", width: 72 }}>
                         {PERMISSION_LABEL[perm]}
                       </span>
-                      <span style={{ fontSize: 12, color: "var(--ink-mute)", whiteSpace: "nowrap", minWidth: 110 }}>{formatDate(member.created_at)} 追加</span>
+                      <span style={{ fontSize: 12.5, color: "var(--ink-mute)", whiteSpace: "nowrap", width: 110 }}>{formatDate(member.created_at)}</span>
                       {isAdmin && <DropdownMenu member={member} isSelf={isSelf} isLastAdmin={isLastAdmin} onAction={openDialog} onEditProfile={(t) => { setProfileError(null); setEditProfileTarget(t); }} />}
                     </div>
                   </div>
@@ -1353,11 +1351,20 @@ export function MembersClient({ slackSettings = null, notificationMembers = [], 
             onToast={setToastMessage}
           />
           )}
+      </SettingsSection>
           {/* ★通知の宛先（2026-10-12 に企業ページの設定タブから移した）。即時保存 */}
-          <NotificationRecipientsCard members={notificationMembers} initialEmails={notificationEmails} canEdit={isAdmin} />
+          <SettingsSection title="通知の宛先"
+            description="応募・カジュアル面談の申込・参加のリクエストが届いたときに、お知らせのメールを送る宛先です。変えるとすぐに保存されます。">
+            <NotificationRecipientsCard members={notificationMembers} initialEmails={notificationEmails} canEdit={isAdmin} bare />
+          </SettingsSection>
           {/* ★Slack 通知（2026-10-12）。管理者だけ（設定は管理者しか読めない） */}
-          {isAdmin && slackSettings && <SlackNotificationCard initial={slackSettings} />}
-      </>
+          {isAdmin && slackSettings && (
+            <SettingsSection title="Slack 通知"
+              description="返信・面談の申込・応募があったら、Slack のチャンネルにお知らせします。メッセージの本文や連絡先は送りません。"
+              link={{ href: "/biz/help/slack", label: "Slack の設定方法" }}>
+              <SlackNotificationCard initial={slackSettings} bare />
+            </SettingsSection>
+          )}
 
       {/* 役職・部署編集ダイアログ */}
       {editProfileTarget && (

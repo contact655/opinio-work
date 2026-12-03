@@ -11,7 +11,8 @@ import type { SlackSettingsView } from "@/lib/notify/slack";
  * ⚠️ 管理者だけが操作できる（API も 403 で断る）。管理者でない人には何も出さない（呼び出し側）。
  * ⚠️ 保存ボタン方式（URL と種類をまとめて保存）。テスト送信は保存済みの URL に送る。
  */
-export function SlackNotificationCard({ initial }: { initial: SlackSettingsView }) {
+/** @param bare 見出し・説明・枠を出さない（2026-12-03。/biz/members の設定画面の節に入れるとき） */
+export function SlackNotificationCard({ initial, bare = false }: { initial: SlackSettingsView; bare?: boolean }) {
   const [view, setView] = useState(initial);
   const [editingUrl, setEditingUrl] = useState(!initial.maskedUrl);
   const [url, setUrl] = useState("");
@@ -68,7 +69,8 @@ export function SlackNotificationCard({ initial }: { initial: SlackSettingsView 
   const btn: React.CSSProperties = { height: 34, padding: "0 14px", borderRadius: 8, border: "1px solid var(--line)", background: "#fff", fontSize: 13, fontWeight: 600, color: "var(--ink)", cursor: "pointer", fontFamily: "inherit" };
 
   return (
-    <section data-state="slack-card" aria-label="Slack 通知" style={{ background: "#fff", border: "1px solid var(--line)", borderRadius: 12, padding: "18px 20px", marginTop: 16 }}>
+    <section data-state="slack-card" aria-label="Slack 通知" style={bare ? undefined : { background: "#fff", border: "1px solid var(--line)", borderRadius: 12, padding: "18px 20px", marginTop: 16 }}>
+      {!bare && (<>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
         <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "var(--ink)" }}>Slack 通知</h2>
         <Link href="/biz/help/slack" style={{ fontSize: 12.5, color: "var(--royal)", fontWeight: 600 }}>Slack の設定方法</Link>
@@ -76,6 +78,7 @@ export function SlackNotificationCard({ initial }: { initial: SlackSettingsView 
       <p style={{ margin: "4px 0 14px", fontSize: 12.5, color: "var(--ink-soft)", lineHeight: 1.7 }}>
         返信・面談の申込・応募があったら、Slack のチャンネルにお知らせします。メッセージの本文や連絡先は送りません。
       </p>
+      </>)}
 
       {view.pausedAt ? (
         <p role="alert" data-state="slack-paused" style={{ margin: "0 0 12px", padding: "8px 12px", borderRadius: 8, background: "var(--warm-soft)", border: "1px solid #FDE68A", fontSize: 12.5, color: "var(--warm-ink)" }}>
