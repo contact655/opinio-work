@@ -37,7 +37,7 @@ type Props = {
    * card / icon / action … 白い枠のボタン・白い丸・フィードの操作行
    * block    … ★横幅いっぱいの塗りの主ボタン・高さ44px（転職ルートの経験者のカード。2026-11-11）
    */
-  variant?: "button" | "primary" | "iconPrimary" | "link" | "menuItem" | "card" | "icon" | "action" | "block" | "rail";
+  variant?: "button" | "primary" | "iconPrimary" | "link" | "menuItem" | "card" | "cardPill" | "icon" | "action" | "block" | "rail";
   /** ★企業ページの社員の行から送るとき、その会社の id（2026-10-18）。相談の「聞きたい話」でその会社を選んだ状態にする */
   aboutCompanyId?: string | null;
   /** ★「この経験について聞く」から開くとき、その職歴の id（2026-11-05）。相談の「聞きたい話」でその会社を選んだ状態にする */
@@ -164,7 +164,7 @@ export function DMButton({ targetUserId, targetName, label: labelProp, variant =
     }
   }
 
-  const floatingNotice = variant === "block" || variant === "rail" || variant === "card" || variant === "icon" || variant === "action" || variant === "primary" || variant === "iconPrimary";
+  const floatingNotice = variant === "block" || variant === "rail" || variant === "card" || variant === "cardPill" || variant === "icon" || variant === "action" || variant === "primary" || variant === "iconPrimary";
   useEffect(() => {
     if (!notice || !floatingNotice) return;
     const t = setTimeout(() => setNotice(null), 4000);
@@ -217,6 +217,14 @@ export function DMButton({ targetUserId, targetName, label: labelProp, variant =
             color: loading ? "var(--ink-mute)" : "var(--royal)", borderRadius: 9, fontSize: 12, fontWeight: 600, fontFamily: "inherit",
             border: "1.5px solid var(--royal-100)", whiteSpace: "nowrap", cursor: loading ? "default" : "pointer" }}>
           {ICON}{text}
+        </button>
+      ) : variant === "cardPill" ? (
+        /* ★人のカード（企業ページの現役社員・OB/OG）の「メッセージ」（2026-12-03）。すぐ上の「フォロー」（FollowUserButton card・34px の丸）と同じ形 */
+        <button type="button" onClick={handleClick} disabled={loading} data-action="dm-card-pill" className="btn-fixed-size"
+          style={{ width: "100%", height: 34, minWidth: 0, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", padding: "0 4px",
+            background: "#fff", color: loading ? "var(--ink-mute)" : "var(--royal)", borderRadius: 100, fontSize: 12, fontWeight: 700, fontFamily: "inherit",
+            border: "1.5px solid var(--royal-100)", whiteSpace: "nowrap", cursor: loading ? "default" : "pointer" }}>
+          {loading ? "準備中..." : (labelProp ?? "メッセージ")}
         </button>
       ) : variant === "icon" ? (
         <button type="button" onClick={handleClick} disabled={loading} data-action="dm-icon" aria-label={`${targetName}さんにメッセージを送る`} title="メッセージを送る" className="btn-fixed-size"
