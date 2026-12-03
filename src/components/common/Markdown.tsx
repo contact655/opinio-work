@@ -29,13 +29,16 @@ export function Markdown({ children, jobBody = false }: {
   jobBody?: boolean;
 }) {
   const text = jobBody ? formatJobBody(children) : children;
+  /* ★求人の本文だけ行間を詰める（2026-12-03 / 柴さんの指示「行間が空きすぎ」）: 1.85 → 1.7、箇条書きの項目の間 4px → 2px。
+        段落の区切り（14px）と見出しの上（20px）はそのまま。企業の説明文・記事は今までどおり 1.85 */
+  const lh = jobBody ? 1.7 : 1.85;
   return (
     <div className="opinio-md">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
           p: ({ children }) => (
-            <p style={{ margin: "0 0 14px", fontSize: 15, color: "var(--ink)", lineHeight: 1.85, fontFamily: "var(--font-inter), var(--font-noto)" }}>{children}</p>
+            <p style={{ margin: "0 0 14px", fontSize: 15, color: "var(--ink)", lineHeight: lh, fontFamily: "var(--font-inter), var(--font-noto)" }}>{children}</p>
           ),
           /* ★求人の本文の「■◯◯」は h3・16px の小見出し（2026-11-26。カードの見出し「仕事内容」の下に入る） */
           h1: ({ children }) => <h3 style={H}>{children}</h3>,
@@ -44,7 +47,7 @@ export function Markdown({ children, jobBody = false }: {
           ul: ({ children }) => <ul style={jobBody ? DOT_LIST : LIST}>{children}</ul>,
           ol: ({ children }) => <ol style={LIST}>{children}</ol>,
           li: ({ children }) => (
-            <li style={{ fontSize: 15, color: "var(--ink)", lineHeight: 1.85, marginBottom: 4, fontFamily: "var(--font-inter), var(--font-noto)" }}>{children}</li>
+            <li style={{ fontSize: 15, color: "var(--ink)", lineHeight: lh, marginBottom: jobBody ? 2 : 4, fontFamily: "var(--font-inter), var(--font-noto)" }}>{children}</li>
           ),
           strong: ({ children }) => <strong style={{ fontWeight: 700, color: "var(--ink)" }}>{children}</strong>,
           /* ⚠️ 企業が書いたリンクは新規タブ＋ noopener。rel を外さないこと。 */
