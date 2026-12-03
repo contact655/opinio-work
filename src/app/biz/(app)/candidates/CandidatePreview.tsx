@@ -77,7 +77,8 @@ export function CompanyContactsSection({ contacts, history }: { contacts: Compan
   if (lines.length === 0 && contacts !== undefined) return null;
   return (
     <section data-state="company-contacts" style={{ marginTop: 16, paddingTop: 14, borderTop: "1px solid var(--line-soft)" }}>
-      <h3 style={{ margin: "0 0 6px", fontSize: 12, fontWeight: 700, color: "var(--ink-mute)", letterSpacing: "0.02em" }}>自社との接点</h3>
+      {/* ★見出しは下のプロフィールの節（職歴・スキル）と同じ形（2026-12-03。灰色の小さな見出しと太字の見出しが混ざって読みにくかったため） */}
+      <h3 style={{ margin: "0 0 8px", fontSize: 13, fontWeight: 700, color: "var(--ink)" }}>自社との接点</h3>
       {lines.length > 0 ? (
         <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 4 }}>
           {lines.map((l) => <li key={l.key} data-state={`contact-${l.key}`} style={{ fontSize: 13, lineHeight: 1.6, color: "var(--ink)", overflowWrap: "anywhere" }}>{l.text}</li>)}
@@ -106,7 +107,7 @@ export function TransferPrefsBox({ candidate }: { candidate: Candidate }) {
   return (
     <section data-state="transfer-prefs" style={{ marginTop: 16, paddingTop: 14, borderTop: "1px solid var(--line-soft)" }}>
       {/* ★2026-10-30: 見出しを「転職意欲」から変えた。中身は関心のある職種・希望勤務地で、転職への意向は名前の横の札に出ている */}
-      <h3 style={{ margin: "0 0 6px", fontSize: 12, fontWeight: 700, color: "var(--ink-mute)", letterSpacing: "0.02em" }}>転職の希望</h3>
+      <h3 style={{ margin: "0 0 8px", fontSize: 13, fontWeight: 700, color: "var(--ink)" }}>転職の希望</h3>
       <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "max-content minmax(0, 1fr)", columnGap: 14, rowGap: 4, fontSize: 13, lineHeight: 1.6 }}>
         {rows.map((r) => (
           <div key={r.label} style={{ display: "contents" }}>
@@ -202,11 +203,17 @@ export function CandidatePreview({ candidate: c, onClose, onNoteCountChange, can
         ⚠️ スイッチが無効なら undefined で何も出さない。記録が無い（null）も出さない */
   const activityText = c.activity ? ACTIVITY_LABELS[c.activity] : null;
   /* ★2026-10-30（柴さんの指示）: 居住地とプロフィールの更新は下の要約のマスにだけ出す（同じ値を2回並べない） */
-  const metaItems = [c.age != null ? `${c.age}歳` : null, c.genderLabel ?? null, tenure, [c.currentRole, c.currentCompany].filter(Boolean).join(" · ") || null, activityText].filter((x): x is string => !!x);
+  const metaItems = [c.age != null ? `${c.age}歳` : null, c.genderLabel ?? null, tenure, [c.currentCompany, c.currentRole].filter(Boolean).join("／") || null, activityText].filter((x): x is string => !!x);
   const meta = metaItems.length ? (
-    <span data-state="preview-meta" style={{ display: "flex", flexWrap: "wrap", columnGap: 12, rowGap: 2, minWidth: 0 }}>
+    <span data-state="preview-meta" style={{ display: "flex", flexWrap: "wrap", columnGap: 0, rowGap: 2, minWidth: 0, color: "var(--ink-soft)" }}>
       {/* ⚠️ 1項目が行より長いとき（長い役職・社名）は省略記号で切る（全文は title）。2026-10-13 に枠からはみ出していたのを直した */}
-      {metaItems.map((m) => <span key={m} title={m} style={{ whiteSpace: "nowrap", maxWidth: "100%", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{m}</span>)}
+      {/* ★項目の間は「・」（2026-12-03。空白だけだと「28歳 社会人3年 AE · Salesforce」がどこで切れるか分かりにくかった。一覧の3行目と同じ区切り） */}
+      {metaItems.map((m, i) => (
+        <span key={m} style={{ display: "inline-flex", minWidth: 0, maxWidth: "100%" }}>
+          {i > 0 && <span aria-hidden="true" style={{ padding: "0 6px", color: "var(--ink-mute)" }}>・</span>}
+          <span title={m} style={{ whiteSpace: "nowrap", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{m}</span>
+        </span>
+      ))}
     </span>
   ) : null;
 
