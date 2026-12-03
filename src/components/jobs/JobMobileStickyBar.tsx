@@ -3,7 +3,7 @@
 /**
  * 求人ページの下の固定バー（1023px 以下）。ヘッダーカードを過ぎたら出す。
  *
- * ★2026-11-26 に［話を聞いてみたい］［応募する］の2つを横に並べる形にした（柴さんの指示）。
+ * ★2026-11-26 に［話を聞いてみたい］［応募する］の2つを横に並べる形にした（柴さんの指示）。2026-12-03 に文言を「話を聞く」・紺の塗りにした。
  *   保存はヘッダーカードのボタンにあるので、ここには置かない。
  * ⚠️ ボタンの出し分けはヘッダーカード（JobDetailView の JobHeaderActions）と同じ props を渡す。
  *    片方だけに条件を足さないこと。
@@ -12,7 +12,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { MEETING_CTA_BG, MEETING_CTA_FG } from "@/lib/constants/meetingCta";
 
 type Props = {
   /** カジュアル面談の申込先。受け付けない企業では undefined */
@@ -59,9 +58,9 @@ export function JobMobileStickyBar({ casualHref, applyHref }: Props) {
           <div style={{ maxWidth: 480, margin: "0 auto", padding: "10px 16px", display: "flex", gap: 8 }}>
             {casualHref && (
               <Link href={casualHref} tabIndex={visible ? 0 : -1} style={{
-                ...base, background: MEETING_CTA_BG, color: MEETING_CTA_FG,
+                ...base, background: "var(--royal)", color: "#fff",
               }}>
-                話を聞いてみたい
+                話を聞く
               </Link>
             )}
             {applyHref && (

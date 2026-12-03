@@ -51,7 +51,6 @@ import { SCHEMA_EMPLOYMENT_TYPE } from "@/lib/constants/schemaEmploymentType";
 import { formatEmployeeSize } from "@/lib/constants/employeeBand";
 import { Markdown } from "@/components/common/Markdown";
 import { jobPointLines } from "@/lib/jobs/jobPoints";
-import { MEETING_CTA_BG, MEETING_CTA_FG } from "@/lib/constants/meetingCta";
 import ViewBeacon from "@/components/views/ViewBeacon";
 import { getOwnCompanyId } from "@/lib/companies/ownCompany";
 import { OwnCompanyNote } from "@/components/companies/OwnCompanyNote";
@@ -86,7 +85,7 @@ function salaryRange(min: number, max: number): string | null {
   return null;
 }
 
-/** 「話を聞いてみたい」「応募する」。冒頭のカードとサイドバーの行動カードで同じものを使う */
+/** 「話を聞く」（紺の塗り）「応募する」（紺の線）。冒頭のカードとサイドバーの行動カードで同じものを使う */
 function MainActions({ casualHref, applyHref }: { casualHref?: string; applyHref?: string }) {
   if (!casualHref && !applyHref) return null;
   const base: React.CSSProperties = {
@@ -95,12 +94,10 @@ function MainActions({ casualHref, applyHref }: { casualHref?: string; applyHref
   };
   return (
     <>
-      {/* ⚠️ カジュアル面談の色はサイト全体の決まり（ui-conventions「色の役割」: オレンジはカジュアル面談だけ）。
-             色は lib/constants/meetingCta.ts から取る。呼び出し側に直書きしない */}
       {casualHref && (
-        /* ★2026-12-03: 光るような影を外した（ここだけ浮いて既製品の雰囲気が出ていたため）。色は決まりの橙のまま */
-        <Link href={casualHref} data-state="cta-meeting" style={{ ...base, background: MEETING_CTA_BG, color: MEETING_CTA_FG }}>
-          話を聞いてみたい
+        /* ★2026-12-03: 光るような影を外した（ここだけ浮いて既製品の雰囲気が出ていたため）。2026-12-03 の続きで「話を聞く」・紺の塗りにした（企業ページと同じ） */
+        <Link href={casualHref} data-state="cta-meeting" style={{ ...base, background: "var(--royal)", color: "#fff" }}>
+          話を聞く
         </Link>
       )}
       {applyHref && (
