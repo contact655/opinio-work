@@ -18,9 +18,22 @@ export type RelatedPerson = {
 
 export const RELATED_ROLE_LABEL: Record<RelatedRole, string> = {
   recruiter: "採用担当",
-  manager: "配属先マネージャー",
+  /* ★2026-12-03: 「配属先マネージャー」→「配属先のマネージャー」（英語の Hiring Manager にあたる人。入社後に一緒に働く上司） */
+  manager: "配属先のマネージャー",
   member: "チームメンバー",
 };
+
+/**
+ * ★求人ページの「一緒に働く人」の枠（2026-12-03 / 柴さんの指示。採用担当とは別の枠にした）。
+ *   配属先のマネージャー（Hiring Manager）とチームメンバーを出す。採用担当は「採用担当」の枠。
+ * ⚠️ 見出しに「話せる人」「話を聞ける」と書かない（2026-10-16 の撤去）
+ */
+export const TEAM_CARD_TITLE = "一緒に働く人";
+
+/** 「一緒に働く人」の枠に入る人（配属先のマネージャーかチームメンバー）。採用担当を兼ねる人もこちらに1回だけ出す */
+export function isTeamPerson(p: RelatedPerson): boolean {
+  return p.roles.includes("manager") || p.roles.includes("member");
+}
 
 /** カードの見出し。採用担当しかいないときは今までと同じ「採用担当」 */
 export function relatedPeopleTitle(people: RelatedPerson[]): string {

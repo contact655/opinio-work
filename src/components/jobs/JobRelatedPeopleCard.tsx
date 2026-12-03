@@ -83,7 +83,7 @@ export function JobRelatedPeopleCard({ people, preview, titleTag = "h2", title: 
       </ul>
       {!renderAction && people.some((p) => p.roles.includes("manager")) && (
         <p style={{ margin: "6px 0 0", fontSize: 12, color: "var(--ink-mute)", lineHeight: 1.7 }}>
-          配属先マネージャーとのメッセージは2人だけのもので、会社には共有されません。
+          配属先のマネージャーとのメッセージは2人だけのもので、会社には共有されません。
         </p>
       )}
       {footer}
