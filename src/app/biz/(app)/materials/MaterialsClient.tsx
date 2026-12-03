@@ -38,6 +38,11 @@ type Props = {
 const card: React.CSSProperties = {
   background: "#fff", border: "1px solid var(--line)", borderRadius: 12, padding: "18px 20px", marginBottom: 16,
 };
+/* ★2026-12-03（柴さんの指示）: 箱を「資料」と「求職者に伝える項目」の2枚にまとめた（白い箱が縦に5つ以上積まれ、既製品の雰囲気が強かったため）。
+      2枚の中の区切りは sub（上に細い線）。⚠️ 部品ごとの箱（card）に戻さないこと */
+const sub: React.CSSProperties = { marginTop: 16, paddingTop: 16, borderTop: "1px solid var(--line-soft)" };
+const cardTitle: React.CSSProperties = { margin: 0, fontSize: 15, fontWeight: 700, color: "var(--ink)" };
+const cardHint: React.CSSProperties = { margin: "4px 0 0", fontSize: 12.5, color: "var(--ink-mute)", lineHeight: 1.7 };
 const btn: React.CSSProperties = {
   height: 32, padding: "0 12px", borderRadius: 8, border: "1px solid var(--line)", background: "#fff",
   /* ⚠️ cursor をここ（インライン）に書かないこと。インラインが CSS の `:disabled` に勝ち、
@@ -104,13 +109,12 @@ export default function MaterialsClient({ documents, items, loadFailed, canEdit,
         .mat-root button:disabled { opacity: 0.45; cursor: not-allowed; }
       `}</style>
       <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 6 }}>
-        <h1 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "var(--ink)" }}>企業資料</h1>
+        <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: "var(--ink)" }}>企業資料</h1>
         {/* ★未確定の件数は常に出す（0件でも出す。消えると「片付いた」のか「壊れた」のか分からない） */}
+        {/* ★2026-12-03: 丸い札をやめ、文字だけにした（下書きがあるときだけ色を付ける） */}
         <span data-state={unconfirmedCount > 0 ? "has-unconfirmed" : "all-confirmed"} style={{
-          fontSize: 12, fontWeight: 700, padding: "2px 10px", borderRadius: 100,
-          background: unconfirmedCount > 0 ? "var(--warm-soft)" : "var(--bg-tint)",
-          border: `1px solid ${unconfirmedCount > 0 ? "#FDE68A" : "var(--line)"}`,
-          color: unconfirmedCount > 0 ? "var(--warm-ink)" : "var(--ink-soft)",
+          fontSize: 12.5, fontWeight: unconfirmedCount > 0 ? 700 : 500,
+          color: unconfirmedCount > 0 ? "var(--warm-ink)" : "var(--ink-mute)",
         }}>
           下書き {unconfirmedCount}件
         </span>
@@ -132,25 +136,39 @@ export default function MaterialsClient({ documents, items, loadFailed, canEdit,
         </div>
       )}
 
-      {canEdit && (
-        <RegisterDocument busy={busy} canUseDrive={canUseDrive}
-          existingUrls={documents.map((d) => d.sourceUrl).filter((u): u is string => !!u)}
-          onDone={() => router.refresh()} />
-      )}
-      <DocumentList documents={documents} canEdit={canEdit} busy={busy} call={call} setError={setError} />
-      {canEdit && <AddItem documents={documents} busy={busy} call={call} />}
+      {/* ── 1枚目: 資料（一覧の下に登録） ── */}
+      <section style={card} aria-label="資料" data-state="materials-docs">
+        <h2 style={cardTitle}>資料 <span style={{ fontWeight: 500, color: "var(--ink-mute)", fontFamily: "var(--font-inter), var(--font-noto)" }}>{documents.length}</span></h2>
+        <p style={cardHint}>会社説明資料や採用ピッチ資料など。登録した資料は社内メンバーのみ閲覧できます</p>
+        {documents.length > 0 && <DocumentList documents={documents} canEdit={canEdit} busy={busy} call={call} setError={setError} boxStyle={{ marginTop: 12 }} />}
+        {canEdit ? (
+          <RegisterDocument busy={busy} canUseDrive={canUseDrive}
+            existingUrls={documents.map((d) => d.sourceUrl).filter((u): u is string => !!u)}
+            onDone={() => router.refresh()} boxStyle={documents.length > 0 ? sub : { marginTop: 14 }} />
+        ) : documents.length === 0 && (
+          <p style={{ margin: "12px 0 0", fontSize: 13, color: "var(--ink-mute)" }}>まだ資料はありません。</p>
+        )}
+      </section>
 
-      <UnconfirmedItems items={unconfirmed} canEdit={canEdit} busy={busy} call={call} docTitle={docTitle} />
-
-      {/* ★確定した項目が1件も無いときは、空の3区分（「まだありません」×3）を並べず1枚にまとめる（2026-10-18） */}
-      {MATERIAL_VISIBILITIES.every((v) => confirmedByVis[v].length === 0) ? (
-        <section style={card} aria-label="公開設定済みの項目" data-state="confirmed-empty">
-          <h2 style={{ margin: "0 0 6px", fontSize: 14, fontWeight: 700 }}>公開設定済みの項目（0件）</h2>
-          <p style={{ margin: 0, fontSize: 13, color: "var(--ink-mute)" }}>まだありません</p>
-        </section>
-      ) : MATERIAL_VISIBILITIES.map((v) => (
-        <ConfirmedGroup key={v} visibility={v} items={confirmedByVis[v]} canEdit={canEdit} busy={busy} call={call} docTitle={docTitle} />
-      ))}
+      {/* ── 2枚目: 求職者に伝える項目（追加 → 下書き → 公開設定済み） ── */}
+      {(() => {
+        const confirmedTotal = MATERIAL_VISIBILITIES.reduce((n, v) => n + confirmedByVis[v].length, 0);
+        return (
+          <section style={card} aria-label="求職者に伝える項目" data-state={confirmedTotal + unconfirmed.length === 0 ? "items-empty" : "items-has"}>
+            <h2 style={cardTitle}>求職者に伝える項目 <span style={{ fontWeight: 500, color: "var(--ink-mute)", fontFamily: "var(--font-inter), var(--font-noto)" }}>{confirmedTotal + unconfirmed.length}</span></h2>
+            <p style={cardHint}>事業・働き方・制度などを短い文で登録し、項目ごとに公開範囲を決めます</p>
+            {canEdit && <AddItem documents={documents} busy={busy} call={call} />}
+            {unconfirmed.length > 0 && <UnconfirmedItems items={unconfirmed} canEdit={canEdit} busy={busy} call={call} docTitle={docTitle} boxStyle={sub} />}
+            {/* ★空の区分は出さない（「まだありません」を区分ごとに並べない） */}
+            {MATERIAL_VISIBILITIES.filter((v) => confirmedByVis[v].length > 0).map((v) => (
+              <ConfirmedGroup key={v} visibility={v} items={confirmedByVis[v]} canEdit={canEdit} busy={busy} call={call} docTitle={docTitle} boxStyle={sub} />
+            ))}
+            {confirmedTotal + unconfirmed.length === 0 && !canEdit && (
+              <p style={{ margin: "12px 0 0", fontSize: 13, color: "var(--ink-mute)" }}>まだ項目はありません。</p>
+            )}
+          </section>
+        );
+      })()}
 
       {restricted.length > 0 && (
         <section style={{ ...card, borderColor: "#FECACA" }} aria-label="選考に使ってはいけない内容">
@@ -214,7 +232,9 @@ function putWithProgress(url: string, file: File, mime: string, onPct: (n: numbe
  *                 Vercel の関数は 4.5MB までなので、関数を通すと 10MB が通らない。
  *   URL      … 1行1件。http / https だけ。貼り付けの中の重複と、登録済みの URL は除く（サーバーも 409 で断る）
  */
-function RegisterDocument({ busy, existingUrls, onDone, canUseDrive }: { busy: boolean; existingUrls: string[]; onDone: () => void; canUseDrive: boolean }) {
+function RegisterDocument({ busy, existingUrls, onDone, canUseDrive, boxStyle = card }: { busy: boolean; existingUrls: string[]; onDone: () => void; canUseDrive: boolean; boxStyle?: React.CSSProperties }) {
+  /* ★2026-12-03: URL の欄は「リンクで登録」を押したときだけ出す（大きなドロップ欄と大きな入力欄が並び、どちらで何をするか分かりにくかったため） */
+  const [showUrl, setShowUrl] = useState(false);
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [running, setRunning] = useState(false);
   const [drag, setDrag] = useState(false);
@@ -323,47 +343,45 @@ function RegisterDocument({ busy, existingUrls, onDone, canUseDrive }: { busy: b
     q.state === "waiting" ? "待機中" : q.state === "uploading" ? `${q.pct}%` : q.state === "saving" ? "登録中…" : q.state === "done" ? "登録しました" : q.error ?? "失敗";
 
   return (
-    <section style={card} aria-label="資料を登録する">
-      <h2 style={{ margin: "0 0 10px", fontSize: 14, fontWeight: 700 }}>資料を登録する</h2>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: 16 }}>
-        <div>
-          <div style={{ fontSize: 12.5, fontWeight: 600, marginBottom: 6 }}>ファイル（PDF / Word / PowerPoint / テキスト・1ファイル10MBまで）</div>
-          <div
-            data-state={drag ? "drop-active" : "drop-idle"}
-            onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
-            onDragLeave={() => setDrag(false)}
-            onDrop={(e) => { e.preventDefault(); setDrag(false); if (!busy && !running) void addFiles(e.dataTransfer.files); }}
-            style={{
-              border: `1.5px dashed ${drag ? "var(--royal)" : "var(--line)"}`, borderRadius: 10, padding: "18px 14px",
-              background: drag ? "var(--royal-50)" : "var(--bg-tint)", textAlign: "center",
-            }}
-          >
-            <p style={{ margin: "0 0 8px", fontSize: 13, color: "var(--ink-soft)" }}>ここにファイルをドラッグ＆ドロップ（複数可）</p>
-            <input ref={fileRef} type="file" multiple accept={MATERIAL_FILE_ACCEPT} hidden
-              onChange={(e) => { if (e.target.files) void addFiles(e.target.files); e.target.value = ""; }} />
-            <button type="button" style={btn} disabled={busy || running} onClick={() => fileRef.current?.click()}>ファイルを選ぶ</button>
-          </div>
-          {queue.length > 0 && (
-            <ul data-state="upload-queue" style={{ listStyle: "none", margin: "10px 0 0", padding: 0, display: "flex", flexDirection: "column", gap: 6 }}>
-              {queue.map((q) => (
-                <li key={q.key} data-upload-state={q.state} style={{ fontSize: 12.5, minWidth: 0 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                    <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={q.file.name}>{q.file.name}</span>
-                    <span style={{ flexShrink: 0, color: q.state === "error" ? "var(--error-ink)" : "var(--ink-mute)" }}>{stateLabel(q)}</span>
-                  </div>
-                  {(q.state === "uploading" || q.state === "saving") && (
-                    <div style={{ height: 4, borderRadius: 2, background: "var(--line-soft)", marginTop: 3, overflow: "hidden" }}>
-                      <div style={{ width: `${q.pct}%`, height: "100%", background: "var(--royal)", transition: "width 0.2s" }} />
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <div>
+    <section style={boxStyle} aria-label="資料を登録する">
+      <div
+        data-state={drag ? "drop-active" : "drop-idle"}
+        onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
+        onDragLeave={() => setDrag(false)}
+        onDrop={(e) => { e.preventDefault(); setDrag(false); if (!busy && !running) void addFiles(e.dataTransfer.files); }}
+        style={{
+          display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap",
+          border: `1px dashed ${drag ? "var(--royal)" : "var(--line)"}`, borderRadius: 10, padding: "14px 16px",
+          background: drag ? "var(--royal-50)" : "#fff",
+        }}
+      >
+        <input ref={fileRef} type="file" multiple accept={MATERIAL_FILE_ACCEPT} hidden
+          onChange={(e) => { if (e.target.files) void addFiles(e.target.files); e.target.value = ""; }} />
+        <button type="button" style={primaryBtn} disabled={busy || running} onClick={() => fileRef.current?.click()}>ファイルを選ぶ</button>
+        <button type="button" style={btn} disabled={busy} aria-expanded={showUrl} onClick={() => setShowUrl((v) => !v)} data-state="url-toggle">リンクで登録</button>
+        <span style={{ fontSize: 12.5, color: "var(--ink-mute)", minWidth: 0 }}>またはここにドラッグ＆ドロップ・PDF / Word / PowerPoint / テキスト（1ファイル10MBまで）</span>
+      </div>
+      {queue.length > 0 && (
+        <ul data-state="upload-queue" style={{ listStyle: "none", margin: "10px 0 0", padding: 0, display: "flex", flexDirection: "column", gap: 6 }}>
+          {queue.map((q) => (
+            <li key={q.key} data-upload-state={q.state} style={{ fontSize: 12.5, minWidth: 0 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+                <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={q.file.name}>{q.file.name}</span>
+                <span style={{ flexShrink: 0, color: q.state === "error" ? "var(--error-ink)" : "var(--ink-mute)" }}>{stateLabel(q)}</span>
+              </div>
+              {(q.state === "uploading" || q.state === "saving") && (
+                <div style={{ height: 4, borderRadius: 2, background: "var(--line-soft)", marginTop: 3, overflow: "hidden" }}>
+                  <div style={{ width: `${q.pct}%`, height: "100%", background: "var(--royal)", transition: "width 0.2s" }} />
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {(showUrl || urlText) && (
+        <div style={{ marginTop: 12 }}>
           <div style={{ fontSize: 12.5, fontWeight: 600, marginBottom: 6 }}>URL（1行に1件・http / https）</div>
-          <textarea data-state="url-lines" value={urlText} onChange={(e) => { setUrlText(e.target.value); setUrlResult(null); }} rows={5}
+          <textarea data-state="url-lines" value={urlText} onChange={(e) => { setUrlText(e.target.value); setUrlResult(null); }} rows={3}
             placeholder={"https://docs.google.com/presentation/d/…\nhttps://www.notion.so/…"}
             style={{ ...input, resize: "vertical", lineHeight: 1.6 }} />
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 8 }}>
@@ -378,14 +396,14 @@ function RegisterDocument({ busy, existingUrls, onDone, canUseDrive }: { busy: b
               </span>
             )}
           </div>
-          {urlResult && (
-            <p role="status" style={{ margin: "8px 0 0", fontSize: 12.5, color: urlResult.failed.length ? "var(--error-ink)" : "var(--ink-soft)" }}>
-              {urlResult.ok}件を登録しました。
-              {urlResult.failed.length > 0 && ` ${urlResult.failed.length}件は登録できませんでした（欄に残しています）：${urlResult.failed[0].error}`}
-            </p>
-          )}
         </div>
-      </div>
+      )}
+      {urlResult && (
+        <p role="status" style={{ margin: "8px 0 0", fontSize: 12.5, color: urlResult.failed.length ? "var(--error-ink)" : "var(--ink-soft)" }}>
+          {urlResult.ok}件を登録しました。
+          {urlResult.failed.length > 0 && ` ${urlResult.failed.length}件は登録できませんでした（欄に残しています）：${urlResult.failed[0].error}`}
+        </p>
+      )}
       {DRIVE_PICKER_ENABLED && canUseDrive && (
         <div data-state="drive-picker" style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--line-soft)", display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
           <button type="button" style={btn} disabled={busy || driveRunning} onClick={() => void pickFromDrive()}>
@@ -395,10 +413,7 @@ function RegisterDocument({ busy, existingUrls, onDone, canUseDrive }: { busy: b
           {driveResult && <span role="status" style={{ fontSize: 12.5, color: "var(--ink-soft)", width: "100%" }}>{driveResult}</span>}
         </div>
       )}
-      {/* ⚠️ 中身を読まないことを書いておく（「読み取ってくれる」と思わせない） */}
-      <p style={{ margin: "12px 0 0", fontSize: 12, color: "var(--ink-mute)", lineHeight: 1.7 }}>
-        登録した資料は社内メンバーのみ閲覧できます
-      </p>
+      {/* ⚠️ 「社内メンバーのみ閲覧できます」は 2026-12-03 に1枚目の見出しの下へ移した */}
     </section>
   );
 }
@@ -409,8 +424,8 @@ function RegisterDocument({ busy, existingUrls, onDone, canUseDrive }: { busy: b
  * ★資料一覧（2026-10-12）。種類のアイコンと種類名・資料名の変更・ドラッグで並び替え（取っ手を選んで ↑↓ でも）・削除。
  * ⚠️ 並び替えは画面を先に動かし、保存に失敗したら元に戻して理由を出す。
  */
-function DocumentList({ documents, canEdit, busy, call, setError }: {
-  documents: MaterialDocument[]; canEdit: boolean; busy: boolean; call: CallFn; setError: (s: string | null) => void;
+function DocumentList({ documents, canEdit, busy, call, setError, boxStyle = card }: {
+  documents: MaterialDocument[]; canEdit: boolean; busy: boolean; call: CallFn; setError: (s: string | null) => void; boxStyle?: React.CSSProperties;
 }) {
   const [order, setOrder] = useState<MaterialDocument[]>(documents);
   const [dragId, setDragId] = useState<string | null>(null);
@@ -467,8 +482,7 @@ function DocumentList({ documents, canEdit, busy, call, setError }: {
   }
 
   return (
-    <section style={card} aria-label="資料一覧">
-      <h2 style={{ margin: "0 0 10px", fontSize: 14, fontWeight: 700 }}>資料一覧（{order.length}件）</h2>
+    <section style={boxStyle} aria-label="資料一覧">
       {order.length === 0 ? (
         <p style={{ margin: 0, fontSize: 13, color: "var(--ink-mute)" }}>まだ資料はありません。</p>
       ) : (
@@ -557,6 +571,8 @@ function DocumentList({ documents, canEdit, busy, call, setError }: {
 // ── 項目の追加 ────────────────────────────────────────────────────────────────
 
 function AddItem({ documents, busy, call }: { documents: MaterialDocument[]; busy: boolean; call: CallFn }) {
+  /* ★2026-12-03: 入力欄は「項目を追加」を押してから出す（使う前から欄が並んでいたため） */
+  const [open, setOpen] = useState(false);
   const [category, setCategory] = useState<MaterialCategory>("business");
   const [documentId, setDocumentId] = useState("");
   const [content, setContent] = useState("");
@@ -565,13 +581,17 @@ function AddItem({ documents, busy, call }: { documents: MaterialDocument[]; bus
     if (await call("/api/biz/materials/items", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ category, content: content.trim(), documentId: documentId || null }),
-    }, "項目を追加しました。下の「下書きの項目」で公開範囲を設定してください。")) {
+    }, "項目を追加しました。下の「下書き」で公開範囲を設定してください。")) {
       setContent("");
     }
   }
   return (
-    <section style={card} aria-label="項目を追加">
-      <h2 style={{ margin: "0 0 10px", fontSize: 14, fontWeight: 700 }}>項目を追加</h2>
+    !open ? (
+      <div style={{ marginTop: 14 }}>
+        <button type="button" style={btn} onClick={() => setOpen(true)} data-state="add-item-open">＋ 項目を追加</button>
+      </div>
+    ) : (
+    <section style={{ marginTop: 14, padding: 14, border: "1px solid var(--line)", borderRadius: 10 }} aria-label="項目を追加">
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 8 }}>
         <select style={{ ...input, width: "auto" }} value={category} onChange={(e) => setCategory(e.target.value as MaterialCategory)} aria-label="区分">
           {MATERIAL_CATEGORIES.map((c) => <option key={c} value={c}>{MATERIAL_CATEGORY_LABELS[c]}</option>)}
@@ -585,9 +605,13 @@ function AddItem({ documents, busy, call }: { documents: MaterialDocument[]; bus
         placeholder="例: 入社後3か月は既存顧客の引き継ぎから始めます" value={content} onChange={(e) => setContent(e.target.value)} />
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
         <span style={{ fontSize: 12, color: "var(--ink-mute)" }}>{content.length} / {MATERIAL_CONTENT_MAX}</span>
-        <button type="button" style={primaryBtn} disabled={busy || !content.trim()} onClick={submit}>追加</button>
+        <span style={{ display: "inline-flex", gap: 8 }}>
+          <button type="button" style={{ ...btn, border: "none", color: "var(--ink-mute)" }} onClick={() => { setOpen(false); setContent(""); }}>閉じる</button>
+          <button type="button" style={primaryBtn} disabled={busy || !content.trim()} onClick={submit}>追加</button>
+        </span>
       </div>
     </section>
+    )
   );
 }
 
@@ -613,8 +637,8 @@ function VisibilityChoice({ name, value, onChange, disabledExceptInternal }: {
   );
 }
 
-function UnconfirmedItems({ items, canEdit, busy, call, docTitle }: {
-  items: MaterialItem[]; canEdit: boolean; busy: boolean; call: CallFn; docTitle: (id: string | null) => string | null;
+function UnconfirmedItems({ items, canEdit, busy, call, docTitle, boxStyle = card }: {
+  items: MaterialItem[]; canEdit: boolean; busy: boolean; call: CallFn; docTitle: (id: string | null) => string | null; boxStyle?: React.CSSProperties;
 }) {
   /* ⚠️ 既定は AI の提案（1b）か「内部のみ」。1a では AI の提案が無いので常に「内部のみ」 */
   const [choice, setChoice] = useState<Record<string, MaterialVisibility>>({});
@@ -642,9 +666,9 @@ function UnconfirmedItems({ items, canEdit, busy, call, docTitle }: {
   }
 
   return (
-    <section style={card} aria-label="下書きの項目">
+    <section style={boxStyle} aria-label="下書きの項目">
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
-        <h2 style={{ margin: 0, fontSize: 14, fontWeight: 700 }}>下書きの項目（{items.length}件）</h2>
+        <h3 style={{ margin: 0, fontSize: 13, fontWeight: 700 }}>下書き（{items.length}件）</h3>
         {canEdit && items.length > 0 && (
           <div style={{ marginLeft: "auto", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             <button type="button" style={btn} disabled={busy} onClick={() => setChecked(Object.fromEntries(items.map((i) => [i.id, true])))}>すべて選ぶ</button>
@@ -682,16 +706,16 @@ function UnconfirmedItems({ items, canEdit, busy, call, docTitle }: {
 
 // ── 確定済み（公開範囲ごと）──────────────────────────────────────────────────
 
-function ConfirmedGroup({ visibility, items, canEdit, busy, call, docTitle }: {
+function ConfirmedGroup({ visibility, items, canEdit, busy, call, docTitle, boxStyle = card }: {
   visibility: MaterialVisibility; items: MaterialItem[]; canEdit: boolean; busy: boolean; call: CallFn;
-  docTitle: (id: string | null) => string | null;
+  docTitle: (id: string | null) => string | null; boxStyle?: React.CSSProperties;
 }) {
   return (
-    <section style={card} aria-label={`公開設定済み: ${MATERIAL_VISIBILITY_LABELS[visibility]}`}>
-      <h2 style={{ margin: "0 0 10px", fontSize: 14, fontWeight: 700, display: "flex", alignItems: "center" }}>
+    <section style={boxStyle} aria-label={`公開設定済み: ${MATERIAL_VISIBILITY_LABELS[visibility]}`}>
+      <h3 style={{ margin: "0 0 10px", fontSize: 13, fontWeight: 700, display: "flex", alignItems: "center" }}>
         {MATERIAL_VISIBILITY_LABELS[visibility]}（{items.length}件）
         <HelpTip text={MATERIAL_VISIBILITY_AUDIENCE[visibility]} />
-      </h2>
+      </h3>
       {items.length === 0 ? (
         <p style={{ margin: 0, fontSize: 13, color: "var(--ink-mute)" }}>まだありません。</p>
       ) : items.map((i) => (
