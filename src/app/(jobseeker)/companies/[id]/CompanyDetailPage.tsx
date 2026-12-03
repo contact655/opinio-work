@@ -390,7 +390,7 @@ function CompanyHeader({
             style={{
               display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 40,
               padding: "8px 20px", borderRadius: 10, fontSize: 14, fontWeight: 700,
-              /* ★2026-12-03（柴さんの指示）: 企業ページの話し始めるボタンは「話を聞く」・紺の塗り（右の列の「募集N件を見る」と同じ色）。右の列「話せる人」の「カジュアル面談」だけ橙 */
+              /* ★2026-12-03（柴さんの指示）: 企業ページの話し始めるボタンは「話を聞く」・紺の塗り（右の列の「募集N件を見る」は白地・紺の線）。右の列「話せる人」の「カジュアル面談」だけ橙 */
               background: "var(--royal)", color: "#fff", textDecoration: "none", whiteSpace: "nowrap",
             }}>
             話を聞く
@@ -1156,7 +1156,12 @@ export async function renderCompanyDetailPage(params: { id: string }, mode: bool
               {company.job_count > 0 && hasJobs ? (
                 <div className="jd-card jd-side-card dt-action" data-state="company-action-card">
                   <a href="#jobs" data-state="company-action-jobs"
-                    style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 44, padding: "10px 20px", borderRadius: 10, fontSize: 15, fontWeight: 700, background: "var(--royal)", color: "#fff", textDecoration: "none" }}>
+                    style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 44, padding: "10px 20px", borderRadius: 10, fontSize: 15, fontWeight: 700, textDecoration: "none",
+                      /* ★2026-12-03（柴さんの指示）: すぐ下の「話を聞く」（紺の塗り）と並ぶときは白地・紺の線（求人ページの「応募する」と同じ形）。
+                            並ばない会社では、このカードの唯一のボタンなので紺の塗りのまま */
+                      ...(company.accepting_casual_meetings
+                        ? { background: "#fff", color: "var(--royal)", border: "1.5px solid var(--royal)" }
+                        : { background: "var(--royal)", color: "#fff" }) }}>
                     募集{company.job_count}件を見る
                   </a>
                   {/* ★募集があり、カジュアル面談も受け付けている会社（2026-11-28）。面談の入口も同じカードに置く */}
