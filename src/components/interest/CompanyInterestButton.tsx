@@ -5,7 +5,6 @@ import Link from "next/link";
 import InterestConfirmDialog from "@/components/interest/InterestConfirmDialog";
 import { useCompanyViewerState } from "@/lib/companies/useCompanyViewerState";
 import { interestStatusText, type InterestStatus } from "@/lib/interest/constants";
-import { MEETING_CTA_BG, MEETING_CTA_FG } from "@/lib/constants/meetingCta";
 
 type State = {
   eligible: boolean;
@@ -16,10 +15,10 @@ type State = {
   conversationId: string | null;
 };
 
-/* ★2026-12-03（柴さんの指示）: 「話を聞いてみたい」はどの画面でも決まりの橙の塗り（企業ページの冒頭・求人ページと同じ形） */
+/* ★2026-12-03（柴さんの指示）: 企業ページの冒頭のボタン（「話を聞く」・紺の塗り）と同じ形 */
 const pill = {
   display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 40, padding: "8px 20px", borderRadius: 10, fontSize: 14, fontWeight: 700,
-  border: "none", background: MEETING_CTA_BG, color: MEETING_CTA_FG, cursor: "pointer",
+  border: "none", background: "var(--royal)", color: "#fff", cursor: "pointer",
 } as const;
 
 /**
@@ -82,7 +81,7 @@ export default function CompanyInterestButton({ companyId }: { companyId: string
     return (
       <span data-state={`company-interest-${st.status ?? "pressed"}`}
         style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--ink-soft)", flexWrap: "wrap" }}>
-        <span style={{ fontWeight: 600, color: "var(--royal)" }}>「話を聞いてみたい」を届けました</span>
+        <span style={{ fontWeight: 600, color: "var(--royal)" }}>「話を聞きたい」と会社に伝えました</span>
         {st.conversationId ? (
           <Link href={`/mypage/conversations/${st.conversationId}`} style={{ fontWeight: 600, color: "var(--royal)" }}>メッセージを開く</Link>
         ) : (
@@ -95,7 +94,7 @@ export default function CompanyInterestButton({ companyId }: { companyId: string
   return (
     <>
       <button type="button" data-action="company-interest" onClick={() => { setErr(null); setOpen(true); }} style={pill}>
-        話を聞いてみたい
+        話を聞く
       </button>
       <InterestConfirmDialog open={open} companyName={name} busy={busy} error={err}
         onCancel={() => setOpen(false)} onConfirm={(input) => void confirm(input)} />
