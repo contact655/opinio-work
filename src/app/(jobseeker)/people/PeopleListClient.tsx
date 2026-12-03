@@ -194,6 +194,14 @@ export function PeopleCardStyles() {
             .ppl-grid-icons { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; width: 100%; }
             .ppl-grid-follow { display: flex; flex: 1 1 96px; min-width: 0; }
             .ppl-grid-msg { display: flex; flex: 1 1 96px; min-width: 0; }
+            /* ★2026-12-03（柴さんの指示「高さをもっと短く」）: 561px 以上は［メッセージ］［フォロー］を横1段に並べる（アイコンは外す）。
+                  ⚠️ スマホ（560px 以下）の2列は今までどおり縦2段（カードが細いため。柴さんの指示で維持） */
+            @media (min-width: 561px) {
+              .ppl-grid-icons { flex-wrap: nowrap; gap: 6px; }
+              .ppl-grid-icons .ppl-grid-msg, .ppl-grid-icons .ppl-grid-follow { flex: 1 1 0; }
+              .ppl-grid-icons .ppl-grid-msg svg { display: none; }
+              .ppl-grid-icons .ppl-grid-msg button { padding-left: 4px; padding-right: 4px; }
+            }
             /* ★左サイドバー（240px）が入ったぶん、列を1つ減らした（2026-09-18）。
                ⚠️★**実測して決めた値。** 1440px では wrap 1300 − 左右padding 48 − サイドバー 240
                   − gap 24 = 988px を4列で割って **1枚 235px**。
@@ -707,7 +715,7 @@ export function GridCard({ card, myUserId, followedUserIds, followerUserIds = []
             <div className="ppl-grid-follow" onClick={(e) => e.stopPropagation()}>
               {/* ⚠️★`refreshOnChange` を外さないこと（サイドバーのフォロー数と ?rel=following の絞り込みが取り残される） */}
               <FollowUserButton targetUserId={card.userId} initialFollowed={followedUserIds.includes(card.userId)}
-                followsMe={followerUserIds.includes(card.userId)} isAuthenticated card refreshOnChange />
+                followsMe={followerUserIds.includes(card.userId)} isAuthenticated card narrow refreshOnChange />
             </div>
           </div>
         ) : (
