@@ -65,7 +65,7 @@ export function matchResultLabel(v: string | null | undefined): string {
 export const HIRING_BADGE_LABEL = "採用中";
 /** ユーザー一覧の切り替え（?hiring=1） */
 export const HIRING_PARAM = "hiring";
-export const HIRING_FILTER_LABEL = "採用中のマネージャー";
+export const HIRING_FILTER_LABEL = "採用マネージャー"; /* ★2026-12-03（柴さんの指示）: 「採用中のマネージャー」→「採用マネージャー」 */
 /** ★/people の「採用中のマネージャー」タブの URL（2026-11-25。ホームの箱の「すべて見る →」） */
 export const HIRING_LIST_HREF = "/people?tab=hiring";
 /** ★ホームの右の列「採用中のマネージャー」に出す人数（2026-11-25。外した「相談にのれる人」の箱と同じ3人） */
