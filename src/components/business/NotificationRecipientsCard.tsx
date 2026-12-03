@@ -123,17 +123,16 @@ function NotificationRecipients({
   }
 
   const radio = (key: "default" | "custom", label: string, hint: string, onPick: () => void) => (
+    /* ★2026-12-03: 選んだ方を紺の太い枠で囲むのをやめ、ふつうのラジオの行にした */
     <label style={{
       display: "flex", alignItems: "flex-start", gap: 8, cursor: "pointer",
-      padding: "8px 10px", borderRadius: 8,
-      border: `1.5px solid ${mode === key ? "var(--royal)" : "var(--line)"}`,
-      background: mode === key ? "var(--royal-50)" : "#fff",
+      padding: "6px 0",
     }}>
       <input type="radio" name="notif-mode" checked={mode === key} onChange={onPick}
         style={{ marginTop: 3, accentColor: "var(--royal)", cursor: "pointer" }} />
       <span>
-        <span style={{ display: "block", fontSize: 13, fontWeight: 700, color: "var(--ink)" }}>{label}</span>
-        <span style={{ display: "block", fontSize: 12, color: "var(--ink-soft)", marginTop: 2 }}>{hint}</span>
+        <span style={{ display: "block", fontSize: 13, fontWeight: 600, color: "var(--ink)" }}>{label}</span>
+        <span style={{ display: "block", fontSize: 12, color: "var(--ink-mute)", marginTop: 2 }}>{hint}</span>
       </span>
     </label>
   );
@@ -152,8 +151,9 @@ function NotificationRecipients({
       </div>
 
       {members.length > 0 ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 12 }}>
-          {members.map((m) => {
+        /* ★2026-12-03: 1人ずつの枠をやめ、1枚の中を区切り線で分けた */
+        <div style={{ display: "flex", flexDirection: "column", marginBottom: 12, border: "1px solid var(--line)", borderRadius: 10, overflow: "hidden", background: "#fff" }}>
+          {members.map((m, i) => {
             /* ★既定のときは「実際に届く人」をチェック済みで示す（押せない） */
             const isDefault = mode === "default";
             const checked = isDefault ? m.isAdminPermission : isSelected(m);
@@ -166,9 +166,9 @@ function NotificationRecipients({
                 style={{
                   display: "flex", alignItems: "flex-start", gap: 10,
                   cursor: isDefault ? "default" : "pointer",
-                  padding: "10px 12px", borderRadius: 8,
-                  border: `1.5px solid ${checked && !isDefault ? "var(--royal)" : "var(--line)"}`,
-                  background: isDefault ? "var(--bg-tint)" : checked ? "var(--royal-50)" : "#fff",
+                  padding: "10px 14px",
+                  borderTop: i === 0 ? "none" : "1px solid var(--line-soft)",
+                  background: "#fff",
                   opacity: isDefault && !checked ? 0.6 : 1,
                 }}
               >
@@ -181,7 +181,7 @@ function NotificationRecipients({
                 />
                 <span style={{ minWidth: 0, flex: 1 }}>
                   <span style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                    <span style={{ fontSize: 13, fontWeight: 700, color: isDefault ? "var(--ink-soft)" : "var(--ink)" }}>{m.name}</span>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: isDefault ? "var(--ink-soft)" : "var(--ink)" }}>{m.name}</span>
                     {sub && <span style={{ fontSize: 11.5, color: "var(--ink-mute)" }}>{sub}</span>}
                     {/* ★管理者でない人には役割の名前（いまは「採用担当」）。⚠️ 閲覧のみ・面接官は notificationTeam.ts が候補から外している */}
                     {!m.isAdminPermission && m.roleLabel && (
@@ -192,7 +192,7 @@ function NotificationRecipients({
                     )}
                   </span>
                   <span style={{
-                    display: "block", fontSize: 12, color: "var(--ink-soft)", marginTop: 2,
+                    display: "block", fontSize: 12, color: "var(--ink-mute)", marginTop: 2,
                     overflowWrap: "anywhere",
                   }}>{m.email}</span>
                 </span>
@@ -299,10 +299,13 @@ export function NotificationRecipientsCard({
   members,
   initialEmails,
   canEdit,
+  bare = false,
 }: {
   members: NotificationTeamMember[];
   initialEmails: string[];
   canEdit: boolean;
+  /** ★見出し・説明・枠を出さない（2026-12-03。/biz/members の設定画面の節に入れるとき。見出しと説明は節の左側が持つ） */
+  bare?: boolean;
 }) {
   const [value, setValue] = useState(initialEmails.join(", "));
   const [state, setState] = useState<SaveState>("idle");
@@ -337,18 +340,20 @@ export function NotificationRecipientsCard({
   }, [value]);
 
   return (
-    <section data-state="notification-recipients" style={{
+    <section data-state="notification-recipients" style={bare ? undefined : {
       background: "#fff", border: "1px solid var(--line)", borderRadius: 12, padding: "22px 24px", marginBottom: 24,
     }}>
-      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, marginBottom: 4 }}>
-        <h2 style={{ fontSize: 15, fontWeight: 700, color: "var(--ink)", margin: 0 }}>通知の宛先</h2>
+      <div style={{ display: "flex", alignItems: "baseline", justifyContent: bare ? "flex-end" : "space-between", gap: 12, marginBottom: bare ? 0 : 4, minHeight: bare ? 0 : undefined }}>
+        {!bare && <h2 style={{ fontSize: 15, fontWeight: 700, color: "var(--ink)", margin: 0 }}>通知の宛先</h2>}
         <span aria-live="polite" style={{ fontSize: 12, color: state === "error" ? "var(--error-ink)" : "var(--ink-mute)" }}>
           {state === "saving" ? "保存中..." : state === "saved" ? "保存しました" : state === "error" ? "保存できませんでした" : ""}
         </span>
       </div>
+      {!bare && (
       <p style={{ fontSize: 12, color: "var(--ink-soft)", lineHeight: 1.7, margin: "0 0 14px" }}>
         応募・カジュアル面談の申込・参加のリクエストが届いたときに、お知らせのメールを送る宛先です。変えるとすぐに保存されます。
       </p>
+      )}
       {canEdit ? (
         <NotificationRecipients
           value={value}
