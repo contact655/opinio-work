@@ -65,16 +65,19 @@ function formatTenure(months: number | null): string | null {
  *   ・元社員／「話を聞いてみたい」を御社に送っている／人の流れ（〇〇から御社に入社した人 N人。5人以上のときだけ）
  *     … サーバーの lib/business/candidates/companyContacts.ts が作る（Candidate.companyContacts）
  *   ・これまでのやり取り（応募・面談など。選考管理と同じ。最新1件＋ほかn件）… プレビューの API から
- *   ・どれも無ければ「なし」。⚠️ 取れなかったとき（companyContacts が undefined）は「—」（「なし」と言わない）
+ *   ・どれも無ければ欄ごと出さない（2026-12-03。それまでは「なし」）。⚠️ 取れなかったとき（companyContacts が undefined）は「—」
  * ⚠️ 保存（ブックマーク）は出さない（ポリシーの案で、保存は企業に何も渡さないと決めている）。
- * ⚠️ 色で強調しない（灰色の枠）。緑は「プラスの一致」の色で、ここは事実を並べるだけ
+ * ⚠️ 色で強調しない。2026-12-03 に枠と背景をやめ、見出しと区切り線だけにした（右欄の中に箱を重ねない）
  */
 export function CompanyContactsSection({ contacts, history }: { contacts: CompanyContactItem[] | undefined; history: PreviewContacts }) {
   const lines: { key: string; text: string }[] = (contacts ?? []).map((c, i) => ({ key: `${c.kind}-${i}`, text: c.text }));
   if (history) lines.push({ key: "history", text: `これまでのやり取り：${formatYm(history.latest.at)} ${history.latest.title}${history.more > 0 ? `（ほか${history.more}件）` : ""}` });
+  /* ★2026-12-03（柴さんの指示）: 接点が無いときは欄ごと出さない（「なし」だけで1つの欄を使っていたため）。
+        ⚠️ 取れなかった（undefined）ときは「—」を出す（無いのか取れなかったのかを区別する） */
+  if (lines.length === 0 && contacts !== undefined) return null;
   return (
-    <section data-state="company-contacts" style={{ marginTop: 12, padding: "10px 14px", borderRadius: 10, background: "var(--bg-tint)", border: "1px solid var(--line)" }}>
-      <h3 style={{ margin: "0 0 6px", fontSize: 13, fontWeight: 700, color: "var(--ink)" }}>自社との接点</h3>
+    <section data-state="company-contacts" style={{ marginTop: 16, paddingTop: 14, borderTop: "1px solid var(--line-soft)" }}>
+      <h3 style={{ margin: "0 0 6px", fontSize: 12, fontWeight: 700, color: "var(--ink-mute)", letterSpacing: "0.02em" }}>自社との接点</h3>
       {lines.length > 0 ? (
         <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 4 }}>
           {lines.map((l) => <li key={l.key} data-state={`contact-${l.key}`} style={{ fontSize: 13, lineHeight: 1.6, color: "var(--ink)", overflowWrap: "anywhere" }}>{l.text}</li>)}
@@ -101,9 +104,9 @@ export function TransferPrefsBox({ candidate }: { candidate: Candidate }) {
   if (candidate.desiredPrefectures && candidate.desiredPrefectures.length > 0) rows.push({ label: "希望勤務地", value: candidate.desiredPrefectures.join("・") });
   if (rows.length === 0) return null;
   return (
-    <section data-state="transfer-prefs" style={{ marginTop: 12, padding: "10px 14px", borderRadius: 10, background: "var(--bg-tint)", border: "1px solid var(--line)" }}>
+    <section data-state="transfer-prefs" style={{ marginTop: 16, paddingTop: 14, borderTop: "1px solid var(--line-soft)" }}>
       {/* ★2026-10-30: 見出しを「転職意欲」から変えた。中身は関心のある職種・希望勤務地で、転職への意向は名前の横の札に出ている */}
-      <h3 style={{ margin: "0 0 6px", fontSize: 13, fontWeight: 700, color: "var(--ink)" }}>転職の希望</h3>
+      <h3 style={{ margin: "0 0 6px", fontSize: 12, fontWeight: 700, color: "var(--ink-mute)", letterSpacing: "0.02em" }}>転職の希望</h3>
       <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "max-content minmax(0, 1fr)", columnGap: 14, rowGap: 4, fontSize: 13, lineHeight: 1.6 }}>
         {rows.map((r) => (
           <div key={r.label} style={{ display: "contents" }}>

@@ -20,10 +20,12 @@ import { CAREER_STANCE_LABELS } from "@/lib/constants/careerPreferences";
       言葉は CAREER_STANCE_LABELS の1か所。ここに書き写さない（short は色だけを持つ） */
 /* ★2026-11-30: 塗りの札をやめ、小さな色の点＋文字にした（柴さんの指示。テンプレート的に見えるため）。
       ⚠️ 色だけで区別しない（文字を必ず出す）。橙はカジュアル面談の CTA の色なので使わない */
-export const STANCE_BADGE: Record<string, { dot: string; fg: string; weight: number }> = {
-  active: { dot: "#1D4ED8", fg: "var(--ink)", weight: 700 },
-  open: { dot: "#60A5FA", fg: "var(--ink-soft)", weight: 600 },
-  researching: { dot: "#94A3B8", fg: "var(--ink-mute)", weight: 500 },
+/* ★2026-12-03（柴さんの指示）: 色の点は「積極的に探している」だけ。ほかの2つは点なしの灰色の文字にした。
+      ほぼ全員に同じ太さの青い点が付き、名前より先に目が行っていたため。⚠️ 文字は3つとも出す（色だけで区別しない） */
+export const STANCE_BADGE: Record<string, { dot: string | null; fg: string; weight: number }> = {
+  active: { dot: "#1D4ED8", fg: "var(--ink-soft)", weight: 600 },
+  open: { dot: null, fg: "var(--ink-mute)", weight: 400 },
+  researching: { dot: null, fg: "var(--ink-mute)", weight: 400 },
 };
 
 /**
@@ -31,7 +33,7 @@ export const STANCE_BADGE: Record<string, { dot: string; fg: string; weight: num
  * @param plain 枠線なしの塗りの札（2026-10-13 / 改修モックに合わせた）。★一覧のカードと右欄の名前の行の両方で使う
  *   （2026-10-13 柴さん判断で変更：右欄も枠線なしに揃えた。理由: 同じものが2つの見た目にならないように）。枠線ありは今は使っていない
  */
-export function StanceBadge({ stance, plain = false }: { stance: string | null | undefined; short?: boolean; plain?: boolean }) {
+export function StanceBadge({ stance }: { stance: string | null | undefined; short?: boolean; plain?: boolean }) {
   const b = stance ? STANCE_BADGE[stance] : undefined;
   const label = stance ? CAREER_STANCE_LABELS[stance] : undefined;
   if (!b || !label) return null;
@@ -39,9 +41,9 @@ export function StanceBadge({ stance, plain = false }: { stance: string | null |
     <span data-state="stance-badge" data-stance={stance} title={label}
       style={{
         display: "inline-flex", alignItems: "center", gap: 5, flexShrink: 0, whiteSpace: "nowrap", fontWeight: b.weight, lineHeight: 1,
-        color: b.fg, fontSize: plain ? 11.5 : 12,
+        color: b.fg, fontSize: 12,
       }}>
-      <span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: "50%", background: b.dot, flexShrink: 0 }} />
+      {b.dot && <span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: "50%", background: b.dot, flexShrink: 0 }} />}
       {label}
     </span>
   );

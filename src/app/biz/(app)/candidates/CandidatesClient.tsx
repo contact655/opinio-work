@@ -775,7 +775,7 @@ export default function CandidatesClient({
                       3行目 年齢・性別・社会人年数・居住地・経験職種と年数（小さい灰色）
                       4行目 合う理由の1行「✓ 職種　営業 ↔ インサイドセールス」＋「ほか○件」（一番重い理由1つ）
                    ⚠️ 一覧が 420px 以下（`compactCards`）では 1・2行目だけ（意向は短い表記）。
-                   ★状態ラベルは細い枠線の小さな札（2026-10-13 / 柴さんの指示。意向の塗りの札と見分けるため）。意向だけが色の札（StanceBadge） */
+                   ★状態ラベルは細い枠線の小さな札（2026-10-13 / 柴さんの指示）。意向は「積極的に探している」だけ色の点、ほかは灰色の文字（StanceBadge。2026-12-03） */
                 const pref = residenceLabel(c.location);
                 const ageText = c.age != null ? `${c.age}歳` : null;
                 const roleText = c.currentRole || (!c.currentCompany && c.desiredRoleNames.length > 0 ? `希望: ${c.desiredRoleNames.join("・")}` : null);
@@ -798,7 +798,7 @@ export default function CandidatesClient({
                     )}
                     {!(compactCards && isWide) && (
                       <div className="cand-card-avatar" aria-hidden="true">
-                        <PersonAvatar name={c.name} url={c.avatarUrl} size={32} fontSize={13} colorByName />
+                        <PersonAvatar name={c.name} url={c.avatarUrl} size={36} fontSize={14} colorByName />
                       </div>
                     )}
                     <div className="cand-card-main">
@@ -1117,7 +1117,7 @@ export default function CandidatesClient({
         <span style={{ fontSize: 13, color: "var(--ink-soft)", flexShrink: 0, marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
           <span>
             <strong style={{ fontSize: 16, fontFamily: "var(--font-inter), var(--font-noto)", color: "var(--royal)" }}>{filtered.length}</strong>
-            {" "}名<span className="cand-count-total"> / 全{populationCount}名</span>
+            {" "}名{filtered.length !== populationCount && <span className="cand-count-total"> / 全{populationCount}名</span>}
           </span>
           {/* ★取得の上限（500名）に達したとき（2026-10-13）。⚠️ 達していれば古い登録の人が一覧に出ていない */}
           {limitReached && <span data-state="load-limit-note" style={{ fontSize: 12, color: "var(--ink-mute)" }}>最新の500名を表示しています</span>}
@@ -1187,7 +1187,7 @@ export default function CandidatesClient({
               )}
             </div>
           ) : (
-            <div className={`cand-list${checkedVisible.length > 0 ? " cand-list--checked" : ""}`} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            <div className={`cand-list${checkedVisible.length > 0 ? " cand-list--checked" : ""}`} style={{ display: "flex", flexDirection: "column", gap: 0, borderTop: "1px solid var(--line-soft)" }}>
               {/* ★まとめて操作の帯（2026-10-18）。⚠️ 操作できる人（canAct）だけ */}
               {canAct && (
                 <div className="cand-bulk" data-state={checkedVisible.length > 0 ? "bulk-active" : "bulk-idle"}>
@@ -1273,20 +1273,20 @@ export default function CandidatesClient({
       {/* ⚠️ style タグの中に山かっこや引用符を書かないこと（ハイドレーションが壊れる） */}
       <style>{`
         .cand-wrap { padding: 0 32px 16px; max-width: 1400px; margin: 0 auto; }
-        .cand-card { position: relative; display: flex; align-items: flex-start; gap: 10px; padding: 6px 12px 6px 14px; background: #fff; border: 1px solid var(--line); border-radius: 12px; transition: border-color 0.15s, background 0.15s; }
+        .cand-card { position: relative; display: flex; align-items: flex-start; gap: 12px; padding: 12px 12px 12px 14px; background: #fff; border-bottom: 1px solid var(--line-soft); transition: background 0.12s; }
         .cand-card { scroll-margin-top: calc(var(--biz-header-h, 64px) + 12px); scroll-margin-bottom: 12px; }
-        /* ★選択中は白のまま、紺の 2px の枠だけ（2026-10-13 / 柴さんの指示。青い要素を減らす）。
-              ⚠️ 枠を 2px にすると中身が 1px ずれるので、1px の枠＋内側の影 1px で 2px に見せる */
-        .cand-card.is-selected { border-color: var(--royal); background: #fff; box-shadow: inset 0 0 0 1px var(--royal); }
+        /* ★2026-12-03（柴さんの指示）: 1人ずつの枠付きカードをやめ、区切り線だけの行にした（同じ形の箱が30個並んで単調だったため）。
+              選択中は淡い背景と左端の細い線だけで示す（太い紺の枠はやめた）。⚠️ 枠を戻さないこと */
+        .cand-card.is-selected { background: var(--royal-50); box-shadow: inset 3px 0 0 var(--royal); }
         .cand-card .cand-card-link:focus-visible { outline: none !important; }
-        .cand-card:has(.cand-card-link:focus-visible) { border-color: var(--royal); }
-        .cand-card:hover { border-color: var(--royal-100); }
-        .cand-card.is-selected:hover { border-color: var(--royal); }
+        .cand-card:has(.cand-card-link:focus-visible) { box-shadow: inset 0 0 0 2px var(--royal); }
+        .cand-card:hover { background: var(--bg-tint); }
+        .cand-card.is-selected:hover { background: var(--royal-50); }
         .cand-pane { display: none; }
         /* カード全体をリンクにする（中のボタンは z-index で上に出す） */
-        .cand-card-link { position: absolute; inset: 0; border-radius: 12px; z-index: 0; }
+        .cand-card-link { position: absolute; inset: 0; z-index: 0; }
         /* ★まとめて操作（2026-10-18）。チェックはリンクより上（押しても詳細を開かない） */
-        .cand-card-check { position: relative; z-index: 1; flex-shrink: 0; display: flex; align-items: center; justify-content: center; width: 20px; height: 32px; margin-right: -2px; cursor: pointer; }
+        .cand-card-check { position: relative; z-index: 1; flex-shrink: 0; display: flex; align-items: center; justify-content: center; width: 20px; height: 36px; margin-right: -2px; cursor: pointer; }
         /* ★カードのチェックは、マウスを乗せたとき・1人でも選んだとき・キーボードで触れたときだけ見せる（2026-10-30 / 柴さんの指示）。
               ⚠️ 消すのは見た目だけ（opacity）。幅は残すので出し入れで一覧が横に動かない。
               ⚠️ マウスの無い端末（タッチ）では常に見せる（乗せる操作が無いため）
@@ -1298,8 +1298,8 @@ export default function CandidatesClient({
           .cand-list--checked .cand-card-check { opacity: 1; }
         }
         .cand-card-check input, .cand-bulk-all input { width: 16px; height: 16px; margin: 0; cursor: pointer; accent-color: var(--royal); }
-        .cand-bulk { position: sticky; top: calc(var(--biz-header-h) + 4px); z-index: 5; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 40px; padding: 4px 12px 4px 14px; margin-bottom: 2px; background: var(--bg-tint); border-radius: 10px; }
-        .cand-bulk[data-state=bulk-active] { background: var(--royal-50); box-shadow: inset 0 0 0 1px var(--royal-100); }
+        .cand-bulk { position: sticky; top: var(--biz-header-h); z-index: 5; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 40px; padding: 4px 12px 4px 14px; background: #fff; border-bottom: 1px solid var(--line-soft); }
+        .cand-bulk[data-state=bulk-active] { background: var(--royal-50); }
         .cand-bulk-all { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; color: var(--ink-soft); cursor: pointer; }
         .cand-bulk-actions { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
         .cand-bulk-btn { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
@@ -1307,16 +1307,16 @@ export default function CandidatesClient({
         .cand-bulk-clear { height: 30px; padding: 0 6px; border: none; background: none; color: var(--ink-mute); font: inherit; font-size: 12.5px; text-decoration: underline; cursor: pointer; }
         .cand-bulk-note { font-size: 12.5px; color: var(--ink-soft); }
         .cand-card-avatar { flex-shrink: 0; }
-        .cand-card-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; justify-content: center; min-height: 32px; }
+        .cand-card-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; justify-content: center; min-height: 36px; }
         /* 1行目: 氏名・意向バッジ・状態ラベル・右端に★。縮む順番は 状態ラベル → 氏名（バッジと★は縮めない） */
-        .cand-card-row1 { display: flex; align-items: center; gap: 6px; min-width: 0; height: 22px; }
-        .cand-card-name { font-size: 15px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 2em; flex: 0 1 auto; }
+        .cand-card-row1 { display: flex; align-items: center; gap: 8px; min-width: 0; height: 24px; }
+        .cand-card-name { font-size: 16px; font-weight: 700; letter-spacing: 0.01em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 2em; flex: 0 1 auto; }
         /* ★状態ラベル（送信済み・返信あり…）は細い枠線の小さな札（2026-10-13）。意向の塗りの札と見分ける */
         .cand-card-msg { flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 11px; line-height: 16px; color: var(--ink-mute); white-space: nowrap; border: 1px solid #CBD5E1; border-radius: 4px; padding: 0 6px; background: #fff; }
         .cand-card-star { margin-left: auto; margin-right: -4px; height: 22px; display: flex; align-items: center; position: relative; z-index: 1; flex-shrink: 0; }
         /* 2行目: 職種 @ 会社 ／ 3行目: 年齢・性別・社会人年数・居住地・経験職種と年数 */
         .cand-card-roleco { min-height: 19px; font-size: 13px; line-height: 19px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-        .cand-card-sub3 { min-height: 17px; font-size: 12px; line-height: 17px; color: var(--ink-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+        .cand-card-sub3 { min-height: 17px; font-size: 12px; line-height: 17px; color: var(--ink-mute); opacity: 0.9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
         /* 4行目: 合う理由の札（2026-10-13 / 柴さんの指示で改修モックに合わせた）。
            ★帯をやめ、文字の長さだけの札（最大はカード幅）。「ほか○件」も札の中。
            ★色は淡い緑に濃い緑（UIルールの変更: 緑＝プラスの一致。.claude/skills/ui-conventions）。
