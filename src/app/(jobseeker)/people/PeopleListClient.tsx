@@ -564,6 +564,51 @@ export function HiringBadgeChip({ companyName, selfDeclared = false }: { company
   );
 }
 
+/** ★カードの顔の下に重ねる「採用中・N件」（2026-12-03）。押すとその人の募集の一覧が開く（募集が無ければ「採用中」だけで押せない）。
+ *  ⚠️ 一覧はカードの上に重ねて出す（カードの高さを変えない）。⚠️ 押してもカード（プロフィールへの遷移）に伝えない */
+function HiringAvatarBadge({ hiring }: { hiring: HiringBadge }) {
+  const [open, setOpen] = useState(false);
+  const jobs = hiring.jobs ?? [];
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setOpen(false);
+    window.addEventListener("click", close);
+    return () => window.removeEventListener("click", close);
+  }, [open]);
+  const title = `${hiring.companyName}で、自分のチームの仲間を探しています${hiring.selfDeclared ? `（${SELF_DECLARED_LABEL}）` : ""}${hiring.note ? `：${hiring.note}` : ""}`;
+  const pill: React.CSSProperties = {
+    display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 8px", borderRadius: 999, border: "2px solid #fff",
+    background: "#E3F3EA", color: "#17633F", fontSize: 11, fontWeight: 700, lineHeight: 1.5, whiteSpace: "nowrap", fontFamily: "inherit",
+  };
+  return (
+    <span data-state="ppl-hiring-badge" style={{ position: "absolute", left: "50%", bottom: -10, transform: "translateX(-50%)", zIndex: 2 }}>
+      {jobs.length > 0 ? (
+        <button type="button" aria-expanded={open} title={title}
+          onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen((v) => !v); }}
+          style={{ ...pill, cursor: "pointer" }}>
+          {HIRING_BADGE_LABEL}・{jobs.length}件
+          <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+            style={{ transform: open ? "rotate(180deg)" : undefined }}><polyline points="6 9 12 15 18 9" /></svg>
+        </button>
+      ) : (
+        <span title={title} style={pill}>{HIRING_BADGE_LABEL}</span>
+      )}
+      {open && (
+        <div role="menu" onClick={(e) => e.stopPropagation()}
+          style={{ position: "absolute", top: "calc(100% + 6px)", left: "50%", transform: "translateX(-50%)", zIndex: 20, width: 240,
+            background: "#fff", border: "1px solid var(--line)", borderRadius: 10, boxShadow: "0 8px 24px rgba(15,23,42,0.12)", padding: 6, textAlign: "left" }}>
+          {jobs.map((j) => (
+            <a key={j.id} role="menuitem" href={`/jobs/${j.slug ?? j.id}`}
+              style={{ display: "block", padding: "8px 10px", borderRadius: 8, fontSize: 13, fontWeight: 600, color: "var(--ink)", textDecoration: "none", lineHeight: 1.5 }}>
+              {j.title}
+            </a>
+          ))}
+        </div>
+      )}
+    </span>
+  );
+}
+
 /** ★「チームで募集中」（2026-12-03 / 柴さんの指示）: 募集の名前ではなく「募集中 N件」だけを出し、押すとその募集の一覧が開く。
  *  ⚠️ 一覧はカードの上に重ねて出す（カードの高さを変えない。grid-auto-rows: 1fr で全カードの高さをそろえているため）。
  *  募集が無く短いテキストだけの人は、そのテキストを1行で出す */
@@ -648,15 +693,17 @@ export function GridCard({ card, myUserId, followedUserIds, followerUserIds = []
 
       {/* アバター */}
       {/* ★2026-12-03（柴さんの指示「縦が長い」）: カードの余白・会社と職種は1行にして詰めた。顔は 72px のまま（56px に縮めたら小さすぎた） */}
-      <div style={{ marginBottom: 8, display: "flex", justifyContent: "center" }}>
+      <div style={{ marginBottom: 8, display: "flex", justifyContent: "center", position: "relative" }}>
         <Avatar card={card} size={narrow ? 56 : 72} />
+        {/* ★採用マネージャー（2026-12-03 / 柴さんの指示・A案）: 「採用中」と「募集中 N件」を1つのバッジにまとめ、顔の下端に重ねる。
+               名前の横に置くと名前が左に寄り、別の行にするとカードが伸びて全カードの高さも伸びたため */}
+        {hiring && <HiringAvatarBadge hiring={hiring} />}
       </div>
 
       {/* 名前・役職・所属 */}
       <div style={{ textAlign: "center", marginBottom: 10, marginTop: 2, width: "100%" }}>
         <div className="ppl-grid-name" style={{ fontSize: 16, fontWeight: 800, color: "var(--ink)", marginBottom: 3, lineHeight: 1.3, overflowWrap: "anywhere" }}>
           {card.name}
-          {hiring && <> <HiringBadgeChip companyName={hiring.companyName} selfDeclared={hiring.selfDeclared} /></>}
         </div>
         {/* ★並びは **名前 → 会社 → 職種**（2026-08-18）。
                どこの人かが先に読めるほうが、一覧をなぞるときに探しやすい。
@@ -666,7 +713,6 @@ export function GridCard({ card, myUserId, followedUserIds, followerUserIds = []
                2026-08-20 に「年齢」フィルタも外し、型からも落とした。 */}
         <AffiliationBlock card={card} />
         <div className="ppl-role">{role}</div>
-        {hiring && <HiringForBox hiring={hiring} />}
         {pathNote && (
           <div data-state="ppl-path-note" title={pathNote} style={{ marginTop: 6, fontSize: 11.5, color: "var(--ink-mute)", lineHeight: 1.5, overflowWrap: "anywhere" }}>{pathNote}</div>
         )}
