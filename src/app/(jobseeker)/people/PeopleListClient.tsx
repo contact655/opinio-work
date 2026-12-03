@@ -591,7 +591,7 @@ function HiringForBox({ hiring }: { hiring: HiringBadge }) {
         onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen((v) => !v); }}
         style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "3px 10px", borderRadius: 999, border: "1px solid var(--line)",
           background: "#fff", fontSize: 12, fontWeight: 700, color: "var(--royal)", cursor: "pointer", fontFamily: "inherit" }}>
-        チームで募集中 {jobs.length}件
+        募集中 {jobs.length}件
         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
           style={{ transform: open ? "rotate(180deg)" : undefined }}><polyline points="6 9 12 15 18 9" /></svg>
       </button>
@@ -647,9 +647,9 @@ export function GridCard({ card, myUserId, followedUserIds, followerUserIds = []
       {consultable && <div className="ppl-consult-corner"><ConsultBadge /></div>}
 
       {/* アバター */}
-      {/* ★2026-12-03（柴さんの指示「縦が長い」）: 顔 72 → 56px、カードの余白・会社と職種は1行にして詰めた */}
+      {/* ★2026-12-03（柴さんの指示「縦が長い」）: カードの余白・会社と職種は1行にして詰めた。顔は 72px のまま（56px に縮めたら小さすぎた） */}
       <div style={{ marginBottom: 8, display: "flex", justifyContent: "center" }}>
-        <Avatar card={card} size={narrow ? 48 : 56} />
+        <Avatar card={card} size={narrow ? 56 : 72} />
       </div>
 
       {/* 名前・役職・所属 */}
