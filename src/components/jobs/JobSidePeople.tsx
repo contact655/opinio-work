@@ -10,7 +10,7 @@ import { TEAM_CARD_TITLE, isTeamPerson, type RelatedPerson } from "@/lib/jobs/re
  * 求人ページのサイドバーの人の枠（2026-11-26）。
  *   ①「この募集に関わる人」（/api/jobseeker/jobs/[id]/related-people）
  *     ★2026-12-03（柴さんの指示）: ①を「一緒に働く人」（配属先のマネージャー・チームメンバー）と「採用担当」の2枚に分けた。
- *       一緒に働く人が先。採用担当を兼ねる配属先のマネージャーは「一緒に働く人」に1回だけ出す。
+ *       一緒に働く人が先。採用担当を兼ねる配属先のマネージャーは両方の枠に出す（2026-12-03 の続き）。
  *       一緒に働く人が0人なら枠ごと出さない。⚠️ 企業のプレビュー（/biz）だけ、出し方の案内を出す
  *   ②「この会社で働く人」（①に出た人を除く。0人なら枠ごと出さない）
  *
@@ -39,16 +39,18 @@ export function JobSidePeople({ jobId, companyId, companyHref, preview, peopleTi
   }, [jobId]);
 
   if (related === null) return null;
-  const team = related.filter(isTeamPerson);
-  const recruiters = related.filter((p) => !isTeamPerson(p));
+  /* ★2026-12-03（柴さんの指示）: 採用担当を兼ねる配属先のマネージャーも、「一緒に働く人」と「採用担当」の両方の枠に出す
+        （それぞれの枠では、その枠の役割だけを出す）。
+        ⚠️ どちらの枠も人ごとの「メッセージを送る」は出さない（「配属先のマネージャーとのメッセージは2人だけのもの…」の一文も出ない）。
+           話し始める入口は採用担当の枠の下の［話を聞く］［応募する］。行き先が1つも無い募集だけ、採用担当にメッセージのボタンを出す */
+  const team = related.filter(isTeamPerson).map((p) => ({ ...p, roles: p.roles.filter((r) => r !== "recruiter") }));
+  const recruiters = related.filter((p) => p.roles.includes("recruiter")).map((p) => ({ ...p, roles: ["recruiter" as const] }));
   const actions = casualHref || applyHref ? <SideActions casualHref={casualHref} applyHref={applyHref} /> : null;
   return (
     <>
       {team.length > 0 ? (
-        /* ★採用担当が全員「一緒に働く人」にも入っていて採用担当の枠が出ないときは、ボタンをこちらの下に出す（2026-12-03）。
-              人ごとの「メッセージを送る」（配属先のマネージャー）はそのまま */
         <JobRelatedPeopleCard people={team} preview={preview} title={TEAM_CARD_TITLE} state="job-team-people"
-          footer={recruiters.length === 0 ? actions : undefined} />
+          renderAction={() => null} />
       ) : preview && (
         <div className="jd-card jd-side-card" data-state="job-team-people-empty">
           <h2 style={{ margin: "0 0 6px", fontSize: 15, fontWeight: 700, color: "var(--ink)" }}>{TEAM_CARD_TITLE}</h2>
@@ -57,9 +59,7 @@ export function JobSidePeople({ jobId, companyId, companyHref, preview, peopleTi
           </p>
         </div>
       )}
-      {/* ★2026-12-03（柴さんの指示）: 採用担当の枠は、人ごとの「メッセージを送る」の代わりに［話を聞く］［応募する］を横に並べる
-             （冒頭のカードと同じ色：話を聞く＝紺の塗り、応募する＝紺の線）。この時点で採用担当に送るより、申し込むほうが自然なため。
-             ⚠️ 行き先が1つも無い募集は今までどおりメッセージのボタン。企業のプレビューでもボタンは出す（押すと申し込み画面へ） */}
+      {/* 採用担当の枠：［話を聞く］［応募する］を横に並べる（冒頭のカードと同じ色：話を聞く＝紺の塗り、応募する＝紺の線） */}
       <JobRelatedPeopleCard people={recruiters} preview={preview}
         {...(actions ? { renderAction: () => null, footer: actions } : {})} />
       <JobCompanyPeopleCard
