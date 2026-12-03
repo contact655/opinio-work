@@ -108,6 +108,18 @@ export default function PeopleCardsPreview() {
       </Variant>
 
       <Variant
+        label="見ている人との共通点（2026-12-03）"
+        note="1人目は短い共通点、2人目は長い共通点（1行で「…」）、3人目以降は共通点なし。⚠️ 行の高さがそろうこと"
+      >
+        <div className="ppl-grid" style={{ maxWidth: 988 }}>
+          {PEOPLE.map((c, i) => (
+            <GridCard key={c.userId} card={c} myUserId="preview-viewer" followedUserIds={[]} narrow
+              commonNote={i === 0 ? "同じ大学（早稲田大学）" : i === 1 ? "同じ会社の出身（株式会社セールスフォース・ジャパン）" : undefined} />
+          ))}
+        </div>
+      </Variant>
+
+      <Variant
         label="フォロー（文字つき）と「相談可能」の印（2026-11-12）"
         note="1人目と3人目に「相談可能」。2人目はフォロー中（グレー）。最後のカードは自分（ボタンが出ない）。⚠️ カードの下端が揃うこと。⚠️ ボタンを押すと実際の API を呼ぶので押さないこと"
       >

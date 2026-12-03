@@ -8,6 +8,7 @@ import { getDirectoryPeople } from "@/lib/people/directory";
 import { getRoleTree, getRoleAliases } from "@/lib/supabase/queries";
 import { getPeopleSidebarData } from "@/lib/people/sidebarData";
 import { getHiringBadges } from "@/lib/nextManager/server";
+import { commonPointsFor } from "@/lib/consult/commonPointsServer";
 import type { HiringBadge } from "@/lib/nextManager/constants";
 import { PeopleListClient, type PrevCareerProps } from "./PeopleListClient";
 import { getPathsView } from "@/lib/paths/server";
@@ -60,6 +61,9 @@ export default async function PeoplePage({ searchParams }: { searchParams?: Peop
   let prevCareer: PrevCareerProps | null = null;
   /* ★Next Manager（2026-11-13）。採用中のマネージャー。⚠️ 一覧のキャッシュに混ぜず毎回引く（切り替えをすぐ出す） */
   let hiringBadges: Record<string, HiringBadge> | null = null;
+  /* ★見ている人との共通点（2026-12-03 / 柴さんの指示。LinkedIn の「共通のつながり」の代わり）。カードに1つだけ出す。
+        判定はキャリア相談と同じ（lib/consult/commonPoints.ts。プロフィールに出ている学校・会社・業種・職種だけ） */
+  let commonNotes: Record<string, string> = {};
   if (user) {
     const admin = createAdminClient();
     const { data: me, error: meErr } = await admin.from("ow_users").select("id, is_test").eq("auth_id", user.id).maybeSingle();
@@ -67,7 +71,7 @@ export default async function PeoplePage({ searchParams }: { searchParams?: Peop
     myUserId = me?.id ?? null;
     if (myUserId) {
       /* ⚠️ 「相談にのれる人」（getConsultantUserIds / getMyConsultantSetting）は 2026-11-25 に画面から外したので引かない */
-      const [outRes, inRes, sidebarData, pathsView, hiring] = await Promise.all([
+      const [outRes, inRes, sidebarData, pathsView, hiring, commons] = await Promise.all([
         admin.from("ow_user_follows").select("target_user_id").eq("follower_user_id", myUserId),
         admin.from("ow_user_follows").select("follower_user_id").eq("target_user_id", myUserId),
         getPeopleSidebarData(myUserId),
@@ -78,7 +82,9 @@ export default async function PeoplePage({ searchParams }: { searchParams?: Peop
           { autoStart: false },
         ),
         getHiringBadges(me?.is_test === true, admin),
+        commonPointsFor(myUserId, people.map((p) => p.userId)),
       ]);
+      commonNotes = Object.fromEntries(Array.from(commons.entries()).filter(([, v]) => v.length > 0).map(([k, v]) => [k, v[0].label]));
       hiringBadges = hiring;
       if (pathsView) {
         const start = pathsView.start;
@@ -119,6 +125,7 @@ export default async function PeoplePage({ searchParams }: { searchParams?: Peop
         sidebar={sidebar}
         prevCareer={prevCareer}
         hiringBadges={hiringBadges}
+        commonNotes={commonNotes}
       />
     </div>
   );

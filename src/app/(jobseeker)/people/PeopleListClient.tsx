@@ -56,6 +56,8 @@ type Props = {
   consultantUserIds?: string[] | null;
   /** ★Next Manager（2026-11-13）。採用中のマネージャー（ow_users.id → 会社と募集）。読めなかったら null（切り替えを出さない） */
   hiringBadges?: Record<string, HiringBadge> | null;
+  /** ★見ている人との共通点（ow_users.id → 1行。2026-12-03）。無い人は出さない */
+  commonNotes?: Record<string, string>;
   /** ★前の経歴（2026-11-03。旧 /paths）。読み込めなかったときは null（チップを出さない） */
   prevCareer?: PrevCareerProps | null;
   /** ⚠️ 使っていない（2026-11-25 に「相談にのれる人」の案内ごと外した）。型だけ残す */
@@ -658,7 +660,7 @@ function HiringForBox({ hiring }: { hiring: HiringBadge }) {
 }
 
 // ── グリッドカード ────────────────────────────────────────────────────
-export function GridCard({ card, myUserId, followedUserIds, followerUserIds = [], narrow = false, pathNote, consultable = false, hiring = null, consultMode = false }: {
+export function GridCard({ card, myUserId, followedUserIds, followerUserIds = [], narrow = false, pathNote, consultable = false, hiring = null, consultMode = false, commonNote }: {
   card: AmbassadorCard; myUserId: string | null; followedUserIds: string[];
   /** ★「相談にのれる人」タブ（2026-11-25）。主ボタンを「メッセージ」から「相談する」にする（ホームの箱と同じ相談の導線） */
   consultMode?: boolean;
@@ -668,6 +670,8 @@ export function GridCard({ card, myUserId, followedUserIds, followerUserIds = []
   consultable?: boolean;
   /** ★前の経歴で絞っているときの「以前: A → 次: B」（2026-11-03） */
   pathNote?: string;
+  /** ★見ている人との共通点（1行）。2026-12-03 */
+  commonNote?: string;
   /** ★自分をフォローしている人（ボタンが「つながり」になる。2026-10-21） */
   followerUserIds?: string[];
   /** ★スマホの2列（2026-10-19）。顔を小さくする */
@@ -715,6 +719,16 @@ export function GridCard({ card, myUserId, followedUserIds, followerUserIds = []
                2026-08-20 に「年齢」フィルタも外し、型からも落とした。 */}
         <AffiliationBlock card={card} />
         <div className="ppl-role">{role}</div>
+        {/* ★共通点（2026-12-03）。1行に収め、はみ出しは「…」 */}
+        {commonNote && (
+          <div data-state="ppl-common" title={commonNote}
+            style={{ marginTop: 6, display: "flex", alignItems: "center", justifyContent: "center", gap: 4, fontSize: 11.5, color: "var(--ink-soft)", lineHeight: 1.5, minWidth: 0 }}>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--royal)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
+              <circle cx="9" cy="8" r="3.5" /><circle cx="16.5" cy="9.5" r="2.5" /><path d="M3 19c0-3 2.7-5 6-5s6 2 6 5" /><path d="M15 14.5c2.8 0 5 1.6 5 4" />
+            </svg>
+            <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{commonNote}</span>
+          </div>
+        )}
         {pathNote && (
           <div data-state="ppl-path-note" title={pathNote} style={{ marginTop: 6, fontSize: 11.5, color: "var(--ink-mute)", lineHeight: 1.5, overflowWrap: "anywhere" }}>{pathNote}</div>
         )}
@@ -1002,7 +1016,7 @@ function matchRole(card: AmbassadorCard, slugs: string[], roleSlugToId: Record<s
 }
 
 // ── PeopleListClient ─────────────────────────────────────────────────
-export function PeopleListClient({ ambassadors, roleSlugToId, roleAliases, myUserId, followedUserIds, followerUserIds, sidebar, prevCareer = null, hiringBadges = null }: Props) {
+export function PeopleListClient({ ambassadors, roleSlugToId, roleAliases, myUserId, followedUserIds, followerUserIds, sidebar, prevCareer = null, hiringBadges = null, commonNotes = {} }: Props) {
   /* ★前の経歴で絞っているとき（2026-11-03）。⚠️ 人数を出さない（PrevCareerProps の注記） */
   const prevNotes = prevCareer?.notes ?? null;
   /* ★絞り込みは URL に持つ（2026-09-18）。共有リンク・リロード・戻るで同じ結果になる。
@@ -1437,7 +1451,7 @@ export function PeopleListClient({ ambassadors, roleSlugToId, roleAliases, myUse
             /* ★スマホは縦長のカードを2列（2026-10-19 / 柴さんの判断。それまでは1人1行の CompactRow）。ビュートグルは出さない */
             <><div className="ppl-grid">
               {shown.map((card) => (
-                <GridCard key={card.userId} card={card} myUserId={myUserId} followedUserIds={followedUserIds} followerUserIds={followerUserIds} narrow pathNote={prevNotes?.[card.userId]} hiring={hiringBadges?.[card.userId] ?? null} />
+                <GridCard key={card.userId} card={card} myUserId={myUserId} followedUserIds={followedUserIds} followerUserIds={followerUserIds} narrow pathNote={prevNotes?.[card.userId]} hiring={hiringBadges?.[card.userId] ?? null} commonNote={commonNotes[card.userId]} />
               ))}
             </div>{moreButton}</>
           ) : view === "list" ? (
