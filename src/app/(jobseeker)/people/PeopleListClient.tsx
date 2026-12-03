@@ -577,17 +577,18 @@ function HiringAvatarBadge({ hiring }: { hiring: HiringBadge }) {
   }, [open]);
   const title = `${hiring.companyName}で、自分のチームの仲間を探しています${hiring.selfDeclared ? `（${SELF_DECLARED_LABEL}）` : ""}${hiring.note ? `：${hiring.note}` : ""}`;
   const pill: React.CSSProperties = {
-    display: "inline-flex", alignItems: "center", gap: 3, padding: "2px 8px", borderRadius: 999, border: "none",
-    background: "#E3F3EA", color: "#17633F", fontSize: 11, fontWeight: 700, lineHeight: 1.5, whiteSpace: "nowrap", fontFamily: "inherit",
+    /* ★2026-12-03 の続き（柴さんの指示「顔と重なる」）: カードの右上の角にぴったり付けたタブの形にした（顔の円にかからない） */
+    display: "inline-flex", alignItems: "center", gap: 3, padding: "2px 8px", borderRadius: "0 12px 0 10px", border: "none",
+    background: "#E3F3EA", color: "#17633F", fontSize: 10.5, fontWeight: 700, lineHeight: 1.3, whiteSpace: "nowrap", fontFamily: "inherit",
   };
   return (
-    <span data-state="ppl-hiring-badge" style={{ position: "absolute", top: 8, right: 8, zIndex: 2 }}>
+    <span data-state="ppl-hiring-badge" style={{ position: "absolute", top: 0, right: 0, zIndex: 2, display: "block", lineHeight: 0 }}>
       {jobs.length > 0 ? (
-        <button type="button" aria-expanded={open} title={title}
+        <button type="button" aria-expanded={open} title={title} className="btn-fixed-size"
           onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen((v) => !v); }}
-          style={{ ...pill, cursor: "pointer" }}>
-          募集 {jobs.length}件
-          <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+          style={{ ...pill, cursor: "pointer", minHeight: 0 }}>
+          募集{jobs.length}件
+          <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
             style={{ transform: open ? "rotate(180deg)" : undefined }}><polyline points="6 9 12 15 18 9" /></svg>
         </button>
       ) : (
