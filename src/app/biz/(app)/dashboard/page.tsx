@@ -126,6 +126,15 @@ export default async function BizDashboardPage({
     else pageEditedByStaff = (count ?? 0) > 0;
   }
 
+  /* ★求人に付けた配属先のマネージャーの数（「求人に配属先のマネージャーを設定する」の済み。2026-12-03）。⚠️ 取れなければ null（未完了に倒す） */
+  let hiringManagerLinks: number | null = null;
+  if (jobs && jobs.length > 0) {
+    const { count, error } = await createAdminClient().from("ow_job_hiring_managers")
+      .select("job_id", { count: "exact", head: true }).in("job_id", jobs.map((j) => j.id));
+    if (error) console.error("[dashboard] job hiring managers:", error.message);
+    else hiringManagerLinks = count ?? 0;
+  }
+
   const actions = await getBizActionItems({
     companyId: ctx.tenantId, owUserId: ctx.currentOwnId, permission: ctx.currentPermission,
     planType: ctx.planType, reviewed: hasScoutAccess(ctx), stoppedByOps: jobStatusCounts.stoppedByOps,
@@ -153,6 +162,8 @@ export default async function BizDashboardPage({
     pageBuiltByOpinio,
     pageEditedByStaff,
     scout: { state: ctx.scoutAccess, suspended: ctx.isSuspended, everSent: everSentApproach },
+    hiringManagerLinks,
+    hiringManagerHref: jobs && jobs.length > 0 ? `/biz/jobs/${jobs[0].id}/edit` : undefined,
   });
 
   /* ★右の列の「候補者」（2026-10-30 / 柴さんの指示）。候補者を探す画面と同じ関数で数える（ここで条件を書き写さない）。
