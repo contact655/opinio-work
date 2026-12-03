@@ -141,11 +141,13 @@ function Failed() {
   return <p style={{ margin: 0, fontSize: 13, color: "var(--error-ink)" }}>取得できませんでした。時間をおいて再読み込みしてください。</p>;
 }
 
+/* ★2026-12-03（柴さんの指示）: 4つの数字を1枚の中に区切り線で並べた（同じ形のカードが4つ並ぶダッシュボードの見本のようだったため）。
+      枠は .an-kpis、区切りは .an-kpi（CSS は上の style）。⚠️ 1つずつの箱に戻さないこと */
 function Kpi({ label, value, sub, help }: { label: string; value: number | null; sub?: string; help?: string }) {
   return (
-    <div style={{ ...card, padding: "16px 18px" }}>
+    <div className="an-kpi">
       <div style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-soft)", marginBottom: 8, display: "flex", alignItems: "center" }}>{label}{help && <HelpTip text={help} />}</div>
-      <div style={{ ...num, fontSize: 26, color: "var(--ink)", lineHeight: 1 }}>
+      <div style={{ ...num, fontSize: 24, color: value ? "var(--ink)" : "var(--ink-mute)", lineHeight: 1 }}>
         {value === null ? <span style={{ fontSize: 14, color: "var(--error-ink)" }}>取得できませんでした</span> : value}
         {value !== null && <span style={{ fontSize: 13, fontWeight: 500, color: "var(--ink-mute)", marginLeft: 4 }}>件</span>}
       </div>
@@ -307,19 +309,23 @@ export default async function AnalyticsPage({ searchParams }: { searchParams?: {
       currentTenantId={tenantId}
     >
       <style>{`
-        .an-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+        .an-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+        .an-kpi { padding: 16px 20px; border-left: 1px solid var(--line-soft); }
+        .an-kpi:first-child { border-left: 0; }
         .an-funnels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
         .an-views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
         .an-period a:hover { color: var(--ink); }
         @media (max-width: 900px) {
           .an-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .an-kpi:nth-child(3) { border-left: 0; }
+          .an-kpi:nth-child(n+3) { border-top: 1px solid var(--line-soft); }
           .an-funnels { grid-template-columns: minmax(0, 1fr); }
         }
       `}</style>
 
       {/* ── ヘッダー ── */}
       <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 16, flexWrap: "wrap", marginBottom: 20 }}>
-        <h1 style={{ fontSize: 18, fontWeight: 700, color: "var(--ink)", margin: 0 }}>分析</h1>
+        <h1 style={{ fontSize: 20, fontWeight: 700, color: "var(--ink)", margin: 0 }}>分析</h1>
         {/* 期間。⚠️ URL に持つ（再読み込み・共有で戻る） */}
         <nav className="an-period" aria-label="期間" style={{ display: "flex", gap: 4, background: "var(--line-soft)", borderRadius: 10, padding: 4 }}>
           {PERIODS.map((p) => {
@@ -411,6 +417,13 @@ export default async function AnalyticsPage({ searchParams }: { searchParams?: {
         )}
       </div>
 
+      {/* ★2026-12-03: 面談・応募が1件も無いあいだは、空の箱を3つ（面談の進捗・応募の進捗・月ごとの推移）並べず1枚にまとめる */}
+      {meetingsRes.ok && appsRes.ok && meetings.length === 0 && apps.length === 0 && monthlyEmpty ? (
+        <div style={{ ...card, marginBottom: 16 }} data-state="analytics-selection-empty">
+          <SectionTitle>面談・応募</SectionTitle>
+          <p style={{ margin: 0, fontSize: 13, color: "var(--ink-mute)" }}>直近6か月に面談の申込・応募はまだありません。届くと、進み具合と月ごとの推移がここに出ます。</p>
+        </div>
+      ) : (<>
       {/* ── 2つのファネル ── */}
       <div className="an-funnels" style={{ marginBottom: 16 }}>
         <div style={card}>
@@ -461,6 +474,8 @@ export default async function AnalyticsPage({ searchParams }: { searchParams?: {
           </>
         )}
       </div>
+
+      </>)}
 
       {/* ── 求人ごと ──
              ⚠️ 面談申込・応募は求人管理のカードと同じ数字（`countByJob`。全期間・検証用を除く） */}
