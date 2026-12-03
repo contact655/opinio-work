@@ -4,14 +4,14 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { JobRelatedPeopleCard } from "@/components/jobs/JobRelatedPeopleCard";
 import type { RelatedPerson } from "@/lib/jobs/relatedPeopleTypes";
-import { MEETING_CTA_SHADOW_RGB } from "@/lib/constants/meetingCta";
+import { MEETING_CTA_BG, MEETING_CTA_FG } from "@/lib/constants/meetingCta";
 
 /**
  * ★企業ページのサイドバー「話せる人」（2026-11-26 / 柴さんの指示）。並び: 採用中のマネージャー → 採用担当。
  *   見た目は求人ページの「この募集に関わる人」と同じ部品（JobRelatedPeopleCard）。
  *
  * ⚠️★人の情報はブラウザで取る（/api/jobseeker/companies/[id]/contacts）。ISR の HTML に入れない。
- * ⚠️ 各人のボタンは面談を受け付けている会社だけ「カジュアル面談を申し込む」（行き先は会社の申込ページ。指名はしない）。
+ * ⚠️ 各人のボタンは面談を受け付けている会社だけ「カジュアル面談」（橙。行き先は会社の申込ページ。指名はしない。2026-12-03 に文言と色を変えた）。
  *    受け付けていない会社では各人のボタンを出さず、募集があればカードの下に「募集を見る」。
  *    どちらも無ければカードごと出さない（今までの採用担当者カードと同じ）。
  * ⚠️ 0人ならカードは出さず、担当者の入口（staffEntry）だけを出す（入口を消さないため）。
@@ -49,9 +49,10 @@ export function CompanyContactsCard({ companyId, meetingHref, jobsHref, staffEnt
         <Link href={meetingHref} data-state="contact-meeting" style={{
           display: "flex", alignItems: "center", justifyContent: "center", minHeight: 40,
           borderRadius: 10, fontSize: 13.5, fontWeight: 700, textDecoration: "none",
-          background: "#fff", color: "var(--ink)", border: `1.5px solid rgb(${MEETING_CTA_SHADOW_RGB})`,
+          /* ★2026-12-03（柴さんの指示）: 文言を「カジュアル面談」に短くし、背景を決まりの橙にした（ui-conventions: 橙はカジュアル面談だけ） */
+          background: MEETING_CTA_BG, color: MEETING_CTA_FG,
         }}>
-          カジュアル面談を申し込む
+          カジュアル面談
         </Link>
       ) : null}
       footer={
