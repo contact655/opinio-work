@@ -29,11 +29,14 @@ export function Markdown({ children, jobBody = false }: {
   jobBody?: boolean;
 }) {
   const text = jobBody ? formatJobBody(children) : children;
-  /* ★求人の本文だけ行間を詰める（2026-12-03 / 柴さんの指示「行間が空きすぎ」）: 1.85 → 1.7、箇条書きの項目の間 4px → 2px。
-        段落の区切り（14px）と見出しの上（20px）はそのまま。企業の説明文・記事は今までどおり 1.85 */
-  const lh = jobBody ? 1.7 : 1.85;
+  /* ★行間（2026-12-03 / 柴さんの指示「行間が空きすぎ」）: 1.85 → 1.7、箇条書きの項目の間 4px → 2px。
+        求人の本文に続けて、企業の説明文（企業ページの事業概要）もそろえた。段落の区切り（14px）と見出しの上（20px）はそのまま */
+  const lh = 1.7;
   return (
-    <div className="opinio-md">
+    /* ⚠️★white-space は normal に戻す（2026-12-03）。企業ページの定義行（DefinitionRows の dd）が pre-line なので、
+          そのまま継ぐと react-markdown が段落の間に入れる改行が空行として描かれ、段落の間が1行ぶん余計に空いていた。
+          改行の扱いは markdown が決める（求人の本文の改行1つは formatJobBody が強制改行にしている） */
+    <div className="opinio-md" style={{ whiteSpace: "normal" }}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
@@ -47,7 +50,7 @@ export function Markdown({ children, jobBody = false }: {
           ul: ({ children }) => <ul style={jobBody ? DOT_LIST : LIST}>{children}</ul>,
           ol: ({ children }) => <ol style={LIST}>{children}</ol>,
           li: ({ children }) => (
-            <li style={{ fontSize: 15, color: "var(--ink)", lineHeight: lh, marginBottom: jobBody ? 2 : 4, fontFamily: "var(--font-inter), var(--font-noto)" }}>{children}</li>
+            <li style={{ fontSize: 15, color: "var(--ink)", lineHeight: lh, marginBottom: 2, fontFamily: "var(--font-inter), var(--font-noto)" }}>{children}</li>
           ),
           strong: ({ children }) => <strong style={{ fontWeight: 700, color: "var(--ink)" }}>{children}</strong>,
           /* ⚠️ 企業が書いたリンクは新規タブ＋ noopener。rel を外さないこと。 */
