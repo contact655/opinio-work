@@ -52,10 +52,10 @@ export function JobSidePeople({ jobId, companyId, companyHref, preview, peopleTi
   const actions = casualHref || applyHref ? <SideActions casualHref={casualHref} applyHref={applyHref} /> : null;
   return (
     <>
-      {/* 採用担当の枠（★2026-12-03: 「一緒に働く人」の上に移した）：［話を聞く］［応募する］を横に並べる
+      {/* 採用担当の枠（★2026-12-03: 「一緒に働く人」の上に移した）：採用担当ごとに［話を聞く］［応募する］を横に並べる
              （冒頭のカードと同じ色：話を聞く＝紺の塗り、応募する＝紺の線） */}
       <JobRelatedPeopleCard people={recruiters} preview={preview}
-        {...(actions ? { renderAction: () => null, footer: actions } : {})} />
+        {...(actions ? { renderAction: () => actions } : {})} />
       {team.length > 0 ? (
         <JobRelatedPeopleCard people={team} preview={preview} title={TEAM_CARD_TITLE} state="job-team-people"
           renderAction={() => null} />
@@ -77,14 +77,14 @@ export function JobSidePeople({ jobId, companyId, companyHref, preview, peopleTi
   );
 }
 
-/** 採用担当の枠の下の［話を聞く］［応募する］。冒頭のカード（JobDetailView の MainActions）と同じ色の決まり */
+/** 採用担当の各人の下の［話を聞く］［応募する］（★2026-12-03 の続き: 枠の下に1組 → 採用担当ごとに1組。行き先はどの人でも同じで、指名はしない）。冒頭のカード（JobDetailView の MainActions）と同じ色の決まり */
 function SideActions({ casualHref, applyHref }: { casualHref?: string; applyHref?: string }) {
   const base: React.CSSProperties = {
     flex: 1, display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 40,
     padding: "8px 10px", borderRadius: 10, fontSize: 14, fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap",
   };
   return (
-    <div data-state="job-side-actions" style={{ display: "flex", gap: 8, marginTop: 10 }}>
+    <div data-state="job-side-actions" style={{ display: "flex", gap: 8 }}>
       {casualHref && <Link href={casualHref} style={{ ...base, background: "var(--royal)", color: "#fff" }}>話を聞く</Link>}
       {applyHref && (
         <Link href={applyHref} style={casualHref
