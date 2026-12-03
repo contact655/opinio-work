@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCompanyBySlugOrId, getTestCompanyBySlugOrId } from "@/lib/supabase/queries";
 import { viewerIsTestUser } from "@/lib/users/testViewer";
 import CasualMeetingForm from "./CasualMeetingForm";
+import { companyBrandName } from "@/lib/companies/displayName";
 
 export const revalidate = 60;
 export const metadata = { title: { absolute: "カジュアル面談申し込み | OPINIO" }, robots: { index: false, follow: false } };
@@ -87,14 +88,16 @@ export default async function CasualMeetingPage({
 
         ⚠️ CLAUDE.md の「Hisato 思想」6番（在籍企業制約）も同日に書き換えてある。 */
 
-  const companyInitial = company.name.charAt(0);
 
   return (
     <CasualMeetingForm
       isCurrentEmployee={isCurrentEmployee}
       companyId={company.id}
       companyName={company.name}
-      companyInitial={companyInitial}
+      brandName={companyBrandName(company)}
+      logoUrl={company.logo_url ?? null}
+      logoLetter={company.logo_letter ?? null}
+      companyUrl={company.url ?? null}
       companyGradient={company.gradient}
       authEmail={user.email ?? ""}
       jobId={searchParams.job_id ?? null}
