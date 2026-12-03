@@ -505,6 +505,7 @@ export async function JobDetailView({
               {/* ★「この募集に関わる人」と「この会社で働く人」（2026-11-26）。どちらもブラウザで取りに行く。
                      0人ならカードごと消えるので、枠も部品の中に持たせる */}
               <JobSidePeople jobId={job.id} companyId={job.company_id} companyHref={companyHref} preview={preview}
+                casualHref={casualHref} applyHref={applyHref}
                 peopleTitle={<SideTitle>この会社で働く人</SideTitle>} />
               {otherJobs.length > 0 && (
                 <div className="jd-card jd-side-card" data-state="job-other-jobs">

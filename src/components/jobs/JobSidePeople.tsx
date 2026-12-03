@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { JobRelatedPeopleCard } from "@/components/jobs/JobRelatedPeopleCard";
 import { JobCompanyPeopleCard } from "@/components/jobs/JobCompanyPeopleCard";
 import { TEAM_CARD_TITLE, isTeamPerson, type RelatedPerson } from "@/lib/jobs/relatedPeopleTypes";
@@ -17,8 +18,11 @@ import { TEAM_CARD_TITLE, isTeamPerson, type RelatedPerson } from "@/lib/jobs/re
  * ⚠️ ②は①が読み終わってから出す。先に出すと、同じ人が一瞬2つの枠に並ぶ。
  * ⚠️ ①が読めなかったときは①を出さず、②は除外なしで出す（②まで消さない）。
  */
-export function JobSidePeople({ jobId, companyId, companyHref, preview, peopleTitle }: {
+export function JobSidePeople({ jobId, companyId, companyHref, preview, peopleTitle, casualHref, applyHref }: {
   jobId: string;
+  /** ★「採用担当」の枠の下に出す［話を聞く］［応募する］の行き先（冒頭のカードと同じ値。2026-12-03） */
+  casualHref?: string;
+  applyHref?: string;
   companyId: string;
   companyHref: string | null;
   preview: boolean;
@@ -47,7 +51,11 @@ export function JobSidePeople({ jobId, companyId, companyHref, preview, peopleTi
           </p>
         </div>
       )}
-      <JobRelatedPeopleCard people={related.filter((p) => !isTeamPerson(p))} preview={preview} />
+      {/* ★2026-12-03（柴さんの指示）: 採用担当の枠は、人ごとの「メッセージを送る」の代わりに［話を聞く］［応募する］を横に並べる
+             （冒頭のカードと同じ色：話を聞く＝紺の塗り、応募する＝紺の線）。この時点で採用担当に送るより、申し込むほうが自然なため。
+             ⚠️ 行き先が1つも無い募集は今までどおりメッセージのボタン。企業のプレビューでもボタンは出す（押すと申し込み画面へ） */}
+      <JobRelatedPeopleCard people={related.filter((p) => !isTeamPerson(p))} preview={preview}
+        {...(casualHref || applyHref ? { renderAction: () => null, footer: <SideActions casualHref={casualHref} applyHref={applyHref} /> } : {})} />
       <JobCompanyPeopleCard
         companyId={companyId}
         companyHref={companyHref}
@@ -55,5 +63,23 @@ export function JobSidePeople({ jobId, companyId, companyHref, preview, peopleTi
         excludeUserIds={related.map((p) => p.userId)}
       />
     </>
+  );
+}
+
+/** 採用担当の枠の下の［話を聞く］［応募する］。冒頭のカード（JobDetailView の MainActions）と同じ色の決まり */
+function SideActions({ casualHref, applyHref }: { casualHref?: string; applyHref?: string }) {
+  const base: React.CSSProperties = {
+    flex: 1, display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 40,
+    padding: "8px 10px", borderRadius: 10, fontSize: 14, fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap",
+  };
+  return (
+    <div data-state="job-side-actions" style={{ display: "flex", gap: 8, marginTop: 4 }}>
+      {casualHref && <Link href={casualHref} style={{ ...base, background: "var(--royal)", color: "#fff" }}>話を聞く</Link>}
+      {applyHref && (
+        <Link href={applyHref} style={casualHref
+          ? { ...base, background: "#fff", color: "var(--royal)", border: "1.5px solid var(--royal)" }
+          : { ...base, background: "var(--royal)", color: "#fff" }}>応募する</Link>
+      )}
+    </div>
   );
 }
