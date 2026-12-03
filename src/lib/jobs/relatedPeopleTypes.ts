@@ -30,7 +30,7 @@ export const RELATED_ROLE_LABEL: Record<RelatedRole, string> = {
  */
 export const TEAM_CARD_TITLE = "一緒に働く人";
 
-/** 「一緒に働く人」の枠に入る人（配属先のマネージャーかチームメンバー）。採用担当を兼ねる人もこちらに1回だけ出す */
+/** 「一緒に働く人」の枠に入る人（配属先のマネージャーかチームメンバー）。採用担当を兼ねる人は「採用担当」の枠にも出る（JobSidePeople） */
 export function isTeamPerson(p: RelatedPerson): boolean {
   return p.roles.includes("manager") || p.roles.includes("member");
 }

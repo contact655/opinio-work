@@ -273,11 +273,6 @@ export async function JobDetailView({
     job.work_style && <HeroChip key="ws" icon={<><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></>}>{job.work_style}</HeroChip>,
   ].filter(Boolean);
 
-  /* ★サイドバーの行動カード：想定年収 → 勤務地・雇用形態・働き方 → ボタン */
-  const actionPay = salaryText
-    ? { label: payLabel(job.employment_type) === "報酬" ? "想定報酬" : "想定年収", value: salaryText }
-    : job.salary_negotiable ? { label: payLabel(job.employment_type) === "報酬" ? "報酬" : "年収", value: payNegotiableText(job.employment_type) } : null;
-  const actionFacts = [shortAddress(job.location), job.employment_type, job.work_style].filter((v): v is string => !!v);
 
   /* ★ページ内タブ。中身の無いセクションは出さない */
   const navItems = [
@@ -481,30 +476,13 @@ export async function JobDetailView({
 
             {/* ── サイドバー（1023px 以下は本文の下に同じ順で並ぶ） ── */}
             <DetailSide ariaLabel="この募集の条件と担当者">
-              {/* ★行動カード（2026-11-26）。1024px 以上は欄全体（DetailSide）がヘッダーとタブの下に貼り付く */}
-              {/* ★2026-12-03: 右の列のボタンを外した（ヘッダーと同じボタンが同じ画面に2組並び、読み進めると右の列ごと消えていたため）。
-                     読み進めたあとは上のタブの右端に出る（JobNavActions）。1023px 以下は下の固定バー */}
-              {(actionPay || actionFacts.length > 0) && (
-                <div className="jd-card jd-side-card dt-action" data-state="job-action-card">
-                  {actionPay && (
-                    <div>
-                      <div style={{ fontSize: 12.5, fontWeight: 700, color: "var(--ink-mute)" }}>{actionPay.label}</div>
-                      <div style={{ fontSize: 19, fontWeight: 700, color: "var(--ink)", lineHeight: 1.5 }}>{actionPay.value}</div>
-                      {oteText && <div style={{ fontSize: 13, color: "var(--ink-soft)" }}>OTE {oteText}</div>}
-                    </div>
-                  )}
-                  {actionFacts.length > 0 && (
-                    <ul style={{ margin: actionPay ? "12px 0 0" : 0, padding: 0, listStyle: "none", display: "grid", gap: 4 }}>
-                      {actionFacts.map((f) => (
-                        <li key={f} style={{ fontSize: 13.5, color: "var(--ink-soft)", lineHeight: 1.7, overflowWrap: "anywhere" }}>{f}</li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              )}
+              {/* ★2026-12-03（柴さんの指示）: 「想定年収」の行動カードを外した。上部の年収・勤務地・雇用形態・働き方と同じ内容で、
+                     欄が高くなり貼り付かなくなっていたため（DetailSide は欄全体が画面に収まるときだけ貼り付く）。
+                     話し始める入口は採用担当の枠の下の［話を聞く］［応募する］（JobSidePeople） */}
               {/* ★「この募集に関わる人」と「この会社で働く人」（2026-11-26）。どちらもブラウザで取りに行く。
                      0人ならカードごと消えるので、枠も部品の中に持たせる */}
               <JobSidePeople jobId={job.id} companyId={job.company_id} companyHref={companyHref} preview={preview}
+                casualHref={casualHref} applyHref={applyHref}
                 peopleTitle={<SideTitle>この会社で働く人</SideTitle>} />
               {otherJobs.length > 0 && (
                 <div className="jd-card jd-side-card" data-state="job-other-jobs">
