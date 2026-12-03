@@ -202,7 +202,9 @@ export function PeopleCardStyles() {
               .ppl-grid-icons { flex-wrap: nowrap; gap: 6px; }
               .ppl-grid-icons .ppl-grid-msg, .ppl-grid-icons .ppl-grid-follow { flex: 1 1 0; }
               .ppl-grid-icons .ppl-grid-msg svg { display: none; }
-              .ppl-grid-icons .ppl-grid-msg button { padding-left: 4px; padding-right: 4px; }
+              .ppl-grid-icons .ppl-grid-msg button { padding: 0 4px !important; height: 32px !important; min-height: 32px !important; font-size: 12px !important; }
+              /* ★2026-12-03 の続き（柴さんの指示「ボタンの高さが長い」）: 2つとも 32px にそろえた（スマホは今までどおり） */
+              .ppl-grid-icons .ppl-grid-follow button { height: 32px !important; min-height: 32px !important; }
             }
             /* ★左サイドバー（240px）が入ったぶん、列を1つ減らした（2026-09-18）。
                ⚠️★**実測して決めた値。** 1440px では wrap 1300 − 左右padding 48 − サイドバー 240
