@@ -1,7 +1,17 @@
 import { devOnly } from "../guard";
 import { Variant, PreviewHeader } from "../Variant";
 import { JobRelatedPeopleCard } from "@/components/jobs/JobRelatedPeopleCard";
-import type { RelatedPerson } from "@/lib/jobs/relatedPeopleTypes";
+import { TEAM_CARD_TITLE, isTeamPerson, type RelatedPerson } from "@/lib/jobs/relatedPeopleTypes";
+
+/** ★求人ページと同じ分け方（JobSidePeople）。一緒に働く人 → 採用担当（2026-12-03） */
+function Split({ people }: { people: RelatedPerson[] }) {
+  return (
+    <div style={{ display: "grid", gap: 16 }}>
+      <JobRelatedPeopleCard people={people.filter(isTeamPerson)} preview={false} title={TEAM_CARD_TITLE} state="job-team-people" />
+      <JobRelatedPeopleCard people={people.filter((p) => !isTeamPerson(p))} preview={false} />
+    </div>
+  );
+}
 
 /**
  * 求人ページのサイドバー「この募集に関わる人」の見本（2026-11-26）。
@@ -43,19 +53,19 @@ export default function Page() {
         .rp-col { max-width: 300px; }
       `}</style>
       <PreviewHeader title="求人ページ「この募集に関わる人」">
-        採用担当 → 配属先マネージャー → チームメンバー（最大3人）。役割は名前の上に小さく出す。
+        2026-12-03 から「一緒に働く人」（配属先のマネージャー・チームメンバー）と「採用担当」の2枚に分けた。役割は名前の上に小さく出す。
       </PreviewHeader>
       <Variant label="採用担当だけ" note="今までの「採用担当」カードと同じ（見出しも役割の表示も変えない）">
         <div className="rp-col"><JobRelatedPeopleCard people={ONLY_RECRUITER} preview={false} /></div>
       </Variant>
       <Variant label="3つの役割がそろう" note="採用担当1・マネージャー1・メンバー3">
-        <div className="rp-col"><JobRelatedPeopleCard people={FULL} preview={false} /></div>
+        <div className="rp-col"><Split people={FULL} /></div>
       </Variant>
-      <Variant label="同じ人が採用担当とマネージャー" note="1回だけ出し、役割をまとめる">
-        <div className="rp-col"><JobRelatedPeopleCard people={BOTH_ROLES} preview={false} /></div>
+      <Variant label="同じ人が採用担当とマネージャー" note="「一緒に働く人」に1回だけ出し、役割をまとめる（採用担当の枠には出さない）">
+        <div className="rp-col"><Split people={BOTH_ROLES} /></div>
       </Variant>
       <Variant label="長い名前・肩書き" note="折り返して、はみ出さない">
-        <div className="rp-col"><JobRelatedPeopleCard people={LONG} preview={false} /></div>
+        <div className="rp-col"><Split people={LONG} /></div>
       </Variant>
       <Variant label="0人" note="何も描かない（この下に何も出ないのが正しい）">
         <div className="rp-col"><JobRelatedPeopleCard people={[]} preview={false} /></div>

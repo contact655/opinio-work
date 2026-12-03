@@ -37,7 +37,7 @@ export default function ManagerMatchesClient({ view, viewAll, canHandover, selfH
   return (
     <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 20, minWidth: 0 }}>
       <div>
-        <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800, color: "var(--ink)" }}>マネージャー経由の候補者</h1>
+        <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: "var(--ink)" }}>マネージャー経由の候補者</h1>
         <p style={{ margin: "6px 0 0", fontSize: 13.5, color: "var(--ink-soft)", lineHeight: 1.7 }}>
           現場マネージャーがマッチングした候補者と面談記録です
           {!viewAll && "（自分の担当分のみ）"}
@@ -48,6 +48,15 @@ export default function ManagerMatchesClient({ view, viewAll, canHandover, selfH
         <p role="alert" data-state="manager-matches-error" style={{ margin: 0, fontSize: 14, color: "var(--error)" }}>
           読み込めませんでした（0件という意味ではありません）。時間をおいて開き直してください。
         </p>
+      ) : view.rows.length === 0 && view.managers.length === 0 && (selfHiring === undefined || (selfHiring !== null && selfHiring.length === 0)) ? (
+        /* ★2026-12-03（柴さんの指示）: どれも0件のあいだは、「まだありません」「まだいません」「いません」の3つの箱を並べず1枚で仕組みを伝える */
+        <section data-state="manager-matches-all-empty" style={{ background: "#fff", border: "1px solid var(--line)", borderRadius: 12, padding: "20px 22px", maxWidth: 720 }}>
+          <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "var(--ink)" }}>まだ記録はありません</h2>
+          <p style={{ margin: "6px 0 0", fontSize: 13, color: "var(--ink-soft)", lineHeight: 1.8 }}>
+            社員がマイページの設定で「採用中」にし、候補者とのメッセージに返信があると、ここにマッチングした候補者と面談の記録が出ます。
+            採用中の社員もここに並びます。
+          </p>
+        </section>
       ) : (
         <div className="mm-layout" style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "flex-start" }}>
           <section aria-label="マッチングした求職者" style={{ flex: "999 1 640px", minWidth: 0, background: "#fff", border: "1px solid var(--line)", borderRadius: 12, overflow: "hidden" }}>
@@ -113,7 +122,9 @@ export default function ManagerMatchesClient({ view, viewAll, canHandover, selfH
             )}
           </section>
 
-          <aside style={{ flex: "1 1 260px", minWidth: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 16 }}>
+          {/* ★2026-12-03: 右の2つの箱を1枚にまとめ、区切り線で分けた。⚠️ style の中に不等号を書かない */}
+          <style>{`.mm-aside section + section { border-top: 1px solid var(--line-soft); }`}</style>
+          <aside className="mm-aside" style={{ flex: "1 1 260px", minWidth: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", background: "#fff", border: "1px solid var(--line)", borderRadius: 12, overflow: "hidden" }}>
             <ManagersCard managers={view.managers} successors={view.successors} canHandover={canHandover} />
             {selfHiring !== undefined && <SelfHiringCard rows={selfHiring} />}
           </aside>
@@ -127,7 +138,7 @@ function ManagersCard({ managers, successors, canHandover }: { managers: Company
   const active = managers.filter((m) => !m.left);
   const left = managers.filter((m) => m.left);
   return (
-    <section aria-label="採用中のマネージャー" style={{ background: "#fff", border: "1px solid var(--line)", borderRadius: 12, padding: 18, display: "grid", gap: 12 }}>
+    <section aria-label="採用中のマネージャー" style={{ padding: 18, display: "grid", gap: 12 }}>
       <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700, display: "flex", alignItems: "center" }}>採用中のマネージャー<HelpTip text="マネージャー本人がマイページの設定で「採用中」にすると表示されます" /></h2>
       {active.length === 0 && left.length === 0 && (
         <p style={{ margin: 0, fontSize: 13, color: "var(--ink-mute)", lineHeight: 1.7 }}>まだいません</p>
@@ -227,7 +238,7 @@ function SelfHiringCard({ rows }: { rows: SelfHiringRow[] | null }) {
   }
   return (
     <section aria-label="採用中と申告している社員" data-state="self-hiring-card"
-      style={{ background: "#fff", border: "1px solid var(--line)", borderRadius: 12, padding: "14px 16px", display: "grid", gap: 10 }}>
+      style={{ padding: 18, display: "grid", gap: 10 }}>
       <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700, display: "flex", alignItems: "center" }}>
         採用中と申告している社員
         <HelpTip text={`職歴で自社に在籍中と登録し、本人の申告で「採用中」にしている人です。${SELF_DECLARED_NOTE}この人たちのメッセージの記録は本人だけのもので、この画面には出ません。心当たりの無い人は外せます。`} />

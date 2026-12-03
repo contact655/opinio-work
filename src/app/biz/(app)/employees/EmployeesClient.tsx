@@ -343,7 +343,7 @@ export function EmployeesClient({
 
       {total === 0 ? (
         /* ★0人のとき（2026-10-12）。案内文をコピーして社員に渡せる */
-        <div data-state="employees-empty" style={{ padding: "36px 28px", background: "#fff", border: "1px solid var(--line)", borderRadius: 14, maxWidth: 640 }}>
+        <div data-state="employees-empty" style={{ padding: "22px 24px", background: "#fff", border: "1px solid var(--line)", borderRadius: 12, maxWidth: 640 }}>
           <p style={{ margin: "0 0 14px", fontSize: 14, color: "var(--ink)", lineHeight: 1.9 }}>
             社員に OPINIO へ登録し、経歴にこの会社を選んでもらうと、ここと企業ページに表示されます。
           </p>
@@ -351,7 +351,8 @@ export function EmployeesClient({
             style={{ height: 36, padding: "0 16px", borderRadius: 8, border: "1px solid var(--line)", background: "#fff", fontFamily: "inherit", fontSize: 13, fontWeight: 600, color: "var(--ink)", cursor: "pointer" }}>
             {copied ? "コピーしました" : "社員に送る案内文をコピー"}
           </button>
-          <pre style={{ margin: "14px 0 0", padding: "12px 14px", background: "var(--bg-tint)", borderRadius: 8, fontFamily: "inherit", fontSize: 12, color: "var(--ink-soft)", whiteSpace: "pre-wrap", lineHeight: 1.8 }}>{inviteText(companyName, joinUrl)}</pre>
+          {/* ★2026-12-03: 灰色の箱をやめ、左の細い線だけの引用の形にした（箱の中に箱があったため） */}
+          <pre style={{ margin: "16px 0 0", padding: "2px 0 2px 14px", borderLeft: "2px solid var(--line)", fontFamily: "inherit", fontSize: 12.5, color: "var(--ink-soft)", whiteSpace: "pre-wrap", lineHeight: 1.8 }}>{inviteText(companyName, joinUrl)}</pre>
         </div>
       ) : (
         <div className="emp-split">
