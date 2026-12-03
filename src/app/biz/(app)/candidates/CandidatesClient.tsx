@@ -1315,8 +1315,8 @@ export default function CandidatesClient({
         .cand-card-msg { flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 11px; line-height: 16px; color: var(--ink-mute); white-space: nowrap; border: 1px solid #CBD5E1; border-radius: 4px; padding: 0 6px; background: #fff; }
         .cand-card-star { margin-left: auto; margin-right: -4px; height: 22px; display: flex; align-items: center; position: relative; z-index: 1; flex-shrink: 0; }
         /* 2行目: 職種 @ 会社 ／ 3行目: 年齢・性別・社会人年数・居住地・経験職種と年数 */
-        .cand-card-roleco { min-height: 19px; font-size: 13px; line-height: 19px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-        .cand-card-sub3 { min-height: 17px; font-size: 12px; line-height: 17px; color: var(--ink-mute); opacity: 0.9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+        .cand-card-roleco { min-height: 20px; font-size: 13.5px; line-height: 20px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+        .cand-card-sub3 { min-height: 18px; font-size: 12.5px; line-height: 18px; color: var(--ink-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
         /* 4行目: 合う理由の札（2026-10-13 / 柴さんの指示で改修モックに合わせた）。
            ★帯をやめ、文字の長さだけの札（最大はカード幅）。「ほか○件」も札の中。
            ★色は淡い緑に濃い緑（UIルールの変更: 緑＝プラスの一致。.claude/skills/ui-conventions）。
