@@ -70,8 +70,10 @@ export default function ApplicationsClient({
           color: "var(--ink)", marginBottom: 24,
         }}>応募・面談</h1>
 
-        {/* ★スマホでも4つを1行に（2026-10-17）。2×2 だと4枚で画面の4割を使っていた */}
-        <div className="grid grid-cols-4 gap-2 md:gap-4 mb-6">
+        {/* ★2026-12-03（柴さんの指示）: 1件も無いあいだは、0 の数字4つと絞り込みを出さない（空の表示1つで足りる） */}
+        {initialEntries.length > 0 && (<>
+        {/* ★スマホでも4つを1行に（2026-10-17）。2026-12-03 に4つのカードをやめ、1枚の中を区切り線で分けた */}
+        <div className="grid grid-cols-4 mb-6" style={{ background: "#fff", border: "1px solid var(--line)", borderRadius: 12 }}>
           {/* ★4つとも同じ色にした（2026-09-01）。理由は3つ。
                 ① **`text-yellow-600`(#CA8A04) が白の上で 2.94。** 数字は 24px なので基準は 3.0
                    だが届かない（実測）。
@@ -88,7 +90,7 @@ export default function ApplicationsClient({
             { label: "進行中", key: "open", count: counts.open },
             { label: "内定", key: "offered", count: counts.offered },
           ].map((card) => (
-            <div key={card.key} className="bg-white rounded-card px-1 py-3 md:p-4 border border-card-border text-center" style={{ minWidth: 0 }}>
+            <div key={card.key} className="px-1 py-3 md:p-4 text-center" style={{ minWidth: 0, borderLeft: card.key === "meeting" ? "none" : "1px solid var(--line-soft)" }}>
               <p className="text-xl md:text-2xl font-bold" style={{ color: "var(--ink)" }}>{card.count}</p>
               <p className="text-[11px] md:text-xs text-gray-500 mt-1" style={{ lineHeight: 1.3, wordBreak: "keep-all" }}>{card.label}</p>
             </div>
@@ -113,6 +115,7 @@ export default function ApplicationsClient({
             </button>
           ))}
         </div>
+        </>)}
 
         {filtered.length === 0 ? (
           <EmptyState hasAny={initialEntries.length > 0} />
@@ -133,22 +136,11 @@ export default function ApplicationsClient({
 
 function EmptyState({ hasAny }: { hasAny: boolean }) {
   return (
+    /* ★2026-12-03: 丸の中のアイコンをやめ、文字とボタンだけの1枚にした */
     <div style={{
-      textAlign: "center", padding: "64px 24px",
-      background: "#fff", borderRadius: 16, border: "1px solid var(--line)",
+      padding: "24px 24px",
+      background: "#fff", borderRadius: 12, border: "1px solid var(--line)",
     }}>
-      <div style={{
-        width: 64, height: 64, borderRadius: "50%",
-        background: "var(--royal-50)", display: "flex",
-        alignItems: "center", justifyContent: "center", margin: "0 auto 20px",
-      }}>
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--royal)" strokeWidth="1.8" strokeLinecap="round">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-          <polyline points="14 2 14 8 20 8"/>
-          <line x1="9" y1="13" x2="15" y2="13"/>
-          <line x1="9" y1="17" x2="12" y2="17"/>
-        </svg>
-      </div>
       <p style={{ fontSize: 16, fontWeight: 600, color: "var(--ink)", marginBottom: 8 }}>
         {hasAny ? "この状態のものはありません" : "まだ申し込みがありません"}
       </p>
@@ -157,7 +149,7 @@ function EmptyState({ hasAny }: { hasAny: boolean }) {
           <p style={{ fontSize: 13, color: "var(--ink-mute)", marginBottom: 24, lineHeight: 1.7 }}>
             気になる企業にカジュアル面談を申し込むと、ここで状況が追えます
           </p>
-          <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <Link href="/companies" style={{
               display: "inline-flex", alignItems: "center", gap: 6,
               padding: "10px 20px", borderRadius: 8, fontSize: 13, fontWeight: 600,

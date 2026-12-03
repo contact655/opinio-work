@@ -473,6 +473,10 @@ const FY_ROW_CSS = `
   .fy-row-main { flex: 1 1 260px; min-width: 0; }
   .fy-row-text { font-size: 12.5px; color: var(--ink-soft); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .fy-row-actions { flex: 0 0 auto; margin-left: auto; }
+  @media (hover: hover) {
+    .fy-row .fy-decline { opacity: 0; transition: opacity 0.12s; }
+    .fy-row:hover .fy-decline, .fy-row .fy-decline:focus-visible { opacity: 1; }
+  }
   .fy-row-actions.is-open { flex-basis: 100%; margin-left: 0; }
   @media (max-width: 760px) { .fy-row-actions { flex-basis: 100%; margin-left: 0; } }
 `;
@@ -717,7 +721,9 @@ function Actions(props: {
           <BookmarkButton targetType="company" targetId={c.id} label="保存" variant="inline" />
         </span>
       )}
-      <button type="button" disabled={props.busy} onClick={props.onStartDecline}
+      {/* ★2026-12-03: 一覧の行では、マウスを乗せた行だけに出す（全行に並んで右半分がボタンの列に見えていたため）。
+             ⚠️ 消すのは見た目だけ（.fy-decline の CSS）。キーボードで触れたとき・タッチの端末では常に出す */}
+      <button type="button" disabled={props.busy} onClick={props.onStartDecline} className="fy-decline"
         style={{ ...btn, border: "none", background: "none", color: "var(--ink-soft)", padding: "8px 10px" }}>
         興味なし
       </button>

@@ -164,15 +164,15 @@ export default function PrivacySettings({
         {saved === "private" ? (
           <p data-state="visibility-ops-private" style={{ margin: 0, fontSize: 13, lineHeight: 1.7, color: "var(--ink-soft)" }}>{OPS_PRIVATE_NOTE}</p>
         ) : (<>
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          {PROFILE_VISIBILITY_OPTIONS.map((o) => (
+        {/* ★2026-12-03: 選んだ方を紺の太い枠で囲むのをやめ、1枚の中を区切り線で分けたふつうのラジオにした */}
+        <div style={{ display: "flex", flexDirection: "column", border: "1px solid var(--line)", borderRadius: 10, overflow: "hidden" }}>
+          {PROFILE_VISIBILITY_OPTIONS.map((o, i) => (
             <label
               key={o.value}
               style={{
                 display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer",
-                border: `1.5px solid ${visibility === o.value ? "var(--royal)" : "var(--line)"}`,
-                background: visibility === o.value ? "var(--royal-50)" : "#fff",
-                borderRadius: 10, padding: "12px 14px",
+                borderTop: i === 0 ? "none" : "1px solid var(--line-soft)",
+                background: "#fff", padding: "12px 14px",
               }}
             >
               <input
