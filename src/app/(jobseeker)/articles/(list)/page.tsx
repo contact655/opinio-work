@@ -328,34 +328,39 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Sea
     <>
       <h1 className="sr-only">記事</h1>
 
-      {/* Filter bar */}
+      {/* ★2026-12-03（柴さんの指示）: 公開中の記事が1本も無いあいだは、検索・絞り込み・件数・表示の切り替え・並び替えを出さない
+             （何も無いのに操作だけ並んでいたため）。絞り込んで0件のときは出す（条件を戻せるように） */}
+      {(filteredArticles.length > 0 || typeParam || qParam) && (
       <Suspense fallback={<div style={{ height: 52, background: "#fff", borderBottom: "1px solid var(--line)" }} />}>
         <ArticleFilterBar total={filteredArticles.length} />
       </Suspense>
+      )}
 
       {/* Grid */}
       <div style={{ background: "var(--bg-tint)" }}>
         <div style={{ maxWidth: "var(--max-w-page)", margin: "0 auto" }} className="page-gutter pt-4 pb-8 md:pb-10">
           {filteredArticles.length === 0 ? (
-            <div style={{ textAlign: "center", padding: "80px 0", color: "var(--ink-mute)" }}>
-              <div style={{ width: 64, height: 64, borderRadius: "50%", background: "var(--royal-50)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px" }}>
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--royal)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" /><path d="M18 14h-8" /><path d="M15 18h-5" /><path d="M10 6h8v4h-8V6z" />
-                </svg>
-              </div>
+            /* ★2026-12-03: 丸の中のアイコンをやめ、文字だけの1枚にした（空の画面を飾る既製品の形だったため） */
+            <div style={{ maxWidth: 640, padding: "28px 24px", margin: "24px 0", background: "#fff", border: "1px solid var(--line)", borderRadius: 12, color: "var(--ink-mute)" }}>
               {/* ★絞り込んでいないのに0件＝公開中の記事が1本も無い（2026-10-21 / 柴さんの指示）。
                      「絞り込みを変えて」と案内すると、何を変えても出ないので嘘になる。準備中と書く。
                   ⚠️ 判定は「種別もことばも指定していない」こと。絞り込んで0件のときは従来の文言 */}
               {!typeParam && !qParam ? (
-                <p data-state="articles-preparing" style={{ fontSize: "var(--text-md)", fontWeight: 600, color: "var(--ink-soft)" }}>
-                  記事は準備中です。公開までお待ちください。
-                </p>
+                <>
+                  <p data-state="articles-preparing" style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "var(--ink)" }}>
+                    記事は準備中です
+                  </p>
+                  <p style={{ margin: "6px 0 0", fontSize: 13.5, lineHeight: 1.8 }}>
+                    IT・SaaS で働く人のキャリアや、企業の記事を準備しています。公開までは、企業ページで在籍している人の経歴を見られます。
+                  </p>
+                  <Link href="/companies" style={{ display: "inline-block", marginTop: 12, fontSize: 14, fontWeight: 700, color: "var(--royal)", textDecoration: "none" }}>企業を見る →</Link>
+                </>
               ) : (
                 <>
-                  <p style={{ fontSize: "var(--text-md)", fontWeight: 600, marginBottom: "var(--space-2)", color: "var(--ink-soft)" }}>
+                  <p style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "var(--ink)" }}>
                     該当する記事が見つかりませんでした
                   </p>
-                  <p style={{ fontSize: "var(--text-base)" }}>カテゴリを変更してみてください</p>
+                  <p style={{ margin: "6px 0 0", fontSize: 13.5 }}>カテゴリやことばを変えてみてください</p>
                 </>
               )}
             </div>
@@ -559,57 +564,29 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Sea
         </div>
       </div>
 
-      {/* ── 読んだあとは企業へ ── */}
-      <div style={{ background: "#fff", borderTop: "1px solid var(--line)", padding: "48px 24px" }}>
-        <div style={{ maxWidth: "var(--max-w-page)", margin: "0 auto" }}>
-          <div style={{
-            background: "linear-gradient(135deg, var(--royal-50) 0%, #EEF2FF 100%)",
-            border: "1.5px solid var(--royal-100)",
-            borderRadius: 16,
-            padding: "32px 40px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "var(--space-6)",
-            flexWrap: "wrap",
-          }}>
-            <div>
-              <div style={{ fontSize: "var(--text-xs)", fontWeight: 700, letterSpacing: "0.1em", color: "var(--royal)", marginBottom: "var(--space-2)", textTransform: "uppercase" }}>
-                NEXT STEP
-              </div>
-              <p style={{
-                fontFamily: "var(--font-noto-serif)",
-                fontSize: "clamp(15px, 2vw, 18px)", fontWeight: 500,
-                color: "var(--ink)", margin: 0, lineHeight: 1.55,
-              }}>
-                気になったら、企業ページで在籍者にDMしてみよう。
-              </p>
-              <p style={{ fontSize: "var(--text-sm)", color: "var(--ink-soft)", marginTop: "var(--space-2)", lineHeight: 1.7 }}>
-                OPINIOに登録している企業の在籍ユーザーにDMで直接コンタクトできます。完全無料。
-              </p>
-            </div>
-            <Link href="/companies" style={{
-              display: "inline-flex", alignItems: "center", gap: "var(--space-2)",
-              padding: "var(--space-3) var(--space-6)", borderRadius: 8, fontSize: "var(--text-base)", fontWeight: 700,
-              background: "linear-gradient(135deg, var(--royal) 0%, var(--accent) 100%)",
-              color: "#fff", textDecoration: "none",
-              boxShadow: "0 4px 16px rgba(0,35,102,0.25)",
-              flexShrink: 0,
-            }}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round">
-                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
-              </svg>
-              企業を見る
-            </Link>
+      {/* ── 読んだあとは企業へ ──
+             ★2026-12-03: グラデーションの帯・「NEXT STEP」の英語の見出し・影付きのボタンをやめ、1行の案内にした。
+             記事が1本も無いときは出さない（上の準備中の案内が同じ行き先を出している） */}
+      {filteredArticles.length > 0 && (
+      <div style={{ background: "#fff", borderTop: "1px solid var(--line)", padding: "28px 24px" }}>
+        <div style={{ maxWidth: "var(--max-w-page)", margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
+          <div>
+            <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "var(--ink)" }}>気になる会社があったら、企業ページで働く人を見てみましょう</p>
+            <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--ink-mute)", lineHeight: 1.7 }}>在籍している人の経歴が見られ、メッセージを送れます。無料です。</p>
           </div>
+          <Link href="/companies" style={{
+            display: "inline-flex", alignItems: "center", padding: "10px 18px", borderRadius: 8, fontSize: 14, fontWeight: 700,
+            background: "var(--royal)", color: "#fff", textDecoration: "none", flexShrink: 0,
+          }}>
+            企業を見る
+          </Link>
         </div>
       </div>
+      )}
 
       <style>{`
         .article-card:hover {
           border-color: var(--royal-100) !important;
-          box-shadow: 0 12px 32px rgba(0,35,102,0.13) !important;
-          transform: translateY(-4px) !important;
         }
         .article-card { cursor: pointer; }
         .article-featured { flex-direction: row; }
