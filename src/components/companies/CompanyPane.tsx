@@ -384,7 +384,7 @@ export function CompanyPane({
               padding: "11px 20px", borderRadius: 10, fontSize: 13, fontWeight: 700,
               background: MEETING_CTA_BG, color: MEETING_CTA_FG, textDecoration: "none",
               whiteSpace: "nowrap",
-            }}>話を聞く</Link>
+            }}>話を聞いてみたい</Link>
           )}
           {/* ★♡（2026-09-18）。⚠️ **自分で取りに行く設計**なので props を渡さない
                  （詳細ページ・JobPane と同じ使い方）。ここだけ別経路にしないこと。 */}
