@@ -209,7 +209,7 @@ export function PeopleCardStyles() {
             @media (min-width: 1440px) {
               .ppl-wrap { max-width: 1300px; }
               .ppl-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
-              .ppl-grid-card { padding: 22px 12px 14px; }
+              .ppl-grid-card { padding: 16px 12px 12px; }
               .ppl-grid-name { font-size: 15px !important; }
             }
             /* ⚠️ 899px 未満はサイドバーが一覧の上に畳まれる（横に並ばない）ので、
@@ -252,7 +252,7 @@ export function PeopleCardStyles() {
               background: #fff;
               border: 1px solid var(--line);
               border-radius: 12px;
-              padding: 24px 16px 16px;
+              padding: 18px 14px 14px;
               display: flex;
               flex-direction: column;
               align-items: center;
@@ -267,7 +267,7 @@ export function PeopleCardStyles() {
             .ppl-role {
               font-size: 13px; color: var(--ink-soft); line-height: 1.5;
               min-height: 20px;
-              display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+              display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1;
               overflow: hidden; overflow-wrap: anywhere;
             }
             /* ⚠️ .ppl-headline と .ppl-headline-row は 2026-09-30 に削除した
@@ -287,7 +287,7 @@ export function PeopleCardStyles() {
                   **社名の横に画像や文字四角を足し戻さないこと。** */
             .ppl-company-self { font-weight: 500; color: var(--ink-soft); }
             /* ★会社名は2行まで。超えた分は「…」（2026-11-25 / 柴さんの指示。長い社名でカードの高さが揃わなかった） */
-            .ppl-company-name { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+            .ppl-company-name { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
             /* 職歴がまだ無い人の学校名。企業と取り違えないようアイコンで分ける */
             .ppl-edu-icon { flex-shrink: 0; color: var(--ink-mute); }
             /* 現職が無い人の「元」。社名より弱く出す */
@@ -639,12 +639,13 @@ export function GridCard({ card, myUserId, followedUserIds, followerUserIds = []
       {consultable && <div className="ppl-consult-corner"><ConsultBadge /></div>}
 
       {/* アバター */}
-      <div style={{ marginBottom: 10, display: "flex", justifyContent: "center" }}>
-        <Avatar card={card} size={narrow ? 56 : 72} />
+      {/* ★2026-12-03（柴さんの指示「縦が長い」）: 顔 72 → 56px、カードの余白・会社と職種は1行にして詰めた */}
+      <div style={{ marginBottom: 8, display: "flex", justifyContent: "center" }}>
+        <Avatar card={card} size={narrow ? 48 : 56} />
       </div>
 
       {/* 名前・役職・所属 */}
-      <div style={{ textAlign: "center", marginBottom: 12, marginTop: 6, width: "100%" }}>
+      <div style={{ textAlign: "center", marginBottom: 10, marginTop: 2, width: "100%" }}>
         <div className="ppl-grid-name" style={{ fontSize: 16, fontWeight: 800, color: "var(--ink)", marginBottom: 3, lineHeight: 1.3, overflowWrap: "anywhere" }}>
           {card.name}
           {hiring && <> <HiringBadgeChip companyName={hiring.companyName} selfDeclared={hiring.selfDeclared} /></>}
