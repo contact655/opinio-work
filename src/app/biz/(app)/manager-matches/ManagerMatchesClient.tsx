@@ -138,8 +138,8 @@ function ManagersCard({ managers, successors, canHandover }: { managers: Company
   const active = managers.filter((m) => !m.left);
   const left = managers.filter((m) => m.left);
   return (
-    <section aria-label="採用中のマネージャー" style={{ padding: 18, display: "grid", gap: 12 }}>
-      <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700, display: "flex", alignItems: "center" }}>採用中のマネージャー<HelpTip text="マネージャー本人がマイページの設定で「採用中」にすると表示されます" /></h2>
+    <section aria-label="採用マネージャー" style={{ padding: 18, display: "grid", gap: 12 }}>
+      <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700, display: "flex", alignItems: "center" }}>採用マネージャー<HelpTip text="マネージャー本人がマイページの設定で「採用中」にすると表示されます" /></h2>
       {active.length === 0 && left.length === 0 && (
         <p style={{ margin: 0, fontSize: 13, color: "var(--ink-mute)", lineHeight: 1.7 }}>まだいません</p>
       )}

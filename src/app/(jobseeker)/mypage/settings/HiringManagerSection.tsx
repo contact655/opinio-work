@@ -47,7 +47,7 @@ export default function HiringManagerSection() {
 
   if (loadError) {
     return (
-      <FormSection title="採用中のマネージャー">
+      <FormSection title="採用マネージャー">
         <p style={{ margin: 0, fontSize: 13, color: "var(--error)" }}>設定を読み込めませんでした。時間をおいて開き直してください。</p>
       </FormSection>
     );
@@ -57,8 +57,8 @@ export default function HiringManagerSection() {
 
   return (
     <div id="hiring-manager-setting">
-      <FormSection title="採用中のマネージャー"
-        desc="自分のチームの仲間を探しているときにオンにします。ユーザー一覧で名前の横に「採用中」が出て、「採用中のマネージャー」で探す人に見つかります。メッセージは相手とあなたの2人だけのもので、会社には共有されません。">
+      <FormSection title="採用マネージャー"
+        desc="自分のチームの仲間を探しているときにオンにします。ユーザー一覧で名前の横に「採用中」が出て、「採用マネージャー」で探す人に見つかります。メッセージは相手とあなたの2人だけのもので、会社には共有されません。">
         <div style={{ display: "grid", gap: 16 }}>
           {rows.map((r) => <HiringRow key={r.companyId} initial={r} onSaved={(next) => setRows((cur) => (cur ?? []).map((x) => (x.companyId === next.companyId ? next : x)))} />)}
         </div>

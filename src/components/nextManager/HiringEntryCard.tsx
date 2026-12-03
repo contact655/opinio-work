@@ -28,7 +28,7 @@ export function HiringEntryCard({ variant, className }: { variant: "rail" | "inl
   const available = rows.filter((r) => !r.removed);
   if (hiring.length === 0 && available.length === 0) return null;
 
-  const title = hiring.length > 0 ? "採用中のマネージャー" : "チームの仲間を探していますか？";
+  const title = hiring.length > 0 ? "採用マネージャー" : "チームの仲間を探していますか？";
   const body = hiring.length > 0
     ? `${hiring.map((r) => r.companyName).join("・")}で採用中です。内容を変える・やめる →`
     : `${available[0].companyName}${available.length > 1 ? "など" : ""}で「採用中」にすると、ユーザー一覧で探している人に見つかります →`;
