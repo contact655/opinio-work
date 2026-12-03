@@ -368,7 +368,7 @@ function CompanyHeader({
   const siteHref = detail.url ? (detail.url.startsWith("http") ? detail.url : `https://${detail.url}`) : null;
   /* ★2026-12-03（柴さんの指示）: 公式サイト・採用情報・X・LinkedIn は枠なしの文字とアイコンにした。
         フォロー・保存・共有・公式サイト・X・in がすべて同じ枠付きの丸で並び、どれが主な操作か分からなかったため。
-        ⚠️ 枠付きにするのは主な操作（話を聞く・フォロー・保存）だけ */
+        ⚠️ 枠付きにするのは主な操作（話を聞いてみたい・フォロー・保存）だけ */
   const ghost: React.CSSProperties = {
     display: "inline-flex", alignItems: "center", gap: 4, minHeight: 34,
     padding: "6px 6px", fontSize: 12.5, fontWeight: 600,
@@ -382,7 +382,7 @@ function CompanyHeader({
   const actions = (
     <>
       {/* ★先頭のボタンは会社の状態で切り替える（2026-11-28 / 柴さんの指示）:
-             カジュアル面談を受け付けている → 「話を聞く」（紺の塗り）が先頭、フォローは2番目（線だけ）
+             カジュアル面談を受け付けている → 「話を聞いてみたい」（紺の塗り・申込フォームへ）が先頭、フォローは2番目（線だけ）
              受け付けていない           → 「フォロー」（紺の線）が先頭
           ⚠️ 条件は company.accepting_casual_meetings（isCasualMeetingOpen を通した値）だけ。右の行動カードと同じ値を見る */}
       {company.accepting_casual_meetings ? (
@@ -393,15 +393,18 @@ function CompanyHeader({
               padding: "8px 20px", borderRadius: 10, fontSize: 14, fontWeight: 700,
               background: "var(--royal)", color: "#fff", textDecoration: "none", whiteSpace: "nowrap",
             }}>
-            話を聞く
+            話を聞いてみたい
           </Link>
           <FollowButton companyId={company.id} />
         </>
       ) : (
         <FollowButton companyId={company.id} tone="primary" />
       )}
-      {/* ★「話を聞いてみたい」（2026-10-27）。押せない会社・未ログインでは何も描かない（CompanyInterestButton の中で判定） */}
-      <CompanyInterestButton companyId={company.id} />
+      {/* ★「話を聞いてみたい」（2026-10-27）。押せない会社・未ログインでは何も描かない（CompanyInterestButton の中で判定）
+             ★★2026-12-03（柴さんの判断・A案）: 会社と話し始めるボタンは「話を聞いてみたい」1つだけ。
+               カジュアル面談を受け付けている会社では、上のボタン（申込フォーム）がその1つなので、プロフィールを届けるボタンは出さない。
+               ⚠️ 受け付けていない会社だけに出す。両方を並べると同じ言葉の別の仕組みが2つ並ぶ（実際に「ややこしい」と指摘された） */}
+      {!company.accepting_casual_meetings && <CompanyInterestButton companyId={company.id} />}
       <BookmarkButton companyName={company.name} companyId={company.id} variant="pill" />
       {/* 共有は小さいアイコン（767px 以上）。767px 以下は「…」の中にある */}
       <span className="cd-links-row"><ShareButton companyName={company.name} companyId={company.id} iconOnly /></span>
@@ -701,7 +704,7 @@ function MobileBottomCTA({ company }: { company: Company }) {
   /* ★横1列にした（2026-10-03 / 柴さんの指示）。それまでは全幅で縦2段で、
         バーだけで 122px、下部ナビと合わせて約186px が常に画面を塞いでいた。
      ⚠️ 並びは「左：募集を見る（白・枠）／右：カジュアル面談（オレンジ）」、幅はおよそ 1:2。
-     ★右の文言は「話を聞く」から「カジュアル面談」に変えた（2026-10-29 / 柴さんの指示。採用担当者カードのボタンと揃える）。
+     ★右の文言は「話を聞く」→「カジュアル面談」（2026-10-29）→「話を聞いてみたい」（2026-12-03 / 柴さんの判断・A案。会社と話し始めるボタンはどの画面でもこの言葉1つ）。
      ⚠️ 片方しか無いときは**その1つを全幅**で出す（空いた列を残さない）。
      ⚠️★高さ・余白・safe-area は globals.css の .company-mobile-cta に置いてある。
         バーの高さを変えたら、そこにある main の下余白と ↑ボタンの位置も一緒に直すこと。 */
@@ -747,7 +750,7 @@ function MobileBottomCTA({ company }: { company: Company }) {
                 animation: "cta-pulse 1.8s ease-in-out infinite",
               }}
             />
-            カジュアル面談
+            話を聞いてみたい
           </Link>
         )}
       </div>
@@ -1131,7 +1134,7 @@ export async function renderCompanyDetailPage(params: { id: string }, mode: bool
                     <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 10, marginTop: 16 }}>
                       <Link href={`/companies/${company.id}/casual-meeting`} data-state="cta-meeting"
                         style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 44, padding: "10px 22px", borderRadius: 10, fontSize: 15, fontWeight: 700, background: MEETING_CTA_BG, color: MEETING_CTA_FG, textDecoration: "none", whiteSpace: "nowrap" }}>
-                        話を聞く
+                        話を聞いてみたい
                       </Link>
                       {/* ⚠️ ここはページ内の募集セクションへの錨（一覧ページへの遷移は募集セクションの「すべての募集を見る」） */}
                       {company.job_count > 0 && hasJobs && (
@@ -1160,19 +1163,19 @@ export async function renderCompanyDetailPage(params: { id: string }, mode: bool
                   {company.accepting_casual_meetings && (
                     <Link href={`/companies/${company.id}/casual-meeting`} data-state="company-action-meeting-link"
                       style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 44, marginTop: 10, padding: "10px 20px", borderRadius: 10, fontSize: 15, fontWeight: 700, background: "#fff", color: "var(--royal)", border: "1.5px solid var(--royal)", textDecoration: "none" }}>
-                      話を聞く
+                      話を聞いてみたい
                     </Link>
                   )}
                 </div>
               ) : company.accepting_casual_meetings ? (
-                /* ★募集は無いが、カジュアル面談を受け付けている会社（2026-11-28）。冒頭のカードと同じく「話を聞く」を先頭にする。
+                /* ★募集は無いが、カジュアル面談を受け付けている会社（2026-11-28）。冒頭のカードと同じく「話を聞いてみたい」を先頭にする。
                       ⚠️ 「受付中の募集はありません」だけを出すと、面談を受けていないように読める */
                 <div className="jd-card jd-side-card dt-action" data-state="company-action-meeting">
                   <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: "var(--ink)" }}>カジュアル面談を受け付けています</p>
                   <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--ink-soft)" }}>選考とは別に、まずは話を聞けます</p>
                   <Link href={`/companies/${company.id}/casual-meeting`} data-state="company-action-meeting-link"
                     style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 44, marginTop: 12, padding: "10px 20px", borderRadius: 10, fontSize: 15, fontWeight: 700, background: "var(--royal)", color: "#fff", textDecoration: "none" }}>
-                    話を聞く
+                    話を聞いてみたい
                   </Link>
                   <div style={{ marginTop: 10 }}><FollowButton companyId={company.id} label="フォローして新着を受け取る" /></div>
                 </div>
