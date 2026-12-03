@@ -8,8 +8,7 @@ import { MEETING_CTA_BG, MEETING_CTA_FG } from "@/lib/constants/meetingCta";
 
 /**
  * ★企業ページのサイドバー「話せる人」（2026-11-26 / 柴さんの指示）。
- *   ★2026-12-03（柴さんの指示。求人ページと同じ決まり）: 並びは 採用担当 → 採用中のマネージャー。
- *     マネージャーでない採用担当（人事の担当者）がいるときは、マネージャーに「採用担当」を付けない。
+ *   ★2026-12-03（柴さんの指示）: 企業ページは採用担当（人事）だけを出す。配属先のマネージャーは求人ページの「一緒に働く人」。
  *   見た目は求人ページの「この募集に関わる人」と同じ部品（JobRelatedPeopleCard）。
  *
  * ⚠️★人の情報はブラウザで取る（/api/jobseeker/companies/[id]/contacts）。ISR の HTML に入れない。
@@ -36,13 +35,14 @@ export function CompanyContactsCard({ companyId, meetingHref, jobsHref, staffEnt
   }, [companyId]);
 
   if (people === null) return null;
+  /* ★2026-12-03 の続き（柴さんの指示）: 企業ページは採用担当（人事）だけ。配属先のマネージャーは求人ごとの「一緒に働く人」で見せる
+        （どの募集でどんな人と働くかが分かるのが魅力なので、企業ページには出さない）。
+        ⚠️ マネージャーでない採用担当がいないときだけ、採用担当を兼ねるマネージャーを「採用担当」として出す（入口を消さないため） */
   const isManager = (p: RelatedPerson) => p.roles.includes("manager");
-  const hasPureRecruiter = people.some((p) => p.roles.includes("recruiter") && !isManager(p));
-  const ordered = [
-    ...people.filter((p) => !isManager(p)),
-    ...people.filter(isManager).map((p) => (hasPureRecruiter ? { ...p, roles: p.roles.filter((r) => r !== "recruiter") } : p)),
-  ];
-  const showCard = people.length > 0 && (meetingHref || jobsHref);
+  const recruiterAll = people.filter((p) => p.roles.includes("recruiter"));
+  const pure = recruiterAll.filter((p) => !isManager(p));
+  const ordered = (pure.length > 0 ? pure : recruiterAll).map((p) => ({ ...p, roles: ["recruiter" as const] }));
+  const showCard = ordered.length > 0 && (meetingHref || jobsHref);
   /* ⚠️ カードが無いときは、担当者の入口だけをサイドバーの一番下へ回す（order。サイドバーは縦の flex） */
   if (!showCard) return staffEntry ? <div data-state="company-staff-entry-only" style={{ order: 10, padding: "0 4px" }}>{staffEntry}</div> : null;
 
@@ -52,7 +52,6 @@ export function CompanyContactsCard({ companyId, meetingHref, jobsHref, staffEnt
       preview={false}
       title="話せる人"
       state="company-contacts"
-      roleLabels={{ manager: "採用中のマネージャー" }}
       renderAction={() => meetingHref ? (
         <Link href={meetingHref} data-state="contact-meeting" style={{
           display: "flex", alignItems: "center", justifyContent: "center", minHeight: 40,
