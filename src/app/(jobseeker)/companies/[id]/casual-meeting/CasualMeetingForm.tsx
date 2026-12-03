@@ -3,7 +3,7 @@
 import { CASUAL_MEETING_FORMAT_OPTIONS, type CasualMeetingFormat } from "@/lib/constants/casualMeetingFormats";
 import { useState } from "react";
 import Link from "next/link";
-import { LOGO_PLACEHOLDER, solidBackground } from "@/lib/avatarColor";
+import { CompanyLogo } from "@/components/common/CompanyLogo";
 
 type Format = CasualMeetingFormat;
 
@@ -96,11 +96,23 @@ function SuccessScreen({ companyName, contactEmail }: { companyName: string; con
 
 // ─── Form ─────────────────────────────────────────────────────────────────────
 
+/* ★★2026-12-03（柴さんの指示）: 申し込みを1画面・入力は任意のひとことだけにした（Wantedly の「話を聞きに行きたい」・
+      LinkedIn の簡単応募に寄せた）。この時点で詳しく書けることはほとんど無いので、書く欄を2つ並べない。
+      ⚠️ 連絡先（ログインのメール）と面談形式（どちらでも）は既定値で送り、「変更」を押したときだけ入力欄を出す。
+      ⚠️ ひとことは interest_reason に入れる（questions は送らない。列と API はそのまま）。
+      ⚠️★「3営業日以内に企業から連絡が来ます」を書かないこと（2026-09-15 に外した。上の SuccessScreen の注記）。
+           2026-12-03 まで送信ボタンの上に取り残されていた */
+const MESSAGE_CHIPS = ["事業について聞きたい", "働き方・チームを知りたい", "募集について聞きたい", "まずは情報収集です"] as const;
+const MESSAGE_MAX = 2000;
+
 export default function CasualMeetingForm({
   isCurrentEmployee,
   companyId,
   companyName,
-  companyInitial,
+  brandName,
+  logoUrl,
+  logoLetter,
+  companyUrl,
   companyGradient,
   authEmail,
   jobId,
@@ -111,23 +123,33 @@ export default function CasualMeetingForm({
   isCurrentEmployee: boolean;
   companyId: string;
   companyName: string;
-  companyInitial: string;
+  /** 見出しに出す社名（companyBrandName） */
+  brandName: string;
+  logoUrl: string | null;
+  logoLetter: string | null;
+  companyUrl: string | null;
   companyGradient: string;
   authEmail: string;
   jobId: string | null;
 }) {
-  const [interestReason, setInterestReason] = useState("");
-  const [questions, setQuestions] = useState("");
+  const [message, setMessage] = useState("");
   const [contactEmail, setContactEmail] = useState(authEmail);
+  const [editingEmail, setEditingEmail] = useState(!authEmail);
   const [preferredFormat, setPreferredFormat] = useState<Format>("any");
+  const [editingFormat, setEditingFormat] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
+
+  const addChip = (chip: string) => {
+    setMessage((m) => (m.includes(chip) ? m : m.trim() ? `${m.trim()}\n${chip}` : chip));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting || submitted) return;
     if (!contactEmail || !contactEmail.includes("@")) {
+      setEditingEmail(true);
       setError("有効なメールアドレスを入力してください");
       return;
     }
@@ -140,8 +162,8 @@ export default function CasualMeetingForm({
         body: JSON.stringify({
           company_id: companyId,
           contact_email: contactEmail,
-          interest_reason: interestReason || null,
-          questions: questions || null,
+          interest_reason: message.trim() || null,
+          questions: null,
           preferred_format: preferredFormat,
           job_id: jobId || null,
         }),
@@ -164,277 +186,149 @@ export default function CasualMeetingForm({
   }
 
   const inputStyle: React.CSSProperties = {
-    width: "100%", padding: "10px 14px", fontSize: 14,
+    width: "100%", padding: "10px 12px", fontSize: 14,
     border: "1px solid var(--line)", borderRadius: 8,
     background: "#fff", color: "var(--ink)", outline: "none",
     fontFamily: "inherit", boxSizing: "border-box",
   };
-  const labelStyle: React.CSSProperties = {
-    display: "block", fontSize: 13, fontWeight: 600,
-    color: "var(--ink)", marginBottom: 8,
+  const rowLabel: React.CSSProperties = { fontSize: 13, color: "var(--ink-mute)", width: 72, flexShrink: 0 };
+  const linkBtn: React.CSSProperties = {
+    background: "none", border: "none", padding: 0, fontSize: 13, fontWeight: 600,
+    color: "var(--royal)", cursor: "pointer", fontFamily: "inherit",
   };
-  const sectionStyle: React.CSSProperties = {
-    background: "#fff", border: "1px solid var(--line)",
-    borderRadius: 14, padding: "24px 28px", marginBottom: 16,
-  };
-  /* ★見出しはゴシック（2026-11-27 / 柴さんの指示）。明朝に戻さないこと */
-  const sectionTitleStyle: React.CSSProperties = {
-    fontSize: 15,
-    fontWeight: 700, color: "var(--ink)", marginBottom: 6,
-  };
-  const sectionDescStyle: React.CSSProperties = {
-    fontSize: 12, color: "var(--ink-soft)", lineHeight: 1.8, marginBottom: 16,
-  };
+  const formatLabel = FORMAT_OPTIONS.find((o) => o.value === preferredFormat)?.label ?? "";
 
   return (
-    <div style={{ maxWidth: 680, margin: "0 auto", padding: "32px 24px 80px" }}>
+    <div style={{ maxWidth: 560, margin: "0 auto", padding: "28px 16px 80px" }}>
+      <Link
+        href={`/companies/${companyId}`}
+        style={{ fontSize: 13, color: "var(--ink-mute)", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4, marginBottom: 16 }}
+      >
+        ← {companyName}
+      </Link>
 
-      {/* Header */}
-      <div style={{ marginBottom: 24 }}>
-        <Link
-          href={`/companies/${companyId}`}
-          style={{ fontSize: 12, color: "var(--ink-mute)", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4, marginBottom: 16 }}
-        >
-          ← {companyName}
-        </Link>
-        <h1 style={{
-          fontSize: 24,
-          fontWeight: 700, color: "var(--ink)", marginBottom: 6,
-        }}>
-          カジュアル面談を申し込む
-        </h1>
-        <p style={{ fontSize: 13, color: "var(--ink-soft)", lineHeight: 1.8 }}>
-          企業の担当者と、オンラインで30分話せます。選考ではありません。<br />
-          <strong>転職を決めていなくても大丈夫です。</strong>
-        </p>
-      </div>
-
-      {/* ★在籍中として登録されている人への注意書き（2026-08-29）。
-             ⚠️ **警告ではなく気づきの機会。** 赤くしない・止めない。
-                「プロフィールの更新が漏れているだけ」の人が大半という前提で書く。
-             ⚠️ **企業には伝えない。** 本人が更新し忘れている事実を、断りなく
-                企業へ渡すことになるため（申込内容にも含めていない）。 */}
-      {isCurrentEmployee && (
-        <div style={{
-          background: "var(--warm-soft)", border: "1px solid #FDE68A",
-          borderRadius: 12, padding: "12px 16px", marginBottom: 20,
-          fontSize: 12, lineHeight: 1.9, color: "var(--warm-ink)",
-        }}>
-          あなたのプロフィールでは、<strong>{companyName}</strong> に<strong>現在も在籍中</strong>として登録されています。
-          <br />
-          退職済みの場合は、
-          {/* ⚠️★行き先は `/mypage`。**`/mypage/details/experience` に戻さないこと**（2026-09-27）。
-                 職歴の一覧ページは 2026-09-12 に畳んであり、`src/middleware.ts` が
-                 `/mypage` へ 307 で転送するだけ（実測）。編集は `/mypage` の行の鉛筆。 */}
-          <Link href="/mypage" style={{ color: "var(--warm-ink)", fontWeight: 700, textDecoration: "underline" }}>
-            職歴の更新
-          </Link>
-          をご検討ください。<strong>このまま申し込むこともできます。</strong>
-        </div>
-      )}
-
-      {/* Target company card */}
-      <div style={{
-        background: "var(--royal-50)", border: "1px solid var(--royal-100)",
-        borderRadius: 12, padding: "16px 20px", marginBottom: 20,
-        display: "flex", alignItems: "center", gap: 14,
-      }}>
-        {/* ★会社の頭文字。DB の色がグラデーションなら使わず、白地に紺の文字にする（2026-11-27。周りの箱が紺系の薄い地なので白で分ける） */}
-        <div style={{
-          width: 44, height: 44, borderRadius: 10, flexShrink: 0,
-          background: solidBackground(companyGradient, "#fff"),
-          border: solidBackground(companyGradient, "") ? "none" : "1px solid var(--royal-100)",
-          display: "flex", alignItems: "center", justifyContent: "center",
-          color: solidBackground(companyGradient, "") ? "#fff" : LOGO_PLACEHOLDER.text, fontSize: 18, fontWeight: 700,
-        }}>
-          {companyInitial}
-        </div>
-        <div>
-          <div style={{ fontSize: 12, color: "var(--royal)", fontWeight: 700, letterSpacing: "0.08em", fontFamily: "var(--font-inter), var(--font-noto)", marginBottom: 3 }}>
-            申し込み先
-          </div>
-          <div style={{ fontSize: 15, fontWeight: 600, color: "var(--ink)" }}>
-            {companyName}
-          </div>
-          <div style={{ fontSize: 12, color: "var(--ink-soft)", marginTop: 2 }}>
-            このフォームの内容は<strong>直接企業の採用担当に届きます</strong>
+      <form onSubmit={handleSubmit} style={{ background: "#fff", border: "1px solid var(--line)", borderRadius: 14, overflow: "hidden" }}>
+        {/* 申し込み先 */}
+        <div style={{ padding: "22px 24px 18px", display: "flex", alignItems: "center", gap: 14, borderBottom: "1px solid var(--line)" }}>
+          <CompanyLogo name={companyName} logoUrl={logoUrl} logoLetter={logoLetter}
+            logoGradient={companyGradient} companyUrl={companyUrl} size={48} borderRadius={10} />
+          <div style={{ minWidth: 0 }}>
+            <h1 style={{ fontSize: 18, fontWeight: 700, color: "var(--ink)", margin: 0, lineHeight: 1.4 }}>
+              {brandName}の話を聞く
+            </h1>
+            <p style={{ fontSize: 13, color: "var(--ink-soft)", margin: "2px 0 0" }}>
+              カジュアル面談の申し込みです。選考ではありません。
+            </p>
           </div>
         </div>
-      </div>
 
-      <form onSubmit={handleSubmit}>
+        <div style={{ padding: "20px 24px 24px" }}>
+          {/* ★在籍中として登録されている人への注意書き（2026-08-29）。
+                 ⚠️ 警告ではなく気づきの機会。赤くしない・止めない。企業には伝えない。
+                 ⚠️ 行き先は /mypage（/mypage/details/experience は 307 で転送するだけ） */}
+          {isCurrentEmployee && (
+            <div style={{
+              background: "var(--warm-soft)", border: "1px solid #FDE68A",
+              borderRadius: 10, padding: "10px 14px", marginBottom: 18,
+              fontSize: 12, lineHeight: 1.8, color: "var(--warm-ink)",
+            }}>
+              プロフィールでは <strong>{companyName}</strong> に<strong>在籍中</strong>として登録されています。退職済みなら
+              <Link href="/mypage" style={{ color: "var(--warm-ink)", fontWeight: 700, textDecoration: "underline" }}>職歴の更新</Link>
+              をご検討ください。このまま申し込むこともできます。
+            </div>
+          )}
 
-        {/* Section 1: Profile share（告知のみ。選択肢は無い）
-            ⚠️ **チェックボックスを戻さないこと（2026-08-26 撤去）。**
-               「チェックを外すとプロフィールは共有されず、下記の入力内容のみが
-               企業に届きます」と書いてあったが、`share_profile` は**どこからも
-               読まれておらず**、企業側の面談画面は常に氏名を出し
-               `/u/{userId}` を開くボタンも出していた。**外しても全部見えていた。**
-            ⚠️ **この告知文は消さないこと。** 選択肢を無くした以上、
-               「何が共有されるか」を伝える責任はむしろ大きくなる。 */}
-        <section style={sectionStyle}>
-          <h2 style={sectionTitleStyle}>OPINIOプロフィールが企業に共有されます</h2>
-          <p style={sectionDescStyle}>
-            お申し込みにあたり、あなたのプロフィール情報（氏名・職歴など）が企業側に共有されます。企業側は面談の前に、あなたのキャリアを確認できます。
-          </p>
-        </section>
-
-        {/* Section 3: Interest reason + questions */}
-        <section style={sectionStyle}>
-          <h2 style={sectionTitleStyle}>興味を持ったきっかけ・聞きたいこと</h2>
-          <p style={sectionDescStyle}>
-            企業に興味を持った理由や、面談で聞きたいことを自由に書いてください（どちらも任意）。<br />
-            書いておくと、当日の話が早く進みます。
-          </p>
-          <div style={{ marginBottom: 20 }}>
-            <label htmlFor="cm-interest-reason" style={labelStyle}>
-              興味を持ったきっかけ
-              <span style={{ fontSize: 12, color: "var(--ink-mute)", fontWeight: 400, marginLeft: 8 }}>任意</span>
-            </label>
-            <textarea
-              id="cm-interest-reason"
-              value={interestReason}
-              onChange={(e) => setInterestReason(e.target.value)}
-              rows={4}
-              placeholder="例：OPINIO掲載の取材記事を読んで、職域を超える文化に興味を持ちました。"
-              style={{ ...inputStyle, resize: "vertical", lineHeight: 1.7 }}
-            />
+          {/* ⚠️ 何が企業に届くかの告知は消さないこと（2026-08-26 にチェックボックスを撤去したため、伝える責任がある） */}
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 10, fontSize: 13, color: "var(--ink-soft)", lineHeight: 1.7, marginBottom: 20 }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--ink-mute)" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }}>
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
+            </svg>
+            <span>
+              あなたのプロフィール（氏名・職歴など）が企業の採用担当に届きます。
+              <Link href="/mypage" style={{ color: "var(--royal)", fontWeight: 600, marginLeft: 4, textDecoration: "none" }}>確認する</Link>
+            </span>
           </div>
-          <div>
-            <label htmlFor="cm-questions" style={labelStyle}>
-              面談で聞きたいこと
-              <span style={{ fontSize: 12, color: "var(--ink-mute)", fontWeight: 400, marginLeft: 8 }}>任意</span>
-            </label>
-            <textarea
-              id="cm-questions"
-              value={questions}
-              onChange={(e) => setQuestions(e.target.value)}
-              rows={5}
-              placeholder={"例：\n- 会社の雰囲気や働き方のリアルを知りたい\n- このポジションで活躍している方の特徴\n- 今後の事業展開について"}
-              style={{ ...inputStyle, resize: "vertical", lineHeight: 1.7 }}
-            />
-          </div>
-        </section>
 
-        {/* Section 4: Contact info */}
-        <section style={sectionStyle}>
-          <h2 style={sectionTitleStyle}>連絡先</h2>
-          <p style={sectionDescStyle}>
-            日程調整や事前資料の送付に使用します。
-          </p>
-          <div style={{ marginBottom: 20 }}>
-            <label htmlFor="cm-contact-email" style={labelStyle}>
-              メールアドレス
-              <span style={{ fontSize: 12, color: "var(--error)", marginLeft: 6 }}>必須</span>
-            </label>
-            <input
-              id="cm-contact-email"
-              type="email"
-              autoComplete="email"
-              value={contactEmail}
-              onChange={(e) => setContactEmail(e.target.value)}
-              placeholder="your@email.com"
-              required
-              style={inputStyle}
-            />
-            <div style={{ fontSize: 12, color: "var(--ink-mute)", marginTop: 6 }}>
-              企業からの連絡先として使われます。
+          {/* ひとこと（任意） */}
+          <label htmlFor="cm-message" style={{ display: "block", fontSize: 14, fontWeight: 600, color: "var(--ink)", marginBottom: 8 }}>
+            ひとこと<span style={{ fontSize: 12, color: "var(--ink-mute)", fontWeight: 400, marginLeft: 6 }}>任意</span>
+          </label>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
+            {MESSAGE_CHIPS.map((c) => {
+              const on = message.includes(c);
+              return (
+                <button key={c} type="button" onClick={() => addChip(c)} aria-pressed={on}
+                  style={{
+                    padding: "5px 12px", borderRadius: 999, fontSize: 12, fontFamily: "inherit", cursor: "pointer",
+                    border: `1px solid ${on ? "var(--royal)" : "var(--line)"}`,
+                    background: on ? "var(--royal-50)" : "#fff", color: on ? "var(--royal)" : "var(--ink-soft)",
+                  }}>
+                  {c}
+                </button>
+              );
+            })}
+          </div>
+          <textarea
+            id="cm-message"
+            value={message}
+            onChange={(e) => setMessage(e.target.value.slice(0, MESSAGE_MAX))}
+            rows={3}
+            placeholder="聞いてみたいことがあれば。空欄のままでも申し込めます。"
+            style={{ ...inputStyle, resize: "vertical", lineHeight: 1.7 }}
+          />
+
+          {/* 連絡先・面談形式（既定値のまま送れる。変えたいときだけ開く） */}
+          <div style={{ marginTop: 18, borderTop: "1px solid var(--line)", paddingTop: 14, display: "flex", flexDirection: "column", gap: 10 }}>
+            <div style={{ display: "flex", alignItems: editingEmail ? "flex-start" : "center", gap: 8 }}>
+              <span style={{ ...rowLabel, paddingTop: editingEmail ? 10 : 0 }}>連絡先</span>
+              {editingEmail ? (
+                <input id="cm-contact-email" type="email" autoComplete="email" required value={contactEmail}
+                  onChange={(e) => setContactEmail(e.target.value)} placeholder="your@email.com" style={inputStyle}
+                  aria-label="連絡先のメールアドレス" />
+              ) : (
+                <>
+                  <span style={{ fontSize: 13, color: "var(--ink)", flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{contactEmail}</span>
+                  <button type="button" style={linkBtn} onClick={() => setEditingEmail(true)}>変更</button>
+                </>
+              )}
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={rowLabel}>面談形式</span>
+              {editingFormat ? (
+                <select id="cm-preferred-format" value={preferredFormat} onChange={(e) => setPreferredFormat(e.target.value as Format)}
+                  style={inputStyle} aria-label="希望する面談形式">
+                  {FORMAT_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </select>
+              ) : (
+                <>
+                  <span style={{ fontSize: 13, color: "var(--ink)", flex: 1 }}>{formatLabel}</span>
+                  <button type="button" style={linkBtn} onClick={() => setEditingFormat(true)}>変更</button>
+                </>
+              )}
             </div>
           </div>
-          <div>
-            <label htmlFor="cm-preferred-format" style={labelStyle}>
-              希望する面談形式
-              <span style={{ fontSize: 12, color: "var(--ink-mute)", fontWeight: 400, marginLeft: 8 }}>任意</span>
-            </label>
-            <select
-              id="cm-preferred-format"
-              value={preferredFormat}
-              onChange={(e) => setPreferredFormat(e.target.value as Format)}
-              style={inputStyle}
-            >
-              {FORMAT_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>{o.label}</option>
-              ))}
-            </select>
-          </div>
-        </section>
 
-        {/* Notice */}
-        <div style={{
-          background: "var(--bg-tint)", border: "1px solid var(--line)",
-          borderRadius: 10, padding: "16px 18px", marginBottom: 20, fontSize: 12,
-          color: "var(--ink-soft)", lineHeight: 1.9,
-        }}>
-          <div style={{ fontWeight: 700, color: "var(--ink)", marginBottom: 8, display: "flex", alignItems: "center", gap: 6 }}>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-              <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
-            </svg>
-            申し込み前にご確認ください
-          </div>
-          <ul style={{ margin: 0, paddingLeft: 16 }}>
-            <li>このフォームは<strong>企業の採用担当に直接届きます</strong>（OPINIOは介在しません）。</li>
-            <li>カジュアル面談は<strong>選考ではありません</strong>。相互理解のための対話です。</li>
-            <li>通常<strong>3営業日以内</strong>に企業から連絡が来ますが、遅れる場合もあります。</li>
-            <li>企業側の判断で、面談を見送る場合もあります。</li>
-          </ul>
-        </div>
-
-        {/* Error */}
-        {error && (
-          <div
-            role="alert"
-            aria-live="polite"
-            style={{
+          {error && (
+            <div role="alert" aria-live="polite" style={{
               background: "var(--error-soft)", border: "1px solid #FECACA",
-              borderRadius: 8, padding: "12px 16px", marginBottom: 16,
-              fontSize: 13, color: "var(--error-ink)",
+              borderRadius: 8, padding: "10px 14px", marginTop: 16, fontSize: 13, color: "var(--error-ink)",
             }}>
-            {error}
-          </div>
-        )}
+              {error}
+            </div>
+          )}
 
-        {/* Submit */}
-        <div style={{
-          /* ★紺の単色（2026-11-27）。グラデーションをやめた */
-          background: "var(--royal)",
-          borderRadius: 14, padding: "28px 32px", textAlign: "center",
-        }}>
-          <div style={{
-            display: "inline-flex", alignItems: "center", gap: 6,
-            background: "rgba(255,255,255,0.15)", borderRadius: 100,
-            padding: "5px 14px", fontSize: 12, color: "#fff",
-            fontWeight: 600, letterSpacing: "0.06em", marginBottom: 14,
+          <button type="submit" disabled={submitting} style={{
+            width: "100%", marginTop: 20, minHeight: 48, padding: "12px 20px",
+            background: "var(--royal)", color: "#fff", border: "none", borderRadius: 10,
+            fontSize: 15, fontWeight: 700, fontFamily: "inherit",
+            cursor: submitting ? "not-allowed" : "pointer", opacity: submitting ? 0.6 : 1,
           }}>
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
-              <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-            </svg>
-            3営業日以内に企業から連絡が来ます
-          </div>
-          <div style={{ fontSize: 12, color: "rgba(255,255,255,0.8)", marginBottom: 20, lineHeight: 1.7 }}>
-            転職を決めていなくても、大丈夫です。
-          </div>
-          <button
-            type="submit"
-            disabled={submitting}
-            style={{
-              width: "100%", padding: "14px 24px",
-              background: submitting ? "rgba(255,255,255,0.3)" : "#fff",
-              color: submitting ? "rgba(255,255,255,0.7)" : "var(--royal)",
-              border: "none", borderRadius: 10, fontSize: 15, fontWeight: 700,
-              cursor: submitting ? "not-allowed" : "pointer",
-              fontFamily: "inherit", transition: "all 0.2s",
-              display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
-            }}
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-              <line x1="22" y1="2" x2="11" y2="13"/>
-              <polygon points="22 2 15 22 11 13 2 9 22 2"/>
-            </svg>
-            {submitting ? "送信中..." : "カジュアル面談を申し込む"}
+            {submitting ? "送信中..." : "申し込む"}
           </button>
+          <p style={{ fontSize: 12, color: "var(--ink-mute)", lineHeight: 1.7, margin: "10px 0 0", textAlign: "center" }}>
+            企業の判断で、面談を見送る場合もあります。
+          </p>
         </div>
-
       </form>
     </div>
   );
