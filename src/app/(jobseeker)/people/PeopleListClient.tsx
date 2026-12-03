@@ -25,7 +25,7 @@ import { showFollowOnCard } from "@/lib/people/followButton";
 import { prevParams, type PrevSelection } from "@/lib/people/prevCareer";
 import type { PathsOption, PathsStartView } from "@/lib/paths/server";
 import type { HiringBadge } from "@/lib/nextManager/constants";
-import { HIRING_BADGE_LABEL, HIRING_FILTER_LABEL, HIRING_PARAM, SELF_DECLARED_LABEL, SELF_DECLARED_NOTE, hiringForText } from "@/lib/nextManager/constants";
+import { HIRING_BADGE_LABEL, HIRING_FILTER_LABEL, HIRING_PARAM, SELF_DECLARED_LABEL, SELF_DECLARED_NOTE } from "@/lib/nextManager/constants";
 
 /**
  * カード1枚のデータ。取得は src/lib/people/directory.ts。
@@ -556,17 +556,49 @@ export function HiringBadgeChip({ companyName, selfDeclared = false }: { company
   );
 }
 
-/** ★「チームで募集中」の中身（募集の名前か短いテキスト）。無ければ出さない
- *  ★2026-12-03（柴さんの指示「見づらい・縦に長くなる」）: 1行に畳んだ（はみ出す分は「…」・全文は title）。
- *    カードの高さがこの箱でばらつかないように */
+/** ★「チームで募集中」（2026-12-03 / 柴さんの指示）: 募集の名前ではなく「募集中 N件」だけを出し、押すとその募集の一覧が開く。
+ *  ⚠️ 一覧はカードの上に重ねて出す（カードの高さを変えない。grid-auto-rows: 1fr で全カードの高さをそろえているため）。
+ *  募集が無く短いテキストだけの人は、そのテキストを1行で出す */
 function HiringForBox({ hiring }: { hiring: HiringBadge }) {
-  const text = hiringForText(hiring);
-  if (!text) return null;
+  const [open, setOpen] = useState(false);
+  const jobs = hiring.jobs ?? [];
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setOpen(false);
+    window.addEventListener("click", close);
+    return () => window.removeEventListener("click", close);
+  }, [open]);
+  if (jobs.length === 0) {
+    if (!hiring.note) return null;
+    return (
+      <div data-state="ppl-hiring-for" title={hiring.note}
+        style={{ marginTop: 8, maxWidth: "100%", fontSize: 12, color: "var(--ink-soft)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+        {hiring.note}
+      </div>
+    );
+  }
   return (
-    <div data-state="ppl-hiring-for" title={`チームで募集中：${text}`}
-      style={{ marginTop: 8, maxWidth: "100%", minWidth: 0, background: "var(--bg-tint, #F6F7F9)", borderRadius: 999, padding: "3px 10px",
-        fontSize: 12, color: "var(--ink-soft)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-      <span style={{ color: "var(--ink-mute)" }}>募集中：</span><span style={{ fontWeight: 600, color: "var(--ink)" }}>{text}</span>
+    <div data-state="ppl-hiring-for" style={{ position: "relative", marginTop: 8 }}>
+      <button type="button" aria-expanded={open}
+        onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen((v) => !v); }}
+        style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "3px 10px", borderRadius: 999, border: "1px solid var(--line)",
+          background: "#fff", fontSize: 12, fontWeight: 700, color: "var(--royal)", cursor: "pointer", fontFamily: "inherit" }}>
+        チームで募集中 {jobs.length}件
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+          style={{ transform: open ? "rotate(180deg)" : undefined }}><polyline points="6 9 12 15 18 9" /></svg>
+      </button>
+      {open && (
+        <div role="menu" onClick={(e) => e.stopPropagation()}
+          style={{ position: "absolute", top: "calc(100% + 6px)", left: "50%", transform: "translateX(-50%)", zIndex: 20, width: 240,
+            background: "#fff", border: "1px solid var(--line)", borderRadius: 10, boxShadow: "0 8px 24px rgba(15,23,42,0.12)", padding: 6, textAlign: "left" }}>
+          {jobs.map((j) => (
+            <a key={j.id} role="menuitem" href={`/jobs/${j.slug ?? j.id}`}
+              style={{ display: "block", padding: "8px 10px", borderRadius: 8, fontSize: 13, fontWeight: 600, color: "var(--ink)", textDecoration: "none", lineHeight: 1.5 }}>
+              {j.title}
+            </a>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -807,9 +839,7 @@ export function ListRow({ card, myUserId, followedUserIds, followerUserIds = [],
           {consultable && <ConsultBadge />}
           {hiring && <HiringBadgeChip companyName={hiring.companyName} selfDeclared={hiring.selfDeclared} />}
         </div>
-        {hiring && hiringForText(hiring) && (
-          <div data-state="ppl-hiring-for" style={{ marginTop: 4, fontSize: 12.5, color: "var(--ink-soft)", overflowWrap: "anywhere" }}>チームで募集中: {hiringForText(hiring)}</div>
-        )}
+        {hiring && <div style={{ display: "flex" }}><HiringForBox hiring={hiring} /></div>}
 
         {/* ★会社 → 職種 → 業種の移り変わりを**1行に畳んである**（2026-09-18）。
                カードと同じ並び（どこの人かが先に読めるほうが探しやすい）。

@@ -10,6 +10,8 @@
 /** 一覧のバッジに渡すもの（採用中のマネージャー1人ぶん） */
 export type HiringBadge = {
   companyName: string; note: string | null; jobTitles: string[];
+  /** ★公開中の紐づいた募集（2026-12-03。/people のカードで「募集中 N件」を押すと一覧で出す）。jobTitles と同じ順 */
+  jobs?: { id: string; slug: string | null; title: string }[];
   /** ★会社の担当者でない人の申告（2026-11-19）。一覧に「本人の申告」と出す */
   selfDeclared: boolean;
 };
