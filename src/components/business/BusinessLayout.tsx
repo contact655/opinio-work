@@ -90,13 +90,13 @@ const NAV_GROUPS: { heading: string | null; items: NavItem[] }[] = [
   {
     heading: null,
     items: [
-      { href: "/biz/dashboard", label: "ホーム", needs: ["dashboard.view"], icon: <LayoutGrid size={16} strokeWidth={2.2} /> },
+      { href: "/biz/dashboard", label: "ホーム", needs: ["dashboard.view"], icon: <LayoutGrid size={16} strokeWidth={1.75} /> },
     ],
   },
   {
     heading: "採用",
     items: [
-      { href: "/biz/candidates", label: "候補者を探す", needs: ["candidates.viewProfile"], icon: <Search size={16} strokeWidth={2.2} /> },
+      { href: "/biz/candidates", label: "候補者を探す", needs: ["candidates.viewProfile"], icon: <Search size={16} strokeWidth={1.75} /> },
       /* ★「メッセージリクエスト」の行は 2026-10-11 に外した（柴さんの指示）。企業から送る1通目も
             「やり取り・選考」の「メッセージ」（/biz/messages の返信待ちタブ）にまとめた。旧 URL は 301 で転送。 */
       /* ★「紹介」の行は 2026-10-11 に外した（柴さんの指示。「紹介」は人材紹介と紛らわしいため）。
@@ -110,12 +110,12 @@ const NAV_GROUPS: { heading: string | null; items: NavItem[] }[] = [
     heading: "選考",
     items: [
       /* ★バッジは「未読のある会話 ∪ 返信があってまだ開いていない会話」の数（2026-10-11。`lib/business/navBadges.ts`） */
-      { href: "/biz/messages", label: "メッセージ", needs: ["messages.use"], icon: <Inbox size={16} strokeWidth={2.2} />, badge: "messages" },
-      { href: "/biz/meetings", label: "選考管理", needs: ["selection.view", "selection.viewAssigned"], icon: <Calendar size={16} strokeWidth={2.2} /> },
+      { href: "/biz/messages", label: "メッセージ", needs: ["messages.use"], icon: <Inbox size={16} strokeWidth={1.75} />, badge: "messages" },
+      { href: "/biz/meetings", label: "選考管理", needs: ["selection.view", "selection.viewAssigned"], icon: <Calendar size={16} strokeWidth={1.75} /> },
       /* ★Next Manager（2026-11-13）。採用中のマネージャーがマッチングした人と面談の記録。
             管理者・採用担当は全件、ほかの役割は自分が担当の記録だけ（中身は lib/nextManager/server.ts）。
          ⚠️ メッセージ本文はこの画面に出さない（会社には共有しない） */
-      { href: "/biz/manager-matches", label: "マネージャー経由の候補者", needs: ["managerMatches.viewAll", "managerMatches.viewOwn"], icon: <ClipboardList size={16} strokeWidth={2.2} /> },
+      { href: "/biz/manager-matches", label: "マネージャー経由の候補者", needs: ["managerMatches.viewAll", "managerMatches.viewOwn"], icon: <ClipboardList size={16} strokeWidth={1.75} /> },
     ],
   },
   {
@@ -124,28 +124,29 @@ const NAV_GROUPS: { heading: string | null; items: NavItem[] }[] = [
       /* ★並び（2026-10-18 / 柴さんの指示）: 企業ページ → 部門・職種 → 求人管理 → 企業資料 → 社員・OB/OG → 企業記事 */
       /* ⚠️ 2026-09-21 に「企業情報」から改名。求職者に見える**公開ページの編集**だと
             分かるようにするため。パスは `/biz/company` のまま（変えていない）。 */
-      { href: "/biz/company", label: "企業ページ", needs: ["company.page"], icon: <Building2 size={16} strokeWidth={2.2} /> },
+      { href: "/biz/company", label: "企業ページ", needs: ["company.page"], icon: <Building2 size={16} strokeWidth={1.75} /> },
       /* ★2026-09-21 に「組織体制」から改名し、求人管理の直下へ移した（2026-10-18 から企業ページの直下・求人管理の上）。
             ここで登録する部門・職種は**求人作成の選択肢としてだけ**使われる（社員登録・
             求職者向けのページには出ない）。旧名は企業ページの「組織体制」欄と同じ名前だった。
          ⚠️ パスは /biz/organization のまま（変えていない） */
-      { href: "/biz/organization", label: "部門・職種", needs: ["organization.manage"], icon: <Layers size={16} strokeWidth={2.2} /> },
-      { href: "/biz/jobs", label: "求人管理", needs: ["jobs.view"], icon: <Briefcase size={16} strokeWidth={2.2} /> },
+      { href: "/biz/organization", label: "部門・職種", needs: ["organization.manage"], icon: <Layers size={16} strokeWidth={1.75} /> },
+      { href: "/biz/jobs", label: "求人管理", needs: ["jobs.view"], icon: <Briefcase size={16} strokeWidth={1.75} /> },
       /* ★企業資料（2026-10-09 / 依頼②）。資料を登録し、項目ごとに公開範囲を決めて確定する。
             ⚠️ 企業ページのタブにしなかった理由: 「内部のみ」の項目（企業ページに出ないもの）を含み、
                確定も項目ごとに即時に保存する（企業ページの下書き → 「変更を公開する」とは作りが違う） */
-      { href: "/biz/materials", label: "企業資料", needs: ["materials.view"], icon: <FileText size={16} strokeWidth={2.2} /> },
-      { href: "/biz/employees", label: "社員・OB/OG", needs: ["employees.manage"], icon: <UsersRound size={16} strokeWidth={2.2} /> },
+      { href: "/biz/materials", label: "企業資料", needs: ["materials.view"], icon: <FileText size={16} strokeWidth={1.75} /> },
+      { href: "/biz/employees", label: "社員・OB/OG", needs: ["employees.manage"], icon: <UsersRound size={16} strokeWidth={1.75} /> },
       /* ★2026-09-21 に「投稿・発信」から改名（外部リンクのタブを外し、中身がストーリーだけになった）。
             ★2026-10-18 に「企業ストーリー」から「企業記事」へ（柴さんの指示）。パスは /biz/posts のまま */
-      { href: "/biz/posts", label: "企業記事", needs: ["stories.edit"], icon: <Newspaper size={16} strokeWidth={2.2} /> },
+      { href: "/biz/posts", label: "企業記事", needs: ["stories.edit"], icon: <Newspaper size={16} strokeWidth={1.75} /> },
     ],
   },
   {
-    heading: "設定",
+    /* ★2026-12-03: 見出しを「設定」から「管理」へ（「分析」は設定ではないため） */
+    heading: "管理",
     items: [
-      { href: "/biz/analytics", label: "分析", needs: ["analytics.view"], icon: <BarChart2 size={16} strokeWidth={2.2} /> },
-      { href: "/biz/members", label: "メンバーと権限", needs: ["members.manage"], icon: <Users size={16} strokeWidth={2.2} />, badge: "members" },
+      { href: "/biz/analytics", label: "分析", needs: ["analytics.view"], icon: <BarChart2 size={16} strokeWidth={1.75} /> },
+      { href: "/biz/members", label: "メンバーと権限", needs: ["members.manage"], icon: <Users size={16} strokeWidth={1.75} />, badge: "members" },
     ],
   },
 ];
@@ -724,7 +725,7 @@ function BusinessChrome({
                   >
                     <span style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
                       {/* ⚠️ position: relative は件数の点（しまったとき）の基準 */}
-                      <span style={{ color: active ? "var(--royal)" : "var(--ink-mute)", flexShrink: 0, position: "relative", display: "inline-flex" }}>
+                      <span style={{ color: active ? "var(--royal)" : "var(--ink-mute)", opacity: active ? 1 : 0.7, flexShrink: 0, position: "relative", display: "inline-flex" }}>
                         {item.icon}
                         {(badgeCount > 0 || awaitingCount > 0) && <span className="biz-nav-dot" aria-hidden="true" />}
                       </span>
