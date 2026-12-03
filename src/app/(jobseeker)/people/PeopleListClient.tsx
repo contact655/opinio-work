@@ -202,7 +202,7 @@ export function PeopleCardStyles() {
                   1枚 185px になり、カード内の「プロフィール」+「+フォロー」の横並びが割れる。 */
             .ppl-layout { display: flex; gap: 24px; align-items: flex-start; }
             .ppl-main { flex: 1; min-width: 0; }
-            .ppl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+            .ppl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 16px; }
             /* ★1440px 以上は5列（2026-10-23 / 柴さんの指示）。1枚 約188px（988px − gap 12 × 4 を5で割る）。
                   ⚠️ この幅では文字のボタン「メッセージ」「＋フォロー」が横に並ばない（9/18 の実測）ので、
                      他の人のカードはアイコンだけの丸いボタン2つにした（2026-10-23）。カードの左右の余白は 20 → 12px */
@@ -556,14 +556,17 @@ export function HiringBadgeChip({ companyName, selfDeclared = false }: { company
   );
 }
 
-/** ★「チームで募集中」の中身（募集の名前か短いテキスト）。無ければ出さない */
+/** ★「チームで募集中」の中身（募集の名前か短いテキスト）。無ければ出さない
+ *  ★2026-12-03（柴さんの指示「見づらい・縦に長くなる」）: 1行に畳んだ（はみ出す分は「…」・全文は title）。
+ *    カードの高さがこの箱でばらつかないように */
 function HiringForBox({ hiring }: { hiring: HiringBadge }) {
   const text = hiringForText(hiring);
   if (!text) return null;
   return (
-    <div data-state="ppl-hiring-for" style={{ marginTop: 8, background: "var(--bg-tint, #F6F7F9)", borderRadius: 8, padding: "8px 10px", textAlign: "left", minWidth: 0 }}>
-      <div style={{ fontSize: 11.5, color: "var(--ink-mute)" }}>チームで募集中</div>
-      <div style={{ fontSize: 13, fontWeight: 600, color: "var(--ink)", overflowWrap: "anywhere" }}>{text}</div>
+    <div data-state="ppl-hiring-for" title={`チームで募集中：${text}`}
+      style={{ marginTop: 8, maxWidth: "100%", minWidth: 0, background: "var(--bg-tint, #F6F7F9)", borderRadius: 999, padding: "3px 10px",
+        fontSize: 12, color: "var(--ink-soft)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+      <span style={{ color: "var(--ink-mute)" }}>募集中：</span><span style={{ fontWeight: 600, color: "var(--ink)" }}>{text}</span>
     </div>
   );
 }
