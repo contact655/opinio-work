@@ -306,6 +306,10 @@ export function SelectionView({
           .sel-split[data-selected=true] .sel-list { display: flex; }
           .sel-pane { display: flex; }
           .sel-pane-back { display: none; }
+          /* ★2026-12-03（柴さんの指示）: 1件も無いときは右の欄を出さない（左と同じことを2回言い、画面の大半が空白だったため） */
+          .sel-split[data-empty=true] { grid-template-columns: minmax(0, 1fr); flex: none; min-height: 0; }
+          .sel-split[data-empty=true] .sel-list { border-right: 0; }
+          .sel-split[data-empty=true] .sel-pane { display: none; }
         }
         @media (max-width: 767px) {
           /* ★左右は他の画面と同じ 16px（2026-10-20。外側の余白が二重に掛かっていたのを外したので、ここで持つ） */
@@ -347,7 +351,7 @@ export function SelectionView({
         </div>
       )}
 
-      <section className="sel-split" data-selected={selected ? "true" : "false"} data-state="selection-split">
+      <section className="sel-split" data-selected={selected ? "true" : "false"} data-empty={emptyList ? "true" : "false"} data-state="selection-split">
         <div className="sel-list">
           <div role="tablist" aria-label="種類" className="sel-tabs">
             {([["all", "すべて"], ["meetings", "カジュアル面談"], ["applications", "選考・応募"]] as const).map(([k, label]) => (

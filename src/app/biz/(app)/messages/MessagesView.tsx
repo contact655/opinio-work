@@ -321,7 +321,8 @@ function SentItem({ r, now, href, selected }: { r: SentApproach; now: Date; href
 function EmptyGuide({ approachableCount, testMismatch = null, blockedText = null }: { approachableCount: number | null | undefined; testMismatch?: CandidateTestMismatch | null; blockedText?: string | null }) {
   const zero = approachableCount === 0;
   return (
-    <section data-state="approach-empty" style={{ background: "#fff", border: "1px solid var(--line)", borderRadius: 12, padding: 20, display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
+    <section data-state="approach-empty" style={{ padding: "8px 0", display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
+      {/* ★2026-12-03: 白い箱をやめた（大きな箱に1行と1ボタンだけで、作り途中に見えたため） */}
       <p style={{ margin: 0, fontSize: 14, color: "var(--ink)" }}>メッセージはまだありません</p>
       {/* ⚠️ 送れない理由（スカウト機能が未許可・検証用の不一致・0人）は残す。黙って消すと押しても送れない理由が分からない */}
       {blockedText && (

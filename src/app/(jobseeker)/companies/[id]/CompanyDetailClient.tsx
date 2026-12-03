@@ -57,9 +57,10 @@ export function ShareButton({ companyName, companyId, iconOnly = false }: {
         title={iconOnly ? "共有" : undefined}
         style={iconOnly ? {
           width: 34, height: 34, borderRadius: "50%", display: "inline-flex", alignItems: "center", justifyContent: "center", padding: 0,
-          background: copied ? "var(--success-soft)" : "#fff",
-          color: copied ? "var(--success-ink)" : "var(--ink-soft)",
-          border: `1px solid ${copied ? "#A7F3D0" : "var(--line)"}`, cursor: "pointer",
+          /* ★2026-12-03: 枠をやめた（公式サイト・X などと同じく、主な操作より弱く見せる） */
+          background: copied ? "var(--success-soft)" : "transparent",
+          color: copied ? "var(--success-ink)" : "var(--ink-mute)",
+          border: "none", cursor: "pointer",
         } : {
           display: "inline-flex", alignItems: "center", gap: 4,
           padding: "5px 11px", borderRadius: 100, fontSize: 12, fontWeight: 600,

@@ -251,13 +251,13 @@ export function PeopleCardStyles() {
             .ppl-grid-card {
               background: #fff;
               border: 1px solid var(--line);
-              border-radius: 18px;
-              padding: 28px 20px 20px;
+              border-radius: 12px;
+              padding: 24px 16px 16px;
               display: flex;
               flex-direction: column;
               align-items: center;
               cursor: pointer;
-              transition: box-shadow 0.18s, transform 0.18s, border-color 0.18s;
+              transition: border-color 0.15s;
             }
             /* ── 役職・所属 ─────────────────────────────────────────────────────
                役職は2行までにクランプする。自己申告の役職名は部署名を含んで長く、
@@ -298,9 +298,8 @@ export function PeopleCardStyles() {
             }
             /* ⚠️ .ppl-facts（年齢）は 2026-08-18 に削除した。カードには出さない。
                   ⚠️ この style はテンプレートリテラルなので、コメントにバッククォートを書かないこと。 */
+            /* ★2026-12-03: 浮き上がる影と動きをやめ、枠の色だけ変える（既製品の雰囲気が強かったため） */
             .ppl-grid-card:hover {
-              box-shadow: 0 8px 32px rgba(0,35,102,0.12);
-              transform: translateY(-3px);
               border-color: var(--royal-100);
             }
 
@@ -431,20 +430,20 @@ function Avatar({ card, size }: { card: AmbassadorCard; size: number }) {
         width={size}
         height={size}
         style={{
-          width: size, height: size, borderRadius: "50%", objectFit: "cover",
-          border: "3px solid #fff", boxShadow: "0 2px 12px rgba(0,0,0,0.14)", flexShrink: 0,
+          width: size, height: size, borderRadius: "50%", objectFit: "cover", flexShrink: 0,
         }}
       />
     );
   }
   return (
+    /* ★2026-12-03（柴さんの指示）: 写真の無い人は淡い紺の背景に紺の文字（ホームの投稿と同じ）。
+          濃い紺の丸に白い文字が何十個も並び、テンプレートの見本のように見えていたため。⚠️ 濃い塗りに戻さないこと */
     <div style={{
       width: size, height: size, borderRadius: "50%",
-      background: card.gradient,
+      background: "var(--royal-50)",
       display: "flex", alignItems: "center", justifyContent: "center",
-      fontSize: size * 0.38, fontWeight: 800, color: "#fff",
-      flexShrink: 0, border: "3px solid #fff",
-      boxShadow: "0 2px 12px rgba(0,0,0,0.12)",
+      fontSize: size * 0.36, fontWeight: 700, color: "var(--royal)",
+      flexShrink: 0,
     }}>
       {card.initial}
     </div>
@@ -606,7 +605,7 @@ export function GridCard({ card, myUserId, followedUserIds, followerUserIds = []
 
       {/* アバター */}
       <div style={{ marginBottom: 10, display: "flex", justifyContent: "center" }}>
-        <Avatar card={card} size={narrow ? 64 : 88} />
+        <Avatar card={card} size={narrow ? 56 : 72} />
       </div>
 
       {/* 名前・役職・所属 */}
