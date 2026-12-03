@@ -41,7 +41,7 @@ export function JobSidePeople({ jobId, companyId, companyHref, preview, peopleTi
   if (related === null) return null;
   /* ★2026-12-03（柴さんの指示）: 採用担当を兼ねる配属先のマネージャーも、「一緒に働く人」と「採用担当」の両方の枠に出す
         （それぞれの枠では、その枠の役割だけを出す）。
-        ⚠️ どちらの枠も人ごとの「メッセージを送る」は出さない（「配属先のマネージャーとのメッセージは2人だけのもの…」の一文も出ない）。
+        ⚠️ どちらの枠も人ごとの「メッセージを送る」は出さない（代わりに各人の下に［話を聞く］［応募する］）（「配属先のマネージャーとのメッセージは2人だけのもの…」の一文も出ない）。
            話し始める入口は採用担当の枠の下の［話を聞く］［応募する］。行き先が1つも無い募集だけ、採用担当にメッセージのボタンを出す */
   const team = related.filter(isTeamPerson).map((p) => ({ ...p, roles: p.roles.filter((r) => r !== "recruiter") }));
   /* ★2026-12-03 の続き（柴さんの指示）: 配属先のマネージャーでない採用担当がいるときは、マネージャーを採用担当の枠に出さない
@@ -57,8 +57,9 @@ export function JobSidePeople({ jobId, companyId, companyHref, preview, peopleTi
       <JobRelatedPeopleCard people={recruiters} preview={preview}
         {...(actions ? { renderAction: () => actions } : {})} />
       {team.length > 0 ? (
+        /* ★2026-12-03 の続き（柴さんの指示）: 一緒に働く人の各人の下にも［話を聞く］［応募する］（採用担当の枠と同じ。指名はしない） */
         <JobRelatedPeopleCard people={team} preview={preview} title={TEAM_CARD_TITLE} state="job-team-people"
-          renderAction={() => null} />
+          renderAction={() => actions} />
       ) : preview && (
         <div className="jd-card jd-side-card" data-state="job-team-people-empty">
           <h2 style={{ margin: "0 0 6px", fontSize: 15, fontWeight: 700, color: "var(--ink)" }}>{TEAM_CARD_TITLE}</h2>
