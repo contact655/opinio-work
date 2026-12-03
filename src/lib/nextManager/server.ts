@@ -498,17 +498,19 @@ export async function getHiringBadges(viewerIsTest: boolean, db: Db = createAdmi
   const uids = Array.from(new Set(all.map((r) => r.userId)));
   const [{ data: cos, error: cErr }, { data: links, error: lErr }] = await Promise.all([
     db.from("ow_companies").select("id, name, name_en, brand_name, is_test, suspended_at").in("id", cids),
-    db.from("ow_job_hiring_managers").select("user_id, ow_jobs!job_id(company_id, title, status, is_test)").in("user_id", uids),
+    db.from("ow_job_hiring_managers").select("user_id, ow_jobs!job_id(id, slug, company_id, title, status, is_test)").in("user_id", uids),
   ]);
   if (cErr || lErr) { console.error("[nextManager] badges:", cErr?.message ?? lErr?.message); return null; }
   const coOf = new Map((cos ?? []).map((c) => [c.id as string, c]));
   /* ⚠️ 公開中の募集だけ名前を出す（下書きの題名を一覧に出さない） */
   const titlesOf = new Map<string, string[]>();
+  const jobsOf = new Map<string, { id: string; slug: string | null; title: string }[]>();
   for (const l of links ?? []) {
-    const j = l.ow_jobs as unknown as { company_id: string; title: string; status: string; is_test: boolean } | null;
+    const j = l.ow_jobs as unknown as { id: string; slug: string | null; company_id: string; title: string; status: string; is_test: boolean } | null;
     if (!j || j.status !== "published") continue;
     const k = `${l.user_id as string}|${j.company_id}`;
     titlesOf.set(k, [...(titlesOf.get(k) ?? []), j.title]);
+    jobsOf.set(k, [...(jobsOf.get(k) ?? []), { id: j.id, slug: j.slug ?? null, title: j.title }]);
   }
   const out: Record<string, HiringBadge> = {};
   for (const r of all) {
@@ -523,6 +525,7 @@ export async function getHiringBadges(viewerIsTest: boolean, db: Db = createAdmi
       note: r.note,
       /* ⚠️ 申告した人は募集に紐づかない（担当者だけ） */
       jobTitles: r.self ? [] : titlesOf.get(`${uid}|${r.companyId}`) ?? [],
+      jobs: r.self ? [] : jobsOf.get(`${uid}|${r.companyId}`) ?? [],
       selfDeclared: r.self,
     };
   }
